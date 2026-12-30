@@ -59,8 +59,20 @@ interface SaverDao {
     @Query("DELETE FROM entry WHERE id = :id")
     suspend fun deleteEntry(id: Long)
 
-    @Query("SELECT * FROM entry")
+    @Query("SELECT * FROM entry ORDER BY id")
     suspend fun entriesNow(): List<EntryRow>
+
+    @Query("SELECT * FROM challenge WHERE id = 1")
+    suspend fun challengeNow(): ChallengeRow?
+
+    @Query("SELECT * FROM day ORDER BY dayIndex")
+    suspend fun daysNow(): List<DayRow>
+
+    @Query("SELECT * FROM plan_change ORDER BY fromIndex")
+    suspend fun plansNow(): List<PlanRow>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPlans(rows: List<PlanRow>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putEntries(rows: List<EntryRow>)
@@ -96,6 +108,22 @@ interface SaverDao {
         putDays(order.mapIndexed { i, number -> DayRow(i, number) })
         putPlan(PlanRow(0, maxUnits))
         putChallenge(ChallengeRow(startEpochDay = startEpochDay))
+    }
+
+    /** Everything at one moment, or null when no challenge has been started. */
+    @Transaction
+    suspend fun backup(settings: Settings): Backup? =
+        challengeNow()?.let { Backup(it, daysNow(), plansNow(), entriesNow(), settings) }
+
+    /** Replaces the whole record. If anything fails, also in [saveSettings], the old record stays. */
+    @Transaction
+    suspend fun restore(backup: Backup, saveSettings: suspend () -> Unit) {
+        clearAll()
+        putDays(backup.days)
+        putPlans(backup.plans)
+        putEntries(backup.entries)
+        putChallenge(backup.challenge)
+        saveSettings()
     }
 
     @Transaction

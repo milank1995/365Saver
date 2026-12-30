@@ -43,6 +43,12 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) vm.export(uri)
     }
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.saveBackup(uri)
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.openBackup(uri)
+    }
 
     Group(R.string.group_general) {
         Item(R.drawable.ic_translate, Accent.VIOLET, R.string.language, languageName(currentLanguage())) { vm.open(Screen.LANGUAGE) }
@@ -72,7 +78,10 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     }
 
     Group(R.string.group_data) {
-        Item(R.drawable.ic_backup, Accent.TEAL, R.string.backup, stringResource(R.string.backup_automatic)) { vm.panel = Panel.Backup }
+        Item(R.drawable.ic_backup, Accent.TEAL, R.string.backup, stringResource(R.string.backup_automatic)) { vm.panel = Panel.AutomaticBackup }
+        Item(R.drawable.ic_copy, Accent.BLUE, R.string.backup_save) { saveBackup.launch("365Saver-backup-${vm.today}.json") }
+        // Every type is offered, because file apps disagree about what a .json file is. The content is checked anyway.
+        Item(R.drawable.ic_undo, Accent.VIOLET, R.string.restore_file) { openBackup.launch(arrayOf("*/*")) }
         Item(R.drawable.ic_download, Accent.GREEN, R.string.export_csv) { export.launch("365Saver.csv") }
         Item(R.drawable.ic_delete, Accent.ROSE, R.string.delete_all, last = true) { vm.panel = Panel.DeleteAll }
     }

@@ -74,7 +74,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?, onCopy: (String) 
     val panel = vm.panel ?: return
     val close = { vm.panel = null }
     when (panel) {
-        is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.GoalReached, is Panel.DeleteAll ->
+        is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.GoalReached, is Panel.DeleteAll, is Panel.RestoreBackup ->
             Dialog(onDismissRequest = close) {
                 Surface(shape = RoundedCornerShape(20.dp), color = colors.surface) {
                     Column(Modifier.fillMaxWidth().padding(20.dp)) { CenterPanel(panel, vm, state, stats, onCopy) }
@@ -174,7 +174,7 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
             }
         }
 
-        Panel.Backup -> {
+        Panel.AutomaticBackup -> {
             Title(stringResource(R.string.backup))
             Text(stringResource(R.string.backup_text))
             PrimaryButton(stringResource(R.string.got_it), gap, onClick = close)
@@ -279,6 +279,16 @@ private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: S
             Title(stringResource(R.string.delete_title))
             Text(stringResource(R.string.delete_text))
             YesNo(stringResource(R.string.remove), close) { vm.deleteAll() }
+        }
+        is Panel.RestoreBackup -> {
+            Title(stringResource(R.string.restore_title))
+            Text(
+                stringResource(
+                    R.string.restore_text, (stats?.savedIndices?.size ?: 0).toString(),
+                    panel.backup.days.count { it.place != null }.toString(),
+                ),
+            )
+            YesNo(stringResource(R.string.restore), close) { vm.restore(panel.backup) }
         }
         is Panel.DaysReached -> Celebration(R.drawable.ic_trophy, Accent.ORANGE, stringResource(R.string.days_reached, panel.days.toString()), state, stats, close, onCopy)
         is Panel.GoalReached -> Celebration(goalIcon(state.settings.goalKind), accentOf(state.settings.goalKind), stringResource(R.string.goal_done), state, stats, close, onCopy)

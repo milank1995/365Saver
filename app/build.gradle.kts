@@ -53,4 +53,5 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.datastore)
     testImplementation(libs.junit)
+    testImplementation(libs.json) // Android has org.json built in; the tests on the PC need their own copy.
 }

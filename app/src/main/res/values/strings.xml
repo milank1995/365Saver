@@ -168,6 +168,15 @@
     <string name="reminder_test">Try the notification</string>
     <string name="phone_notifications">Phone notification settings</string>
     <string name="challenge_not_running">The challenge is not running now.</string>
+    <string name="backup_save">Save backup file</string>
+    <string name="restore_file">Restore from file</string>
+    <string name="restore_title">Restore this backup?</string>
+    <string name="restore_text">Your current record of %1$s saved days, your goal and your settings will be replaced by the backup, which has %2$s saved days. This cannot be undone.</string>
+    <string name="restore">Restore</string>
+    <string name="restored">Backup restored.</string>
+    <string name="restore_bad_file">This is not a complete 365Saver backup. Nothing was changed.</string>
+    <string name="restore_newer">This backup is from a newer version. Update the app first. Nothing was changed.</string>
+    <string name="restore_failed">The backup could not be restored. Nothing was changed.</string>
     <string name="export_csv">Export to a spreadsheet</string>
     <string name="exported">File saved.</string>
     <string name="export_failed">The file could not be saved.</string>

@@ -9,15 +9,17 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.3 (versionCode 4). Not on Google Play yet.
-- The code was written without an Android SDK: it was compiled only against stand-ins, and the 15 unit tests of the
-  savings rules passed. The owner has run earlier versions on their own phone.
-- Do first: a real build, fix any errors or warnings, then go through the checklist below on an emulator or phone.
+- Builds without errors; all 23 unit tests pass (savings rules and backup file). The code is in git, branch `main`.
+- On 30 December 2026 the checklist below passed on an Android 16 emulator. On the owner's phone only the first pages,
+  the language change and backup with restore were checked.
+- The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
 ## Build and run (Windows)
 
-- `gradlew.bat testDebugUnitTest` runs the tests of the savings rules.
+- `gradlew.bat testDebugUnitTest` runs the tests of the savings rules and the backup file.
 - `gradlew.bat installDebug` builds and installs on the connected phone or emulator.
-- If Java is not found, set `JAVA_HOME` to the `jbr` folder inside the Android Studio install folder.
+- `JAVA_HOME` must be Java 21, on this PC `C:\Users\milan\.jdks\jbr-21.0.11`. The `jbr` folder of Android Studio is Java 25,
+  and Gradle 8.13 stops with only "25.0.2" as the message.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
   on their own phone.
@@ -25,7 +27,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Checklist for a device
 
 1. Fresh start, change the language on the first page: nothing may blink. The owner reported a blink on the first
-   change after a fresh install; 1.0.3 should fix it, not confirmed yet.
+   change after a fresh install; with 1.0.3 no blink was found on the emulator. The phone was
+   checked too, but not right after a fresh install.
 2. Choose a plan and start: the Today page opens at once, with no flash of the first page.
 3. Open today, save it: the reminder question comes up after the very first save.
 4. Settings > Try the notification: amount, streak and both buttons work, also with the app closed.
@@ -33,6 +36,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 6. Settings > Home screen widget: it is added and follows changes.
 7. Calendar: a tap opens the details; removing asks first.
 8. Extra saving, withdrawal, goal, export to a spreadsheet, delete all data.
+9. Settings > Save backup file, change something, Restore from file: everything is as before. A cut-off or wrong file
+   shows a message and changes nothing.
 
 ## Decisions already made
 
@@ -48,19 +53,26 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Calm colours with fixed meanings, see `Accent.kt`. Main buttons stay green.
 - The app only tracks. It never holds money, has no server, login, ads or internet permission.
 
+- Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,
+  goal and settings, but not the language, which Android stores. The user saves it where they like.
+- Restore replaces everything after a centre dialog, and only when the whole file is valid. If the phone does not allow
+  notifications, the reminder comes back switched off.
+
 ## Rules to keep
 
 - Money is a `Long` in minor units (paise, cents), never Double.
 - The random order is stored once and never made again for a running challenge.
 - After a database change, raise the version in `Db.kt` and add a migration.
+- A new column or setting also goes into `Backup.kt` and `BackupTest.kt`. When the file format changes, raise
+  `BackupFile.VERSION` and keep reading the older versions.
 - Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`.
 - In `ui/`, use the app's own `stringResource` from `Texts.kt`, not the Compose one, or the language change breaks.
 - Never put the signing key or its password in this folder.
 
 ## Next
 
-1. The checklist above.
+1. The rest of the checklist on the phone.
 2. Signed release bundle for Google Play, targeting API 36.
 3. Store text, screenshots, and a privacy policy page with a public link.
 4. Closed test. New personal developer accounts need 12 testers for 14 days in a row before release.
-5. Later: a "back up now" button with Google Drive, more languages (Spanish, Portuguese, Indonesian), feedback email.
+5. Later: restore from a file on the first page (now a challenge must be started first), backup to Google Drive, more languages (Spanish, Portuguese, Indonesian), feedback email.

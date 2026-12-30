@@ -41,7 +41,7 @@ class SettingsStore(private val context: Context) {
     suspend fun update(change: (Settings) -> Settings) {
         context.store.edit { p ->
             val s = change(read(p))
-            s.countryCode?.let { p[COUNTRY] = it }
+            if (s.countryCode != null) p[COUNTRY] = s.countryCode else p.remove(COUNTRY)
             p[THEME] = s.theme.name
             p[REMINDER_ON] = s.reminderOn
             p[REMINDER_MINUTE] = s.reminderMinute

@@ -167,6 +167,15 @@
     <string name="reminder_test">Notification dekho</string>
     <string name="phone_notifications">Phone ki notification settings</string>
     <string name="challenge_not_running">Challenge abhi chal nahi raha.</string>
+    <string name="backup_save">Backup file save karo</string>
+    <string name="restore_file">File se wapas lao</string>
+    <string name="restore_title">Ye backup wapas laana hai?</string>
+    <string name="restore_text">Abhi ka %1$s din ka hisaab, goal aur settings badal jayenge. Backup mein %2$s din ka hisaab hai. Abhi ka hisaab wapas nahi aayega.</string>
+    <string name="restore">Wapas lao</string>
+    <string name="restored">Backup wapas aa gaya.</string>
+    <string name="restore_bad_file">Ye 365Saver ki poori backup file nahi hai. Kuch nahi badla.</string>
+    <string name="restore_newer">Ye backup app ke naye version ka hai. Pehle app update karo. Kuch nahi badla.</string>
+    <string name="restore_failed">Backup wapas nahi aa paya. Kuch nahi badla.</string>
     <string name="export_csv">Excel file mein save karo</string>
     <string name="exported">File save ho gayi.</string>
     <string name="export_failed">File save nahi hui.</string>

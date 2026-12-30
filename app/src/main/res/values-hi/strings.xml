@@ -167,6 +167,15 @@
     <string name="reminder_test">नोटिफ़िकेशन देखें</string>
     <string name="phone_notifications">फ़ोन की नोटिफ़िकेशन सेटिंग</string>
     <string name="challenge_not_running">चैलेंज अभी चल नहीं रहा।</string>
+    <string name="backup_save">बैकअप फ़ाइल सेव करें</string>
+    <string name="restore_file">फ़ाइल से वापस लाएँ</string>
+    <string name="restore_title">यह बैकअप वापस लाना है?</string>
+    <string name="restore_text">अभी का %1$s दिन का हिसाब, लक्ष्य और सेटिंग बदल जाएँगे। बैकअप में %2$s दिन का हिसाब है। अभी का हिसाब वापस नहीं आएगा।</string>
+    <string name="restore">वापस लाएँ</string>
+    <string name="restored">बैकअप वापस आ गया।</string>
+    <string name="restore_bad_file">यह 365Saver की पूरी बैकअप फ़ाइल नहीं है। कुछ नहीं बदला।</string>
+    <string name="restore_newer">यह बैकअप ऐप के नए वर्शन का है। पहले ऐप अपडेट करें। कुछ नहीं बदला।</string>
+    <string name="restore_failed">बैकअप वापस नहीं आ पाया। कुछ नहीं बदला।</string>
     <string name="export_csv">स्प्रेडशीट में सेव करें</string>
     <string name="exported">फ़ाइल सेव हो गई।</string>
     <string name="export_failed">फ़ाइल सेव नहीं हुई।</string>

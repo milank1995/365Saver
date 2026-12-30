@@ -57,6 +57,10 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
         store.update { Settings(countryCode = it.countryCode, theme = it.theme) }
     }
 
+    suspend fun backup(): Backup? = dao.backup(store.flow.first())
+
+    suspend fun restore(backup: Backup) = dao.restore(backup) { store.update { backup.settings } }
+
     suspend fun swapDays(a: Int, dayA: Day, b: Int, dayB: Day) =
         dao.putDays(listOf(DayRow(a, dayB.number, dayA.opened, null), DayRow(b, dayA.number, dayB.opened, null)))
 

@@ -11,7 +11,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
 import com.saver365.app.SaverApp
+import com.saver365.app.data.BadBackupException
+import com.saver365.app.data.Backup
+import com.saver365.app.data.BackupFile
 import com.saver365.app.data.GoalKind
+import com.saver365.app.data.NewerBackupException
 import com.saver365.app.data.Settings
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.BASE_MAX
@@ -40,7 +44,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
 enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, EDIT_GOAL }
@@ -52,7 +59,7 @@ sealed interface Panel {
     data class AddEntry(val withdraw: Boolean) : Panel
     data object ReminderTime : Panel
     data object ThemeChoice : Panel
-    data object Backup : Panel
+    data object AutomaticBackup : Panel
     data object LighterPlan : Panel
     data class RemoveDay(val index: Int) : Panel
     data class RemoveEntry(val entry: Entry) : Panel
@@ -60,6 +67,7 @@ sealed interface Panel {
     data class DaysReached(val days: Int) : Panel
     data object GoalReached : Panel
     data object DeleteAll : Panel
+    data class RestoreBackup(val backup: Backup) : Panel
     data object HowItWorks : Panel
     data object Privacy : Panel
 }
@@ -360,7 +368,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun export(uri: Uri) = write { s ->
         val c = s.challenge ?: return@write
-        val text = Csv.of(c, s.money)
+        writeFile(uri, Csv.of(c, s.money))
+    }
+
+    private suspend fun writeFile(uri: Uri, text: String) {
         val ok = withContext(Dispatchers.IO) {
             runCatching {
                 val stream = checkNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt"))
@@ -368,6 +379,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.isSuccess
         }
         say(if (ok) R.string.exported else R.string.export_failed)
+    }
+
+    fun saveBackup(uri: Uri) = write {
+        val backup = repository.backup() ?: return@write
+        writeFile(uri, BackupFile.write(backup))
+    }
+
+    /** Checks the whole file first. Nothing is changed until the user confirms in the dialog. */
+    fun openBackup(uri: Uri) = write {
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val stream = checkNotNull(getApplication<Application>().contentResolver.openInputStream(uri))
+                BackupFile.read(stream.use(::readLimited))
+            }
+        }
+        result.onSuccess { panel = Panel.RestoreBackup(it) }
+            .onFailure { say(if (it is NewerBackupException) R.string.restore_newer else R.string.restore_bad_file) }
+    }
+
+    /** Stops early, so that a video picked by mistake does not fill the memory. */
+    private fun readLimited(stream: InputStream): String {
+        val bytes = ByteArrayOutputStream()
+        val buffer = ByteArray(16_384)
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) return bytes.toString("UTF-8")
+            bytes.write(buffer, 0, count)
+            if (bytes.size() > BackupFile.MAX_BYTES) throw BadBackupException("File is too big")
+        }
+    }
+
+    fun restore(backup: Backup) = write {
+        panel = null
+        // On a phone without the permission the reminder could not ring, so it is asked again after the next save.
+        val rings = backup.settings.reminderOn && Reminder.hasPermission(getApplication())
+        val settings = if (backup.settings.reminderOn && !rings) backup.settings.copy(reminderOn = false, reminderAsked = false) else backup.settings
+        try {
+            repository.restore(backup.copy(settings = settings))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            say(R.string.restore_failed)
+            return@write
+        }
+        Reminder.cancel(getApplication())
+        if (rings) Reminder.schedule(getApplication(), settings.reminderMinute)
+        openTab(Screen.TODAY)
+        say(R.string.restored)
     }
 
     fun copied() = say(R.string.copied)
