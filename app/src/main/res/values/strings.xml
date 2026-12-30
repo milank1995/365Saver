@@ -27,7 +27,10 @@
     <string name="min_per_day">Min / day</string>
     <string name="max_per_day">Max / day</string>
     <string name="total">Total</string>
-    <string name="days_count">%1$s days</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
     <string name="how_it_works">A random day opens daily. For 26 January, save %1$s.</string>
     <string name="monthly_average">Average / month</string>
     <string name="example_amount">Amount for 26 January</string>
@@ -58,7 +61,10 @@
     <string name="amount_saved">%1$s saved</string>
     <string name="confirm_saved">Saved %1$s</string>
     <string name="undo">Undo</string>
-    <string name="days_pending">%1$s days pending</string>
+    <plurals name="days_pending">
+        <item quantity="one">%1$s day pending</item>
+        <item quantity="other">%1$s days pending</item>
+    </plurals>
     <string name="entry_removed">Entry removed.</string>
     <string name="status_saved">Saved</string>
     <string name="status_pending">Pending</string>
@@ -86,7 +92,10 @@
     <string name="consistency">Consistency</string>
     <string name="consistency_text">%2$s of %1$s days</string>
     <string name="streak">Streak</string>
-    <string name="streak_best">Best %1$s days</string>
+    <plurals name="streak_best">
+        <item quantity="one">Best %1$s day</item>
+        <item quantity="other">Best %1$s days</item>
+    </plurals>
     <string name="biggest_day">Biggest day</string>
     <string name="daily_average">Daily average</string>
     <string name="on_saved_days">On saved days</string>
@@ -117,7 +126,7 @@
     <string name="remove_lowers_total">%1$s will come off your total.</string>
     <string name="remove_raises_total">%1$s will be added back to your total.</string>
     <string name="replace_title">Start a new challenge?</string>
-    <string name="replace_text">Your record of %1$s days will be erased. This cannot be undone.</string>
+    <string name="replace_text">Your record will be erased (saved days: %1$s). This cannot be undone.</string>
     <string name="cancel">Cancel</string>
     <string name="theme">Theme</string>
     <string name="theme_system">Same as phone</string>
@@ -181,7 +190,7 @@
     <string name="backup_save">Save backup file</string>
     <string name="restore_file">Restore from file</string>
     <string name="restore_title">Restore this backup?</string>
-    <string name="restore_text">Your current record of %1$s saved days, your goal and your settings will be replaced by the backup, which has %2$s saved days. This cannot be undone.</string>
+    <string name="restore_text">Your current record (saved days: %1$s), your goal and your settings will be replaced by the backup (saved days: %2$s). This cannot be undone.</string>
     <string name="restore">Restore</string>
     <string name="restored">Backup restored.</string>
     <string name="restore_bad_file">This is not a complete 365Saver backup. Nothing was changed.</string>

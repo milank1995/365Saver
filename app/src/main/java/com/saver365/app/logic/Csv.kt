@@ -4,7 +4,7 @@ package com.saver365.app.logic
 object Csv {
     fun of(c: Challenge, money: Money): String = buildString {
         append('\uFEFF') // Lets Excel read the file as UTF-8.
-        append("Date,Type,Day number,Amount (${money.country.code}),Status,Kept in\r\n")
+        append("Date,Type,Day number,Amount (${money.country.symbol}),Status,Kept in\r\n")
         c.days.forEachIndexed { i, day ->
             // Days that were not opened yet stay a surprise.
             if (day.opened || day.saved) {

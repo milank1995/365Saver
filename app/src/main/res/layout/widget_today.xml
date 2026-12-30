@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The texts here are the sample that the widget picker shows. TodayWidget replaces them. -->
+<!-- The texts here are the sample that the widget picker shows. TodayWidget replaces them.
+     Every line gets smaller instead of being cut off. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
@@ -13,34 +14,43 @@
     <TextView
         android:id="@+id/widget_label"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="22dp"
         android:maxLines="1"
-        android:ellipsize="end"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeMinTextSize="6dp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center_vertical"
         android:text="@string/app_name"
-        android:textColor="@color/widget_muted"
-        android:textSize="13sp" />
+        android:textColor="@color/widget_muted" />
 
     <TextView
         android:id="@+id/widget_amount"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="42dp"
         android:maxLines="1"
-        android:ellipsize="end"
+        android:autoSizeMaxTextSize="26sp"
+        android:autoSizeMinTextSize="6dp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center_vertical"
         android:text="\?"
         android:textColor="@color/widget_text"
-        android:textSize="26sp"
         android:textStyle="bold"
         tools:ignore="HardcodedText" />
 
     <TextView
         android:id="@+id/widget_status"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="22dp"
         android:maxLines="1"
-        android:ellipsize="end"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeMinTextSize="6dp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center_vertical"
         android:text="@string/tap_to_open"
         android:textColor="@color/widget_accent"
-        android:textSize="13sp"
         android:textStyle="bold" />
 
     <ProgressBar

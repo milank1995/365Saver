@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,11 +42,11 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Outlined(corner = 16, tinted = true) {
             Column(Modifier.padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Muted(stringResource(R.string.total_saved))
                     Muted(percentText(stats.progress))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
                     CountedTotal(stats.saved, money)
                     Muted(stringResource(R.string.of_total, money.text(stats.total)))
                 }
@@ -85,13 +86,16 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
                 } else {
                     PlacePicker(state, vm::setPlace)
                     val left = vm.swapsLeft(state.settings)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryButton(stringResource(R.string.confirm_saved, amount), Modifier.weight(1.6f)) { vm.saveDay(i) }
-                        SecondaryButton(
-                            stringResource(R.string.smaller) + " ($left)", Modifier.weight(1f),
-                            enabled = left > 0 && c.smallerDays(i).isNotEmpty(),
-                        ) { vm.swapToday() }
-                    }
+                    ButtonPair(
+                        firstWeight = 1.6f,
+                        first = { PrimaryButton(stringResource(R.string.confirm_saved, amount), it) { vm.saveDay(i) } },
+                        second = {
+                            SecondaryButton(
+                                stringResource(R.string.smaller) + " ($left)", it,
+                                enabled = left > 0 && c.smallerDays(i).isNotEmpty(),
+                            ) { vm.swapToday() }
+                        },
+                    )
                     Muted(stringResource(R.string.smaller_hint, left.toString()))
                 }
             } else {
@@ -101,7 +105,7 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
         if (stats.pending.isNotEmpty()) {
             LinkRow(
-                stringResource(R.string.days_pending, stats.pending.size.toString()), value = money.text(stats.pendingAmount),
+                countResource(R.plurals.days_pending, stats.pending.size), value = money.text(stats.pendingAmount),
                 leading = { IconTile(R.drawable.ic_schedule, Accent.ORANGE) },
             ) { vm.openTab(Screen.CALENDAR) }
         }
@@ -166,10 +170,7 @@ fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         DayOfWeek.entries.forEach {
-            Text(
-                it.getDisplayName(TextStyle.SHORT_STANDALONE, locale), Modifier.weight(1f),
-                fontSize = 13.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1,
-            )
+            FitText(it.getDisplayName(TextStyle.SHORT_STANDALONE, locale), 13, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f).padding(horizontal = 1.dp), TextAlign.Center, maxScale = 1.2f)
         }
     }
     val monthTotal = (0 until month.lengthOfMonth()).sumOf { offset ->
@@ -200,7 +201,7 @@ fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {
             }
         }
     }
-    Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    FlowRow(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Legend(stringResource(R.string.status_saved), Modifier.background(colors.primary, RoundedCornerShape(4.dp)))
         Legend(stringResource(R.string.status_pending), Modifier.border(1.dp, Accent.ORANGE.color, RoundedCornerShape(4.dp)))
         Legend(stringResource(R.string.today), Modifier.border(2.dp, colors.primary, RoundedCornerShape(4.dp)))
@@ -233,12 +234,9 @@ private fun DayCell(
             .heightIn(min = 48.dp).clearAndSetSemantics { contentDescription = spoken },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(date, fontSize = 13.sp, lineHeight = 16.sp, color = color)
+        FitText(date, 13, color, FontWeight.Normal)
         if (value != null) {
-            Text(
-                value, lineHeight = 16.sp, fontSize = if (value.length > 5) 10.sp else 13.sp,
-                fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, softWrap = false,
-            )
+            FitText(value, 13, color, FontWeight.SemiBold, Modifier.padding(horizontal = 2.dp))
         }
     }
 }

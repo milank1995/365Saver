@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -131,7 +128,7 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
                         .heightIn(min = 44.dp).padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(colorName(color)), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = look.text, maxLines = 1)
+                    FitText(stringResource(colorName(color)), 14, look.text, FontWeight.Medium)
                 }
             }
         }
@@ -175,15 +172,6 @@ private fun CardStat(value: String, label: String, look: CardLook, modifier: Mod
         FitText(value, 20, look.text, FontWeight.Bold)
         FitText(label, 12, look.muted, FontWeight.Normal)
     }
-}
-
-/** One line that gets smaller instead of being cut off. */
-@Composable
-private fun FitText(text: String, size: Int, color: Color, weight: FontWeight, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
-    BasicText(
-        text, modifier, style = TextStyle(color = color, fontWeight = weight, textAlign = align), maxLines = 1, softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = size.sp, stepSize = .5.sp),
-    )
 }
 
 /** One dot for every day: saved days in the colour of the month they stand for, missed days as a ring, later days pale. */

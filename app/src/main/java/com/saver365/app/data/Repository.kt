@@ -8,6 +8,7 @@ import com.saver365.app.logic.Entry
 import com.saver365.app.logic.Place
 import com.saver365.app.logic.PlanChange
 import com.saver365.app.logic.rescale
+import com.saver365.app.logic.rescaleAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -71,10 +72,18 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
     suspend fun updateSettings(change: (Settings) -> Settings) = store.update(change)
 
     /** Amounts follow the scale of the new country; extras and the goal are moved to it as well. */
-    suspend fun setCountry(from: Country, to: Country) {
-        if (from.unitMinor != to.unitMinor) {
-            dao.putEntries(dao.entriesNow().map { it.copy(amountMinor = rescale(it.amountMinor, from, to)) })
-        }
-        store.update { it.copy(countryCode = to.code, goalMinor = rescale(it.goalMinor, from, to)) }
-    }
+    suspend fun setCountry(from: Country, to: Country) = dao.changeEntries(
+        change = { rows ->
+            rows.groupBy { it.place }.values.flatMap { same ->
+                same.zip(rescaleAll(same.map { it.amountMinor }, from, to)) { row, minor -> row.copy(amountMinor = minor) }
+            }
+        },
+        saveSettings = {
+            store.update {
+                val moved = it.copy(countryCode = to.code, goalMinor = if (it.goalMinor > 0) maxOf(1L, rescale(it.goalMinor, from, to)) else 0L)
+                // A goal that was already celebrated is still the same goal.
+                if (it.goalKey in it.celebrated) moved.copy(celebrated = it.celebrated + moved.goalKey) else moved
+            }
+        },
+    )
 }

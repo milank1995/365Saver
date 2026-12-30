@@ -21,6 +21,7 @@ import com.saver365.app.inAppLanguage
 import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Money
 import com.saver365.app.logic.Stats
+import com.saver365.app.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -97,7 +98,7 @@ object Reminder {
         }
         val line = when {
             stats.streak > 1 && !day.saved -> texts.getString(R.string.notify_streak, stats.streak.toString())
-            stats.pending.isNotEmpty() -> texts.getString(R.string.days_pending, stats.pending.size.toString()) + ", " + money.text(stats.pendingAmount)
+            stats.pending.isNotEmpty() -> texts.resources.getQuantityString(R.plurals.days_pending, stats.pending.size, stats.pending.size.toString()) + ", " + money.text(stats.pendingAmount)
             else -> texts.getString(R.string.notify_plain)
         }
         val total = texts.getString(R.string.total_saved) + ": " + money.text(stats.saved) + " / " + money.text(stats.total)
@@ -203,5 +204,6 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = inBackground {
         val settings = (context.applicationContext as SaverApp).repository.settings.first()
         if (settings.reminderOn) Reminder.schedule(context, settings.reminderMinute)
+        TodayWidget.refresh(context) // Another date may mean another day.
     }
 }

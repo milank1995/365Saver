@@ -2,6 +2,7 @@ package com.saver365.app.ui
 
 import android.content.res.Configuration
 import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +35,10 @@ fun stringResource(@StringRes id: Int): String = LocalTexts.current.getString(id
 
 @Composable
 fun stringResource(@StringRes id: Int, vararg args: Any): String = LocalTexts.current.getString(id, *args)
+
+/** For texts that say "1 day" but "2 days". */
+@Composable
+fun countResource(@PluralsRes id: Int, count: Int): String = LocalTexts.current.getQuantityString(id, count, count.toString())
 
 @Composable
 fun textLocale(): Locale = LocalTexts.current.configuration.locales[0]

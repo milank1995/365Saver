@@ -1,5 +1,9 @@
 package com.saver365.app
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -10,16 +14,27 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import com.saver365.app.ui.App
 import com.saver365.app.ui.AppViewModel
 import com.saver365.app.ui.ProvideTexts
+import java.time.LocalDate
 
 /** AppCompatActivity is needed to store the language on Android 12 and older. */
 class MainActivity : AppCompatActivity() {
     private val viewModel: AppViewModel by viewModels()
     private val app: SaverApp get() = application as SaverApp
     private var configuration by mutableStateOf(Configuration())
+
+    /** Midnight, or a new date or time zone, while the app is open. Android sends the tick once a minute. */
+    private val clock = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (viewModel.today == LocalDate.now()) return
+            viewModel.refreshDate()
+            app.refreshWidget()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -40,6 +55,15 @@ class MainActivity : AppCompatActivity() {
         if (config.locales[0].toLanguageTag() == app.pickedLanguage) app.pickedLanguage = null
     }
 
+    override fun onStart() {
+        super.onStart()
+        val changes = IntentFilter(Intent.ACTION_TIME_TICK).apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, clock, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
     override fun onResume() {
         super.onResume()
         viewModel.refreshDate()
@@ -48,6 +72,8 @@ class MainActivity : AppCompatActivity() {
     /** Android can redraw the whole app when it stores a language, so that waits until the app is out of sight. */
     override fun onStop() {
         super.onStop()
+        unregisterReceiver(clock)
         app.pickedLanguage?.let { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) }
+        app.refreshWidget() // The home screen comes next; the language may have been changed in the phone settings.
     }
 }

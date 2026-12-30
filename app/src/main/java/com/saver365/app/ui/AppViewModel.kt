@@ -155,9 +155,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun say(@StringRes text: Int, vararg args: Any) { messageChannel.trySend(Message(text, *args)) }
 
-    /** Called whenever the app comes to the front, so a new day shows up at once. */
+    /** Called whenever the app comes to the front and when the date changes while it is open, so a new day shows up at once. */
     fun refreshDate() {
+        val before = today
         today = LocalDate.now()
+        // A challenge that is being set up starts today, unless another day was picked.
+        if (today != before && draft.start == before) draft = newDraft()
         if (panel != null) return
         val s = state.value ?: return
         val c = s.challenge ?: return
@@ -212,7 +215,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openChangePlan() {
         val s = state.value ?: return
         val c = s.challenge ?: return
-        val now = c.planAt(c.indexOf(today) + 1)
+        val now = c.nextPlan(c.indexOf(today))
         choice = if (now in STANDARD_PLANS) PlanChoice(now) else PlanChoice(null, s.money.input(now * s.country.unitMinor))
         open(Screen.CHANGE_PLAN)
     }
@@ -221,7 +224,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val c = s.challenge ?: return@write
         val value = maxUnits ?: return@write
         panel = null
-        repository.changePlan((c.indexOf(today) + 1).coerceAtLeast(0), value)
+        repository.changePlan((c.lastFixed(c.indexOf(today)) + 1).coerceAtLeast(0), value)
         if (screen == Screen.CHANGE_PLAN) back()
         say(R.string.plan_applied, s.money.units(value.toLong()))
     }
@@ -317,7 +320,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val days = stats.savedIndices.size
         val done = s.settings.celebrated
         val dayKey = "days$days"
-        val goalKey = "goal${s.settings.goalMinor}${s.settings.goalKind}"
+        val goalKey = s.settings.goalKey
         val milestone = !onlyGoal && (days == 30 || days == 100 || days == c.length) && dayKey !in done
         val goalReached = s.settings.goalMinor in 1..stats.saved && goalKey !in done
         buzz(if (milestone || goalReached) Buzz.CELEBRATION else Buzz.SAVED, s.settings)

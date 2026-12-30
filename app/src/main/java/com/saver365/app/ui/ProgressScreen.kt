@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -66,15 +67,16 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     Segments(ChartView.entries, view, Modifier.padding(vertical = 14.dp), label = { stringResource(it.label) }) { view = it }
     if (view == ChartView.MONTHS) MonthBars(stats, money, fill) else GrowthChart(stats, money, fill, wholeYear = view == ChartView.YEAR)
 
-    Row(Modifier.padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SecondaryButton(stringResource(R.string.extra_saving), Modifier.weight(1f), icon = R.drawable.ic_add) { vm.panel = Panel.AddEntry(false) }
-        SecondaryButton(stringResource(R.string.withdrawal), Modifier.weight(1f), enabled = stats.saved > 0, icon = R.drawable.ic_remove) { vm.panel = Panel.AddEntry(true) }
-    }
+    ButtonPair(
+        Modifier.padding(top = 12.dp, bottom = 16.dp),
+        first = { SecondaryButton(stringResource(R.string.extra_saving), it, icon = R.drawable.ic_add) { vm.panel = Panel.AddEntry(false) } },
+        second = { SecondaryButton(stringResource(R.string.withdrawal), it, enabled = stats.saved > 0, icon = R.drawable.ic_remove) { vm.panel = Panel.AddEntry(true) } },
+    )
 
     HorizontalDivider(color = colors.outlineVariant)
     StatRow(
         { Stat("${stats.consistency}%", stringResource(R.string.consistency), stringResource(R.string.consistency_text, stats.daysSoFar.toString(), stats.savedIndices.size.toString()), R.drawable.ic_check, Accent.GREEN, it) },
-        { Stat(stringResource(R.string.days_count, stats.streak.toString()), stringResource(R.string.streak), stringResource(R.string.streak_best, stats.bestStreak.toString()), R.drawable.ic_fire, Accent.ORANGE, it) },
+        { Stat(countResource(R.plurals.days_count, stats.streak), stringResource(R.string.streak), countResource(R.plurals.streak_best, stats.bestStreak), R.drawable.ic_fire, Accent.ORANGE, it) },
     )
     StatRow(
         {
@@ -93,7 +95,10 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             places.forEach { (place, value) -> Box(Modifier.weight(value.toFloat()).fillMaxHeight().background(accentOf(place).color)) }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = if (isTight()) Arrangement.spacedBy(20.dp) else Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             places.forEach { (place, value) ->
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -125,6 +130,13 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
 @Composable
 private fun StatRow(left: @Composable (Modifier) -> Unit, right: @Composable (Modifier) -> Unit) {
+    if (isTight()) {
+        left(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        HorizontalDivider(color = colors.outlineVariant)
+        right(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        HorizontalDivider(color = colors.outlineVariant)
+        return
+    }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         left(Modifier.weight(1f).padding(vertical = 12.dp))
         VerticalDivider(Modifier.fillMaxHeight(), color = colors.outlineVariant)
@@ -164,8 +176,8 @@ private fun GrowthChart(stats: Stats, money: Money, filled: State<Float>, wholeY
     val description = stringResource(R.string.total_saved) + " " + now
 
     Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = description }) {
-        val base = size.height - 24.dp.toPx()
-        val top = 28.dp.toPx()
+        val base = size.height - maxOf(24.dp.toPx(), measurer.measure("0", soft).size.height + 6.dp.toPx())
+        val top = maxOf(28.dp.toPx(), measurer.measure("0", strong).size.height + 9.dp.toPx())
         val high = maxOf(1L, points.max(), if (wholeYear) stats.estimate else 0L).toFloat()
         fun x(i: Int) = size.width * i / lastIndex.coerceAtLeast(1)
         fun y(v: Long) = base - (base - top) * (v / high)
@@ -220,21 +232,25 @@ private fun MonthBars(stats: Stats, money: Money, filled: State<Float>) {
     val description = months.mapIndexed { i, m -> labels[i] + " " + money.text(m.second) }.joinToString(", ")
 
     Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = description }) {
-        val base = size.height - 24.dp.toPx()
-        val top = 28.dp.toPx()
+        val base = size.height - maxOf(24.dp.toPx(), measurer.measure("0", soft).size.height + 6.dp.toPx())
+        val top = maxOf(28.dp.toPx(), measurer.measure("0", strong).size.height + 9.dp.toPx())
         drawLine(axis, Offset(0f, base), Offset(size.width, base), 1.dp.toPx())
         val high = maxOf(1L, months.maxOfOrNull { it.second } ?: 0L).toFloat()
         val slot = size.width / maxOf(months.size, 4)
         val width = minOf(40.dp.toPx(), slot * .72f)
+        val amountsFit = !crowded && months.all { measurer.measure(money.number(it.second), strong).size.width <= slot }
+        // With a big font the names of the months must not touch each other.
+        val widest = labels.maxOf { measurer.measure(it, soft).size.width }
+        val small = if (widest > slot * .85f) soft.copy(fontSize = soft.fontSize * (slot * .85f / widest)) else soft
         months.forEachIndexed { i, (_, value) ->
             val h = (base - top) * (value / high) * filled.value
             val center = slot * i + slot / 2
             drawRoundRect(bar, Offset(center - width / 2, base - h), Size(width, h), CornerRadius(4.dp.toPx()))
-            if (!crowded) {
+            if (amountsFit) {
                 val text = measurer.measure(money.number(value), strong)
                 drawText(text, topLeft = Offset(center - text.size.width / 2f, base - h - text.size.height - 4.dp.toPx()))
             }
-            val label = measurer.measure(labels[i], soft)
+            val label = measurer.measure(labels[i], small)
             drawText(label, topLeft = Offset(center - label.size.width / 2f, base + 5.dp.toPx()))
         }
     }

@@ -9,10 +9,12 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.3 (versionCode 4). Not on Google Play yet.
-- Builds without errors; all 25 unit tests pass (savings rules and backup file). The code is in git, branch `main`.
+- Builds without errors; all 31 unit tests pass (savings rules, backup file, dates and money). The code is in git, branch `main`.
 - On 30 December 2026 the checklist below passed on an Android 16 emulator. On the owner's phone only the first pages,
   the language change, backup with restore and the share card up to WhatsApp were checked,
   and the vibration switch. Opening and saving a day with the new animations was checked only on the emulator.
+- The release build (R8 shrinks the code) was checked on the emulator, signed with the debug key for the test only: dates, restart,
+  backup, totals, notification, widget, and the pages on a small screen with the largest font. On the phone it was only looked at.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
 ## Build and run (Windows)
@@ -21,6 +23,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - `gradlew.bat installDebug` builds and installs on the connected phone or emulator.
 - `JAVA_HOME` must be Java 21, on this PC `C:\Users\milan\.jdks\jbr-21.0.11`. The `jbr` folder of Android Studio is Java 25,
   and Gradle 8.13 stops with only "25.0.2" as the message.
+- `gradlew.bat assembleRelease` builds the release version, unsigned. Run it alone, not together with the tests: once that hung.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
   on their own phone.
@@ -43,6 +46,10 @@ text keys in English. Before a big change to the design or the rules, say what y
     font. Look at the shared picture itself, not only the preview: the card must fill all of it.
 11. Open and save a day: the page turns, the tick is drawn, the total counts up, the phone vibrates. With "Remove
     animations" on in the phone settings everything shows at once. Coming back from Settings plays nothing again.
+12. Dates, on an emulator: midnight with the app open, date forward and back, another time zone, 29 February, last day and the
+    day after. After a phone restart the reminder still comes.
+13. `wm size 720x1280`, `wm density 360` and `font_scale 2.0`: no text cut off or broken into single letters, widget too.
+14. Total after an extra, a withdrawal, a new plan and a new country: the same as the sum of the saved days and extras.
 
 ## Decisions already made
 
@@ -67,6 +74,12 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Motion (`Motion.kt`): page turn 340 ms, tick 300, total 500, ring and chart 600. Each plays once, because the view model
   hands out a `Moment` only once. Vibration goes through Compose haptics, with no permission; the phone's own touch
   feedback setting must also be on. Saving uses Confirm, a celebration LongPress.
+- Dates: the open app follows midnight, a new date and a new time zone (`MainActivity`). When the date is set back, days already
+  saved still count and keep their amounts; a new plan starts after them (`lastFixed`).
+- A new country keeps the units and rounds the extras to whole units, so that the total is right (`rescaleAll`). Paise that a
+  country does not have are lost for good, also after changing back.
+- Known limits: a reminder is skipped when the phone is off at that time, a snoozed one is lost on a restart, and with the app
+  closed the widget can be up to 30 minutes late after midnight.
 
 ## Rules to keep
 
@@ -77,12 +90,14 @@ text keys in English. Before a big change to the design or the rules, say what y
   `BackupFile.VERSION` and keep reading the older versions.
 - Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`.
 - In `ui/`, use the app's own `stringResource` from `Texts.kt`, not the Compose one, or the language change breaks.
+- Text next to text goes through `ButtonPair`, `Segments`, `InfoRow` or `FitText` in `Components.kt`, or checks `isTight()`, so that
+  it still fits with the largest font. Counted days use `countResource` ("1 day", "2 days").
 - New animations go through `Motion.kt`: one `Moment` each, and nothing moves when `LocalMotion` is false.
 - Never put the signing key or its password in this folder.
 
 ## Next
 
-1. The rest of the checklist on the phone.
+1. The rest of the checklist on the phone, also the reminder after a restart (Xiaomi may block it until autostart is allowed).
 2. Signed release bundle for Google Play, targeting API 36.
 3. Store text, screenshots, and a privacy policy page with a public link.
 4. Closed test. New personal developer accounts need 12 testers for 14 days in a row before release.

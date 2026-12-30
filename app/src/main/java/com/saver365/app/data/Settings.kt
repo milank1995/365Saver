@@ -37,7 +37,10 @@ data class Settings(
     val shareAmount: Boolean = false,
     val shareColor: CardColor = CardColor.GREEN,
     val vibration: Boolean = true,
-)
+) {
+    /** Marks in [celebrated] that this goal was reached. */
+    val goalKey: String get() = "goal$goalMinor$goalKind"
+}
 
 private val Context.store by preferencesDataStore("settings")
 

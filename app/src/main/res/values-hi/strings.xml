@@ -27,7 +27,10 @@
     <string name="min_per_day">न्यूनतम / दिन</string>
     <string name="max_per_day">अधिकतम / दिन</string>
     <string name="total">कुल</string>
-    <string name="days_count">%1$s दिन</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$s दिन</item>
+        <item quantity="other">%1$s दिन</item>
+    </plurals>
     <string name="how_it_works">रोज़ एक रैंडम दिन खुलेगा। 26 जनवरी आया तो %1$s बचाएँ।</string>
     <string name="monthly_average">औसत / महीना</string>
     <string name="example_amount">26 जनवरी की रकम</string>
@@ -58,7 +61,10 @@
     <string name="amount_saved">%1$s बच गए</string>
     <string name="confirm_saved">%1$s बचा लिए</string>
     <string name="undo">वापस लें</string>
-    <string name="days_pending">%1$s दिन बाकी</string>
+    <plurals name="days_pending">
+        <item quantity="one">%1$s दिन बाकी</item>
+        <item quantity="other">%1$s दिन बाकी</item>
+    </plurals>
     <string name="entry_removed">एंट्री वापस ली।</string>
     <string name="status_saved">बचाया</string>
     <string name="status_pending">बाकी</string>
@@ -86,7 +92,10 @@
     <string name="consistency">नियमितता</string>
     <string name="consistency_text">%1$s में से %2$s दिन</string>
     <string name="streak">स्ट्रीक</string>
-    <string name="streak_best">सबसे लंबी %1$s दिन</string>
+    <plurals name="streak_best">
+        <item quantity="one">सबसे लंबी %1$s दिन</item>
+        <item quantity="other">सबसे लंबी %1$s दिन</item>
+    </plurals>
     <string name="biggest_day">सबसे बड़ा दिन</string>
     <string name="daily_average">रोज़ का औसत</string>
     <string name="on_saved_days">बचाए हुए दिन</string>

@@ -27,7 +27,10 @@
     <string name="min_per_day">Min / din</string>
     <string name="max_per_day">Max / din</string>
     <string name="total">Total</string>
-    <string name="days_count">%1$s din</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$s din</item>
+        <item quantity="other">%1$s din</item>
+    </plurals>
     <string name="how_it_works">Roz ek random din khulega. 26 January aaya to %1$s bachao.</string>
     <string name="monthly_average">Average / mahina</string>
     <string name="example_amount">26 January ka amount</string>
@@ -58,7 +61,10 @@
     <string name="amount_saved">%1$s bach gaye</string>
     <string name="confirm_saved">%1$s bacha liye</string>
     <string name="undo">Wapas lo</string>
-    <string name="days_pending">%1$s din pending</string>
+    <plurals name="days_pending">
+        <item quantity="one">%1$s din pending</item>
+        <item quantity="other">%1$s din pending</item>
+    </plurals>
     <string name="entry_removed">Entry wapas li.</string>
     <string name="status_saved">Saved</string>
     <string name="status_pending">Pending</string>
@@ -86,7 +92,10 @@
     <string name="consistency">Niyamit</string>
     <string name="consistency_text">%1$s mein se %2$s din</string>
     <string name="streak">Streak</string>
-    <string name="streak_best">Best %1$s din</string>
+    <plurals name="streak_best">
+        <item quantity="one">Best %1$s din</item>
+        <item quantity="other">Best %1$s din</item>
+    </plurals>
     <string name="biggest_day">Sabse bada din</string>
     <string name="daily_average">Roz ka average</string>
     <string name="on_saved_days">Bachaye hue din</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +23,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -34,12 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
 import com.saver365.app.logic.Place
@@ -65,6 +71,32 @@ fun LocalDate.shortMonth(locale: Locale): String = month.getDisplayName(TextStyl
 
 /** For example 15.3%. */
 fun percentText(part: Float): String = String.format(Locale.ENGLISH, "%.1f%%", part * 100)
+
+// Room for text
+
+/** True when the phone is so narrow, or its font so big, that two texts next to each other would break. */
+@Composable
+fun isTight(): Boolean = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 280f
+
+/** One line that gets smaller instead of being cut off. [maxScale] limits the phone font, so that short labels in a row look the same. */
+@Composable
+fun FitText(text: String, size: Int, color: Color, weight: FontWeight, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start, maxScale: Float = 2f) {
+    val largest = with(LocalDensity.current) { minOf(size.sp.toPx(), size.dp.toPx() * maxScale).toSp() }
+    BasicText(
+        text, modifier, style = LocalTextStyle.current.merge(color = color, fontSize = largest, fontWeight = weight, textAlign = align, lineHeight = 1.3.em),
+        maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = largest, stepSize = .5.sp),
+    )
+}
+
+/** Two buttons next to each other, or below each other when it is tight. */
+@Composable
+fun ButtonPair(modifier: Modifier = Modifier, firstWeight: Float = 1f, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (isTight()) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier); second(Modifier) }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.weight(firstWeight)); second(Modifier.weight(1f)) }
+    }
+}
 
 // Building blocks
 
@@ -172,6 +204,7 @@ fun LinkRow(
     title: String, modifier: Modifier = Modifier, subtitle: String? = null, value: String? = null,
     leading: @Composable () -> Unit, onClick: () -> Unit,
 ) {
+    val tight = isTight()
     Outlined(modifier) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
@@ -182,8 +215,9 @@ fun LinkRow(
             Column(Modifier.weight(1f)) {
                 Text(title, fontWeight = FontWeight.SemiBold)
                 if (subtitle != null) Muted(subtitle)
+                if (value != null && tight) Text(value, fontWeight = FontWeight.SemiBold)
             }
-            if (value != null) Text(value, fontWeight = FontWeight.SemiBold)
+            if (value != null && !tight) Text(value, fontWeight = FontWeight.SemiBold)
             AppIcon(R.drawable.ic_next, tint = colors.onSurfaceVariant)
         }
     }
@@ -192,7 +226,7 @@ fun LinkRow(
 @Composable
 fun SymbolBadge(symbol: String) {
     Box(Modifier.size(40.dp).background(colors.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
-        Text(symbol, fontWeight = FontWeight.SemiBold, fontSize = if (symbol.length > 2) 12.sp else 16.sp)
+        FitText(symbol, if (symbol.length > 2) 12 else 16, colors.onSurface, FontWeight.SemiBold, Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -214,28 +248,32 @@ fun Bar(progress: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Equal boxes in a row where one is chosen. */
+/** Equal boxes in a row where one is chosen. Two in a row when it is tight. */
 @Composable
 fun <T> Segments(
     items: List<T>, selected: T?, modifier: Modifier = Modifier, icon: ((T) -> Int)? = null, accent: (T) -> Accent = { Accent.GREEN }, label: @Composable (T) -> String, onSelect: (T) -> Unit,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.forEach { item ->
-            val on = item == selected
-            val shape = RoundedCornerShape(10.dp)
-            val main = accent(item)
-            Row(
-                Modifier.weight(1f).clip(shape)
-                    .background(if (on) main.tint(.09f) else colors.surface)
-                    .border(if (on) 2.dp else 1.dp, if (on) main.color else colors.outlineVariant, shape)
-                    .selectable(on, role = Role.RadioButton) { onSelect(item) }
-                    .heightIn(min = 48.dp).padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            ) {
-                val tint = if (on) main.color else colors.onSurface
-                if (icon != null) AppIcon(icon(item), size = 20, tint = main.color)
-                Text(label(item), color = tint, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(if (isTight()) 2 else items.size).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { item ->
+                    val on = item == selected
+                    val shape = RoundedCornerShape(10.dp)
+                    val main = accent(item)
+                    Row(
+                        Modifier.weight(1f).clip(shape)
+                            .background(if (on) main.tint(.09f) else colors.surface)
+                            .border(if (on) 2.dp else 1.dp, if (on) main.color else colors.outlineVariant, shape)
+                            .selectable(on, role = Role.RadioButton) { onSelect(item) }
+                            .heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    ) {
+                        val tint = if (on) main.color else colors.onSurface
+                        if (icon != null) AppIcon(icon(item), size = 20, tint = main.color)
+                        FitText(label(item), 14, tint, if (on) FontWeight.SemiBold else FontWeight.Medium, Modifier.weight(1f, fill = false))
+                    }
+                }
             }
         }
     }
@@ -267,9 +305,16 @@ fun PlacePicker(state: UiState, onSelect: (Place) -> Unit) {
 /** Label on the left, value on the right, with a line below. */
 @Composable
 fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+    if (isTight()) {
+        FlowRow(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = colors.onSurfaceVariant)
+            Text(value, fontWeight = FontWeight.SemiBold)
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant)
+            Text(value, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+        }
     }
     HorizontalDivider(color = colors.outlineVariant)
 }

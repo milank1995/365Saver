@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,10 +130,10 @@ fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
                 }
                 Box(Modifier.size(width = 50.dp, height = 32.dp).then(look), contentAlignment = Alignment.Center) {
                     if (day != null) AppIcon(R.drawable.ic_check, size = 18, tint = colors.onPrimary)
-                    else Text("${(n + 1) * 25}%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (n == next) accent.color else colors.onSurfaceVariant)
+                    else FitText("${(n + 1) * 25}%", 12, if (n == next) accent.color else colors.onSurfaceVariant, FontWeight.SemiBold, Modifier.padding(horizontal = 6.dp))
                 }
-                Text(money.text(amount), Modifier.padding(top = 4.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                if (day != null) Text(c.dateAt(day).dayMonth(locale), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                FitText(money.text(amount), 12, colors.onSurface, FontWeight.SemiBold, Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp))
+                if (day != null) FitText(c.dateAt(day).dayMonth(locale), 12, colors.onSurfaceVariant, FontWeight.Normal, Modifier.padding(horizontal = 2.dp))
             }
         }
     }
@@ -142,13 +143,14 @@ fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         var steps10 by remember { mutableFloatStateOf(0f) }
         val extraUnits = steps10.roundToInt() * 10L
         Slider(steps10, { steps10 = it }, valueRange = 0f..20f, steps = 19)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val tight = isTight()
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.extra_per_day, money.units(extraUnits)), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             val faster = stats.daysToGoal(goal, extraUnits * state.country.unitMinor) ?: days
             val text = if (extraUnits == 0L) stringResource(R.string.move_slider)
             else goalDate(faster)?.let { stringResource(R.string.sooner_by, it, (days - faster).toString()) } ?: stringResource(R.string.goal_not_in_time)
             Text(
-                text, Modifier.weight(1f), fontSize = 14.sp, textAlign = TextAlign.End,
+                text, if (tight) Modifier.fillMaxWidth() else Modifier.weight(1f), fontSize = 14.sp, textAlign = if (tight) TextAlign.Start else TextAlign.End,
                 color = if (extraUnits == 0L) colors.onSurfaceVariant else colors.primary,
                 fontWeight = if (extraUnits == 0L) FontWeight.Normal else FontWeight.SemiBold,
             )
@@ -189,7 +191,7 @@ class GoalForm(settings: Settings, amount: String) {
 @Composable
 fun EditGoalScreen(form: GoalForm, state: UiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GoalKind.entries.chunked(4).forEach { row ->
+        GoalKind.entries.chunked(if (isTight()) 2 else 4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { kind ->
                     val on = kind == form.kind

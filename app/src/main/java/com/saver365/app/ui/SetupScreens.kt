@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -135,7 +136,7 @@ fun StartDateScreen(vm: AppViewModel) {
             ) { vm.setDraftLength(false) }
             val days = yearEnd.dayOfYear - draft.start.dayOfYear + 1
             ChoiceRow(
-                stringResource(R.string.this_year_only, draft.start.year.toString()) + ", " + stringResource(R.string.days_count, days.toString()),
+                stringResource(R.string.this_year_only, draft.start.year.toString()) + ", " + countResource(R.plurals.days_count, days),
                 draft.thisYearOnly, subtitle = untilYearEnd,
             ) { vm.setDraftLength(true) }
         }
@@ -237,8 +238,10 @@ private fun PlanCard(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 RadioButton(selected, onClick = null, colors = RadioButtonDefaults.colors(accent.color, accent.color.copy(alpha = .6f)))
-                Text(name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                if (isDefault) Tag(stringResource(R.string.default_tag), accent = accent)
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    if (isDefault) Tag(stringResource(R.string.default_tag), accent = accent)
+                }
             }
             Box(
                 Modifier.size(52.dp).clip(CircleShape).clickable(enabled = onInfo != null, role = Role.Button) { onInfo?.invoke() },
@@ -251,7 +254,13 @@ private fun PlanCard(
             }
         }
         extra()
-        if (figures != null) {
+        if (figures != null && isTight()) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+                FigureLine(stringResource(R.string.min_per_day), state.money.text(figures.min))
+                FigureLine(stringResource(R.string.max_per_day), state.money.text(figures.max))
+                FigureLine(stringResource(R.string.total), state.money.text(figures.total), if (selected) accent.color else null)
+            }
+        } else if (figures != null) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
                 Figure(stringResource(R.string.min_per_day), state.money.text(figures.min), Modifier.weight(1f))
                 VerticalDivider(Modifier.fillMaxHeight(), color = colors.outlineVariant)
@@ -264,12 +273,17 @@ private fun PlanCard(
 }
 
 @Composable
+private fun FigureLine(label: String, value: String, strong: Color? = null) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontSize = 13.sp, color = colors.onSurfaceVariant)
+        Text(value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = strong ?: colors.onSurface)
+    }
+}
+
+@Composable
 private fun Figure(label: String, value: String, modifier: Modifier, strong: Color? = null) {
     Column(modifier) {
-        Text(label, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = 1)
-        Text(
-            value, maxLines = 1, softWrap = false, fontWeight = FontWeight.SemiBold,
-            fontSize = if (value.length > 10) 14.sp else 16.sp, color = strong ?: colors.onSurface,
-        )
+        FitText(label, 13, colors.onSurfaceVariant, FontWeight.Normal)
+        FitText(value, if (value.length > 10) 14 else 16, strong ?: colors.onSurface, FontWeight.SemiBold)
     }
 }

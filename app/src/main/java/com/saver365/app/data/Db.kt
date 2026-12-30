@@ -126,6 +126,13 @@ interface SaverDao {
         saveSettings()
     }
 
+    /** Changes the extras and the settings together, or neither of them. */
+    @Transaction
+    suspend fun changeEntries(change: (List<EntryRow>) -> List<EntryRow>, saveSettings: suspend () -> Unit) {
+        putEntries(change(entriesNow()))
+        saveSettings()
+    }
+
     @Transaction
     suspend fun changePlan(fromIndex: Int, maxUnits: Int) {
         clearPlansFrom(fromIndex)

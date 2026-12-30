@@ -77,7 +77,8 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
         is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.GoalReached, is Panel.DeleteAll, is Panel.RestoreBackup ->
             Dialog(onDismissRequest = close) {
                 Surface(shape = RoundedCornerShape(20.dp), color = colors.surface) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) { CenterPanel(panel, vm, state, stats) }
+                    // Scrolls when a big font makes the text longer than the screen.
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) { CenterPanel(panel, vm, state, stats) }
                 }
             }
         else ->
@@ -204,7 +205,7 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
                 Title(stringResource(R.string.lighter_title))
             }
             Text(stringResource(R.string.lighter_text), Modifier.padding(vertical = 8.dp))
-            val now = stats.challenge.planAt(stats.today + 1)
+            val now = stats.challenge.nextPlan(stats.today)
             InfoRow(stringResource(R.string.max_per_day), money.units(now.toLong()) + " → " + money.units(LIGHT_MAX.toLong()))
             PrimaryButton(stringResource(R.string.lighter_yes), gap) { vm.useLighterPlan() }
             SecondaryButton(stringResource(R.string.lighter_no), gap, onClick = close)
@@ -299,10 +300,11 @@ private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: S
 
 @Composable
 private fun YesNo(yes: String, onNo: () -> Unit, onYes: () -> Unit) {
-    Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SecondaryButton(stringResource(R.string.cancel), Modifier.weight(1f), onClick = onNo)
-        PrimaryButton(yes, Modifier.weight(1f), onClick = onYes)
-    }
+    ButtonPair(
+        Modifier.padding(top = 20.dp),
+        first = { SecondaryButton(stringResource(R.string.cancel), it, onClick = onNo) },
+        second = { PrimaryButton(yes, it, onClick = onYes) },
+    )
 }
 
 /** Falls once. Left out when the phone removes animations. */

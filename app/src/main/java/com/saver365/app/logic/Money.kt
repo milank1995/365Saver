@@ -92,6 +92,19 @@ class Money(val country: Country) {
         BigDecimal(minor).divide(BigDecimal(country.minorPerMajor)).stripTrailingZeros().toPlainString()
 }
 
+/**
+ * Rescales amounts that belong together. The running sums are rounded, not the single amounts,
+ * so the total stays right and a withdrawal can never become bigger than what was there.
+ */
+fun rescaleAll(amounts: List<Long>, from: Country, to: Country): List<Long> {
+    var sum = 0L
+    return amounts.map { minor ->
+        val before = rescale(sum, from, to)
+        sum += minor
+        rescale(sum, from, to) - before
+    }
+}
+
 /** Keeps extras and the goal on the same scale when the country changes. */
 fun rescale(minor: Long, from: Country, to: Country): Long =
     BigDecimal(minor).multiply(BigDecimal(to.unitMinor))

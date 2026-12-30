@@ -96,7 +96,7 @@ object BackupFile {
         val entries = root.getJSONArray("entries").objects().map {
             EntryRow(it.long("id", 1..Long.MAX_VALUE), it.int("dayIndex", days.indices), it.long("amountMinor", -MAX_MINOR..MAX_MINOR), it.enum<Place>("place").name)
         }
-        check(entries.distinctBy { it.id }.size == entries.size && entries.none { it.amountMinor == 0L }, "entries")
+        check(entries.distinctBy { it.id }.size == entries.size, "entries")
 
         val start = LocalDate.parse(root.getJSONObject("challenge").text("start"))
         check(start.year in 2000..2200, "start")

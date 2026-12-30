@@ -106,8 +106,15 @@ data class Challenge(
         return (today + 1 until length).filter { !days[it].opened && Engine.amount(days[it].number, plan) < now }
     }
 
-    /** Figures if this plan starts on the day after [today]. */
-    fun figuresAfter(today: Int, maxUnits: Int): PlanFigures {
+    /** The last day whose amount is settled. Later than [today] only when the phone's date was set back after a saving. */
+    fun lastFixed(today: Int): Int = max(today, days.indexOfLast { it.opened || it.saved })
+
+    /** The plan that counts from the next free day on. */
+    fun nextPlan(today: Int): Int = planAt(max(0, lastFixed(today) + 1))
+
+    /** Figures if this plan starts on the next free day after [now]. */
+    fun figuresAfter(now: Int, maxUnits: Int): PlanFigures {
+        val today = lastFixed(now)
         val future = (max(0, today + 1) until length).map { Engine.amount(days[it].number, maxUnits) * unitMinor }
         val past = (0..min(today, length - 1)).sumOf { amountAt(it) }
         return figures(future, past)
@@ -132,9 +139,10 @@ data class Challenge(
 /** Everything the screens show, worked out from the saved data. */
 class Stats(val challenge: Challenge, val today: Int) {
     private val c = challenge
-    private val lastSeen = min(today, c.length - 1)
-
     val savedIndices: List<Int> = c.days.indices.filter { c.days[it].saved }
+
+    /** Goes past [today] when the phone's date was set back, so that what is already saved still counts everywhere. */
+    private val lastSeen = min(maxOf(today, savedIndices.lastOrNull() ?: -1, c.entries.maxOfOrNull { it.dayIndex } ?: -1), c.length - 1)
     val fromDays: Long = savedIndices.sumOf { c.amountAt(it) }
     private val entriesTotal: Long = c.entries.sumOf { it.amountMinor }
     val saved: Long = max(0L, fromDays + entriesTotal)
@@ -143,11 +151,7 @@ class Stats(val challenge: Challenge, val today: Int) {
     val pendingAmount: Long = pending.sumOf { c.amountAt(it) }
 
     /** Days that count so far: all earlier days, and today once it is saved. */
-    val daysSoFar: Int = when {
-        today < 0 -> 0
-        today >= c.length -> c.length
-        else -> today + if (c.days[today].saved) 1 else 0
-    }
+    val daysSoFar: Int = maxOf(0, min(today, c.length), (savedIndices.lastOrNull() ?: -1) + 1)
     val consistency: Int = if (daysSoFar == 0) 0 else savedIndices.size * 100 / daysSoFar
     val streak: Int = run {
         var i = if (lastSeen >= 0 && today < c.length && !c.days[lastSeen].saved) lastSeen - 1 else lastSeen
@@ -202,5 +206,5 @@ class Stats(val challenge: Challenge, val today: Int) {
 
     /** True when nothing was saved in the last 7 days and a lighter plan could help. */
     val needsLighterPlan: Boolean =
-        today in 7 until c.length - 1 && (1..7).all { !c.days[today - it].saved } && c.planAt(today + 1) > LIGHT_MAX
+        today in 7 until c.length - 1 && (1..7).all { !c.days[today - it].saved } && c.nextPlan(today) > LIGHT_MAX
 }

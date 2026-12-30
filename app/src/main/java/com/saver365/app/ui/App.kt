@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -119,7 +120,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                             NavigationBarItem(
                                 selected = on, onClick = { vm.openTab(tab.screen) },
                                 icon = { Icon(painterResource(if (on) tab.selectedIcon else tab.icon), contentDescription = null) },
-                                label = { Text(stringResource(tab.label), maxLines = 1) },
+                                label = { FitText(stringResource(tab.label), 12, LocalContentColor.current, FontWeight.Medium, maxScale = 1.2f) },
                             )
                         }
                     }

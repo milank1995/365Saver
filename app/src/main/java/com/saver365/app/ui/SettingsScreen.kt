@@ -60,7 +60,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
     Group(R.string.group_challenge) {
         if (stats.today < c.length - 1) {
-            val plan = c.planAt((stats.today + 1).coerceAtLeast(0))
+            val plan = c.nextPlan(stats.today)
             Item(R.drawable.ic_payments, Accent.GREEN, R.string.plan, stringResource(R.string.daily_max, state.money.units(plan.toLong()))) { vm.openChangePlan() }
         }
         val goal = state.settings.goalMinor
@@ -114,8 +114,9 @@ private fun Group(title: Int, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Item(icon: Int, accent: Accent, title: Int, value: String? = null, last: Boolean = false, onClick: () -> Unit) {
-    ItemRow(icon, accent, title, Modifier.clickable(role = Role.Button, onClick = onClick)) {
-        if (value != null) Text(value, Modifier.widthIn(max = 140.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.End)
+    val tight = isTight()
+    ItemRow(icon, accent, title, Modifier.clickable(role = Role.Button, onClick = onClick), below = value.takeIf { tight }) {
+        if (value != null && !tight) Text(value, Modifier.widthIn(max = 140.dp), fontSize = 14.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.End)
         AppIcon(R.drawable.ic_next, size = 20, tint = colors.onSurfaceVariant)
     }
     if (!last) HorizontalDivider(Modifier.padding(start = 66.dp), color = colors.outlineVariant)
@@ -128,13 +129,16 @@ private fun SwitchItem(icon: Int, accent: Accent, title: Int, on: Boolean, onCha
 }
 
 @Composable
-private fun ItemRow(icon: Int, accent: Accent, title: Int, modifier: Modifier, end: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun ItemRow(icon: Int, accent: Accent, title: Int, modifier: Modifier, below: String? = null, end: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         IconTile(icon, accent)
-        Text(stringResource(title), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), fontWeight = FontWeight.Medium)
+            if (below != null) Muted(below)
+        }
         end()
     }
 }
