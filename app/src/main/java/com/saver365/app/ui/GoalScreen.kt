@@ -1,7 +1,5 @@
 package com.saver365.app.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +96,7 @@ fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     fun goalDate(needed: Int) = (stats.today.coerceAtLeast(0) + needed).takeIf { it < c.length }?.let { c.dateAt(it).long(locale) }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Ring(part, state, stats)
+        Ring(part, rememberFill(vm), state, stats)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(goalName(state.settings) + ", " + money.text(goal), Modifier.weight(1f, fill = false), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Box(
@@ -160,10 +158,8 @@ fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 }
 
 @Composable
-private fun Ring(part: Float, state: UiState, stats: Stats) {
-    var target by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(part) { target = part }
-    val shown by animateFloatAsState(target, tween(800), label = "goal")
+private fun Ring(part: Float, fillPart: State<Float>, state: UiState, stats: Stats) {
+    val following = rememberFollowing(part)
     val track = colors.outlineVariant
     val fill = accentOf(state.settings.goalKind).color
     Box(Modifier.padding(vertical = 8.dp).size(204.dp), contentAlignment = Alignment.Center) {
@@ -172,6 +168,7 @@ private fun Ring(part: Float, state: UiState, stats: Stats) {
             val box = Size(size.width - width, size.height - width)
             val corner = Offset(width / 2, width / 2)
             drawArc(track, 0f, 360f, false, corner, box, style = Stroke(width))
+            val shown = following.value * fillPart.value
             if (shown > 0f) drawArc(fill, -90f, 360f * shown, false, corner, box, style = Stroke(width, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

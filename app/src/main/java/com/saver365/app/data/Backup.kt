@@ -28,8 +28,8 @@ class NewerBackupException : Exception()
 
 /** Writes and reads the backup file. Reading checks every value, so a wrong file never reaches the saved data. */
 object BackupFile {
-    /** 2 added the choices for the share card. Raise this when the format changes, and keep [read] able to read the older versions. */
-    const val VERSION = 2
+    /** 2 added the choices for the share card, 3 the vibration switch. Raise this when the format changes, and keep [read] able to read the older versions. */
+    const val VERSION = 3
     const val MAX_BYTES = 2_000_000
 
     private const val APP = "365Saver"
@@ -64,6 +64,7 @@ object BackupFile {
         .put("swapCount", s.swapCount)
         .put("shareAmount", s.shareAmount)
         .put("shareColor", s.shareColor.name)
+        .put("vibration", s.vibration)
 
     private fun <T> array(items: List<T>, toJson: (T) -> JSONObject) = JSONArray().apply { items.forEach { put(toJson(it)) } }
 
@@ -124,6 +125,7 @@ object BackupFile {
             swapCount = s.int("swapCount", 0..SWAPS_PER_MONTH),
             shareAmount = if (version >= 2) s.bool("shareAmount") else false,
             shareColor = if (version >= 2) s.enum("shareColor") else CardColor.GREEN,
+            vibration = if (version >= 3) s.bool("vibration") else true,
         )
     }
 

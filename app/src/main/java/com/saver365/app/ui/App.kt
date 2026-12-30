@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,8 +66,10 @@ fun App(vm: AppViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val current = state
     SaverTheme(current?.settings?.theme ?: ThemeMode.SYSTEM) {
-        Box(Modifier.fillMaxSize().background(colors.background)) {
-            if (current != null) Content(vm, current)
+        CompositionLocalProvider(LocalMotion provides motionAllowed()) {
+            Box(Modifier.fillMaxSize().background(colors.background)) {
+                if (current != null) Content(vm, current)
+            }
         }
     }
 }
@@ -90,6 +94,8 @@ private fun Content(vm: AppViewModel, state: UiState) {
             snackbar.showSnackbar(texts.getString(message.text, *message.args))
         }
     }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(haptics) { vm.buzzes.collect { haptics.play(it) } }
     LaunchedEffect(challenge != null) { vm.refreshDate() }
     BackHandler(enabled = vm.canGoBack) { vm.back() }
 

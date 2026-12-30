@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -54,6 +56,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     val money = state.money
     val c = stats.challenge
     val locale = appLocale()
+    val fill = rememberFill(vm)
     var view by rememberSaveable { mutableStateOf(ChartView.SO_FAR) }
 
     Muted(stringResource(R.string.total_saved))
@@ -61,7 +64,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     if (stats.daysSoFar > 0) Muted(stringResource(R.string.estimate, c.end.long(locale), money.text(stats.estimate)))
 
     Segments(ChartView.entries, view, Modifier.padding(vertical = 14.dp), label = { stringResource(it.label) }) { view = it }
-    if (view == ChartView.MONTHS) MonthBars(stats, money) else GrowthChart(stats, money, wholeYear = view == ChartView.YEAR)
+    if (view == ChartView.MONTHS) MonthBars(stats, money, fill) else GrowthChart(stats, money, fill, wholeYear = view == ChartView.YEAR)
 
     Row(Modifier.padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SecondaryButton(stringResource(R.string.extra_saving), Modifier.weight(1f), icon = R.drawable.ic_add) { vm.panel = Panel.AddEntry(false) }
@@ -144,7 +147,7 @@ private fun Stat(value: String, label: String, note: String, icon: Int, accent: 
 
 /** Savings so far as a filled line; the year view adds the estimate as a dashed line. */
 @Composable
-private fun GrowthChart(stats: Stats, money: Money, wholeYear: Boolean) {
+private fun GrowthChart(stats: Stats, money: Money, filled: State<Float>, wholeYear: Boolean) {
     val c = stats.challenge
     val locale = appLocale()
     val measurer = rememberTextMeasurer()
@@ -172,23 +175,28 @@ private fun GrowthChart(stats: Stats, money: Money, wholeYear: Boolean) {
         points.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(i), y(v)) else path.lineTo(x(i), y(v)) }
         val endX = x(points.size - 1)
         val endY = y(points.last())
-        val fill = Path().apply { addPath(path); lineTo(endX, base); lineTo(0f, base); close() }
-        drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = .28f), line.copy(alpha = .02f)), startY = top, endY = base))
-        drawPath(path, line, style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
-
-        if (wholeYear && points.size < c.length && stats.daysSoFar > 0) {
-            val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
-            drawLine(line, Offset(endX, endY), Offset(size.width, y(stats.estimate)), 2.dp.toPx(), pathEffect = dash)
-            val label = measurer.measure(estimate, strong)
-            drawText(label, topLeft = Offset(size.width - label.size.width, y(stats.estimate) - label.size.height - 4.dp.toPx()))
+        val guess = wholeYear && points.size < c.length && stats.daysSoFar > 0
+        // The chart fills from left to right when the page opens. The amounts appear at the end, so they are never cut.
+        clipRect(right = size.width * filled.value) {
+            val fill = Path().apply { addPath(path); lineTo(endX, base); lineTo(0f, base); close() }
+            drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = .28f), line.copy(alpha = .02f)), startY = top, endY = base))
+            drawPath(path, line, style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
+            if (guess) {
+                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))
+                drawLine(line, Offset(endX, endY), Offset(size.width, y(stats.estimate)), 2.dp.toPx(), pathEffect = dash)
+            }
+            drawCircle(line, 4.5.dp.toPx(), Offset(endX.coerceIn(5.dp.toPx(), size.width - 5.dp.toPx()), endY))
         }
-        val dot = endX.coerceIn(5.dp.toPx(), size.width - 5.dp.toPx())
-        drawCircle(line, 4.5.dp.toPx(), Offset(dot, endY))
+        val textAlpha = ((filled.value - .7f) / .3f).coerceIn(0f, 1f)
+        if (guess) {
+            val label = measurer.measure(estimate, strong)
+            drawText(label, topLeft = Offset(size.width - label.size.width, y(stats.estimate) - label.size.height - 4.dp.toPx()), alpha = textAlpha)
+        }
         val nowText = measurer.measure(now, strong)
         if (!wholeYear) {
-            drawText(nowText, topLeft = Offset(size.width - nowText.size.width, endY - nowText.size.height - 8.dp.toPx()))
+            drawText(nowText, topLeft = Offset(size.width - nowText.size.width, endY - nowText.size.height - 8.dp.toPx()), alpha = textAlpha)
         } else if (endX < size.width * .55f) {
-            drawText(nowText, topLeft = Offset((endX - 4.dp.toPx()).coerceAtLeast(0f), (endY - nowText.size.height - 20.dp.toPx()).coerceAtLeast(0f)))
+            drawText(nowText, topLeft = Offset((endX - 4.dp.toPx()).coerceAtLeast(0f), (endY - nowText.size.height - 20.dp.toPx()).coerceAtLeast(0f)), alpha = textAlpha)
         }
         drawText(measurer.measure(from, soft), topLeft = Offset(0f, base + 5.dp.toPx()))
         val end = measurer.measure(to, soft)
@@ -197,7 +205,7 @@ private fun GrowthChart(stats: Stats, money: Money, wholeYear: Boolean) {
 }
 
 @Composable
-private fun MonthBars(stats: Stats, money: Money) {
+private fun MonthBars(stats: Stats, money: Money, filled: State<Float>) {
     val locale = appLocale()
     val measurer = rememberTextMeasurer()
     val bar = colors.primary
@@ -219,7 +227,7 @@ private fun MonthBars(stats: Stats, money: Money) {
         val slot = size.width / maxOf(months.size, 4)
         val width = minOf(40.dp.toPx(), slot * .72f)
         months.forEachIndexed { i, (_, value) ->
-            val h = (base - top) * (value / high)
+            val h = (base - top) * (value / high) * filled.value
             val center = slot * i + slot / 2
             drawRoundRect(bar, Offset(center - width / 2, base - h), Size(width, h), CornerRadius(4.dp.toPx()))
             if (!crowded) {

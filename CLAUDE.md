@@ -9,9 +9,10 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.3 (versionCode 4). Not on Google Play yet.
-- Builds without errors; all 24 unit tests pass (savings rules and backup file). The code is in git, branch `main`.
+- Builds without errors; all 25 unit tests pass (savings rules and backup file). The code is in git, branch `main`.
 - On 30 December 2026 the checklist below passed on an Android 16 emulator. On the owner's phone only the first pages,
-  the language change, backup with restore and the share card up to WhatsApp were checked.
+  the language change, backup with restore and the share card up to WhatsApp were checked,
+  and the vibration switch. Opening and saving a day with the new animations was checked only on the emulator.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
 ## Build and run (Windows)
@@ -40,6 +41,8 @@ text keys in English. Before a big change to the design or the rules, say what y
    shows a message and changes nothing.
 10. Progress > Share your progress, also from a celebration: three colours, amount on and off, a small screen with large
     font. Look at the shared picture itself, not only the preview: the card must fill all of it.
+11. Open and save a day: the page turns, the tick is drawn, the total counts up, the phone vibrates. With "Remove
+    animations" on in the phone settings everything shows at once. Coming back from Settings plays nothing again.
 
 ## Decisions already made
 
@@ -61,6 +64,9 @@ text keys in English. Before a big change to the design or the rules, say what y
   notifications, the reminder comes back switched off.
 - Share card (`ShareScreen.kt`): a 1080 x 1350 PNG in the cache folder, shared through FileProvider, no permission. The
   amount is hidden by default. Its % counts saved days, like the figures below it; the Today page counts money.
+- Motion (`Motion.kt`): page turn 340 ms, tick 300, total 500, ring and chart 600. Each plays once, because the view model
+  hands out a `Moment` only once. Vibration goes through Compose haptics, with no permission; the phone's own touch
+  feedback setting must also be on. Saving uses Confirm, a celebration LongPress.
 
 ## Rules to keep
 
@@ -71,6 +77,7 @@ text keys in English. Before a big change to the design or the rules, say what y
   `BackupFile.VERSION` and keep reading the older versions.
 - Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`.
 - In `ui/`, use the app's own `stringResource` from `Texts.kt`, not the Compose one, or the language change breaks.
+- New animations go through `Motion.kt`: one `Moment` each, and nothing moves when `LocalMotion` is false.
 - Never put the signing key or its password in this folder.
 
 ## Next

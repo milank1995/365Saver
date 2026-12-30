@@ -118,9 +118,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val messageChannel = Channel<Message>(Channel.BUFFERED)
     val messages = messageChannel.receiveAsFlow()
 
+    private val buzzChannel = Channel<Buzz>(Channel.BUFFERED)
+    val buzzes = buzzChannel.receiveAsFlow()
+
+    private fun buzz(kind: Buzz, settings: Settings) { if (settings.vibration) buzzChannel.trySend(kind) }
+
+    private val moments = mutableSetOf<Moment>()
+
+    /** True once after the [moment] happened. */
+    fun take(moment: Moment): Boolean = moments.remove(moment)
+
     // Navigation
 
     fun openTab(target: Screen) {
+        if (target != screen) moments.add(Moment.PAGE_OPENED)
         stack = if (target == Screen.TODAY) listOf(Screen.TODAY) else listOf(Screen.TODAY, target)
         if (target == Screen.CALENDAR) {
             val c = state.value?.challenge ?: return
@@ -219,7 +230,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Every day
 
-    fun openToday() = editDay(today) { c, i -> repository.setDay(i, c.days[i].copy(opened = true)) }
+    fun openToday() = editDay(today) { c, i ->
+        moments.add(Moment.DAY_OPENED)
+        repository.setDay(i, c.days[i].copy(opened = true))
+    }
 
     private fun editDay(date: LocalDate, work: suspend (Challenge, Int) -> Unit) = write { s ->
         val c = s.challenge ?: return@write
@@ -233,6 +247,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val c = s.challenge ?: return@write
         val day = c.days[index].copy(opened = true, place = s.settings.place)
         panel = null
+        if (index == c.indexOf(today)) moments.add(Moment.DAY_SAVED)
         repository.setDay(index, day)
         if (index == c.indexOf(today)) Reminder.hide(getApplication())
         say(R.string.amount_saved, s.money.text(c.amountAt(index)))
@@ -296,19 +311,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Shows a milestone, the finished goal or, after the very first save, the reminder question. */
+    /** Shows a milestone, the finished goal or, after the very first save, the reminder question. Also vibrates. */
     private suspend fun celebrate(s: UiState, c: Challenge, onlyGoal: Boolean = false) {
         val stats = Stats(c, c.indexOf(today))
         val days = stats.savedIndices.size
         val done = s.settings.celebrated
         val dayKey = "days$days"
         val goalKey = "goal${s.settings.goalMinor}${s.settings.goalKind}"
+        val milestone = !onlyGoal && (days == 30 || days == 100 || days == c.length) && dayKey !in done
+        val goalReached = s.settings.goalMinor in 1..stats.saved && goalKey !in done
+        buzz(if (milestone || goalReached) Buzz.CELEBRATION else Buzz.SAVED, s.settings)
         when {
-            !onlyGoal && (days == 30 || days == 100 || days == c.length) && dayKey !in done -> {
+            milestone -> {
                 panel = Panel.DaysReached(days)
                 repository.updateSettings { it.copy(celebrated = it.celebrated + dayKey) }
             }
-            s.settings.goalMinor in 1..stats.saved && goalKey !in done -> {
+            goalReached -> {
                 panel = Panel.GoalReached
                 repository.updateSettings { it.copy(celebrated = it.celebrated + goalKey) }
             }
@@ -330,6 +348,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setTheme(theme: ThemeMode) = write {
         panel = null
         repository.updateSettings { it.copy(theme = theme) }
+    }
+
+    /** Switching it on vibrates once, as a sample. */
+    fun setVibration(on: Boolean) = write { s ->
+        repository.updateSettings { it.copy(vibration = on) }
+        buzz(Buzz.SAVED, s.settings.copy(vibration = on))
     }
 
     fun setShareAmount(show: Boolean) = write { repository.updateSettings { it.copy(shareAmount = show) } }

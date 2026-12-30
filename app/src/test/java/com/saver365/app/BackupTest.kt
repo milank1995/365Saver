@@ -18,7 +18,7 @@ class BackupTest {
         settings = Settings(
             countryCode = "IN", theme = ThemeMode.DARK, reminderOn = true, reminderMinute = 1290, reminderAsked = true, place = Place.UPI,
             goalKind = GoalKind.OTHER, goalName = "माँ का \"gift\" \\ 🎁\n", goalMinor = 12_345_678_901, celebrated = setOf("days30", "goal100PHONE"),
-            helpShownOn = 14, swapMonth = 202612, swapCount = 2, shareAmount = true, shareColor = CardColor.WHITE,
+            helpShownOn = 14, swapMonth = 202612, swapCount = 2, shareAmount = true, shareColor = CardColor.WHITE, vibration = false,
         ),
     )
     private val file = BackupFile.write(full)
@@ -53,8 +53,17 @@ class BackupTest {
             put("version", 1)
             getJSONObject("settings").remove("shareAmount")
             getJSONObject("settings").remove("shareColor")
+            getJSONObject("settings").remove("vibration")
         }
-        assertEquals(full.copy(settings = full.settings.copy(shareAmount = false, shareColor = CardColor.GREEN)), BackupFile.read(old))
+        assertEquals(full.copy(settings = full.settings.copy(shareAmount = false, shareColor = CardColor.GREEN, vibration = true)), BackupFile.read(old))
+    }
+
+    @Test fun secondVersionCanStillBeRead() {
+        val old = changed {
+            put("version", 2)
+            getJSONObject("settings").remove("vibration")
+        }
+        assertEquals(full.copy(settings = full.settings.copy(vibration = true)), BackupFile.read(old))
     }
 
     @Test fun newerVersionIsRefused() {

@@ -305,7 +305,7 @@ private fun YesNo(yes: String, onNo: () -> Unit, onYes: () -> Unit) {
     }
 }
 
-/** Falls once. The phone's "remove animations" setting skips it. */
+/** Falls once. Left out when the phone removes animations. */
 @Composable
 private fun Confetti(modifier: Modifier) {
     val fall = remember { Animatable(0f) }
@@ -328,7 +328,7 @@ private fun Celebration(icon: Int, accent: Accent, title: String, state: UiState
     val saved = state.money.text(stats?.saved ?: 0L)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.Center) {
-            Confetti(Modifier.matchParentSize())
+            if (LocalMotion.current) Confetti(Modifier.matchParentSize())
             AppIcon(icon, size = 84, tint = accent.color)
         }
         Text(title, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)

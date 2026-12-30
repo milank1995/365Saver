@@ -54,6 +54,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         Item(R.drawable.ic_translate, Accent.VIOLET, R.string.language, languageName(currentLanguage())) { vm.open(Screen.LANGUAGE) }
         Item(R.drawable.ic_public, Accent.BLUE, R.string.country, state.country.displayName(locale) + ", " + state.country.symbol) { vm.open(Screen.COUNTRY) }
         Item(R.drawable.ic_contrast, Accent.ORANGE, R.string.theme, stringResource(themeName(state.settings.theme))) { vm.panel = Panel.ThemeChoice }
+        SwitchItem(R.drawable.ic_vibration, Accent.ROSE, R.string.vibration, state.settings.vibration) { vm.setVibration(!state.settings.vibration) }
         Item(R.drawable.ic_widget, Accent.TEAL, R.string.widget_add, last = true) { if (!TodayWidget.requestPin(context)) vm.say(R.string.widget_manual) }
     }
 

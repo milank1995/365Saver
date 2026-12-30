@@ -123,6 +123,7 @@
     <string name="theme_system">Phone jaisa</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="vibration">Vibration</string>
     <string name="reminder">Reminder</string>
     <string name="reminder_question">Roz kab yaad dilayein?</string>
     <string name="reminder_start">Yaad dilao</string>

@@ -36,6 +36,7 @@ data class Settings(
     val swapCount: Int = 0,
     val shareAmount: Boolean = false,
     val shareColor: CardColor = CardColor.GREEN,
+    val vibration: Boolean = true,
 )
 
 private val Context.store by preferencesDataStore("settings")
@@ -61,6 +62,7 @@ class SettingsStore(private val context: Context) {
             p[SWAP_COUNT] = s.swapCount
             p[SHARE_AMOUNT] = s.shareAmount
             p[SHARE_COLOR] = s.shareColor.name
+            p[VIBRATION] = s.vibration
         }
     }
 
@@ -82,6 +84,7 @@ class SettingsStore(private val context: Context) {
             swapCount = p[SWAP_COUNT] ?: d.swapCount,
             shareAmount = p[SHARE_AMOUNT] ?: d.shareAmount,
             shareColor = CardColor.entries.firstOrNull { it.name == p[SHARE_COLOR] } ?: d.shareColor,
+            vibration = p[VIBRATION] ?: d.vibration,
         )
     }
 
@@ -101,5 +104,6 @@ class SettingsStore(private val context: Context) {
         val SWAP_COUNT = intPreferencesKey("swap_count")
         val SHARE_AMOUNT = booleanPreferencesKey("share_amount")
         val SHARE_COLOR = stringPreferencesKey("share_color")
+        val VIBRATION = booleanPreferencesKey("vibration")
     }
 }

@@ -46,7 +46,7 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
                     Muted(percentText(stats.progress))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                    Text(money.text(stats.saved), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    CountedTotal(stats.saved, money)
                     Muted(stringResource(R.string.of_total, money.text(stats.total)))
                 }
                 Bar(stats.progress, Modifier.padding(top = 8.dp))
@@ -66,13 +66,19 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
             val amount = money.text(c.amountAt(i))
             if (day.opened || day.saved) {
                 val date = Engine.dateOf(day.number, c.length)
-                DayCard(date.monthName(locale), accentOf(date.month)) {
-                    Text(date.dayOfMonth.toString(), fontSize = 60.sp, lineHeight = 66.sp, fontWeight = FontWeight.Bold)
-                    Muted(stringResource(R.string.day_of_year, day.number.toString()))
-                    Text(
-                        stringResource(if (day.saved) R.string.amount_saved else R.string.save_amount, amount),
-                        fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.primary, textAlign = TextAlign.Center,
-                    )
+                PageTurn(vm, cover = { ClosedDay(null) }) {
+                    DayCard(date.monthName(locale), accentOf(date.month)) {
+                        Text(date.dayOfMonth.toString(), fontSize = 60.sp, lineHeight = 66.sp, fontWeight = FontWeight.Bold)
+                        Muted(stringResource(R.string.day_of_year, day.number.toString()))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (day.saved) SavedTick(vm)
+                            Text(
+                                stringResource(if (day.saved) R.string.amount_saved else R.string.save_amount, amount),
+                                Modifier.weight(1f, fill = false),
+                                fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.primary, textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
                 if (day.saved) {
                     SecondaryButton(stringResource(R.string.undo), icon = R.drawable.ic_undo) { vm.removeDay(i) }
@@ -89,10 +95,7 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
                     Muted(stringResource(R.string.smaller_hint, left.toString()))
                 }
             } else {
-                DayCard(stringResource(R.string.todays_day), Accent.GREEN, onClick = vm::openToday) {
-                    AppIcon(R.drawable.ic_tap, Modifier.padding(top = 10.dp), size = 48, tint = colors.primary)
-                    Text(stringResource(R.string.tap_to_open), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.primary)
-                }
+                ClosedDay(vm::openToday)
             }
         }
 
@@ -118,18 +121,30 @@ private fun CenterNote(title: String, text: String?) {
     }
 }
 
+/** Today before it is opened. */
+@Composable
+private fun ClosedDay(onOpen: (() -> Unit)?) {
+    DayCard(stringResource(R.string.todays_day), Accent.GREEN, onOpen) {
+        AppIcon(R.drawable.ic_tap, Modifier.padding(top = 10.dp), size = 48, tint = colors.primary)
+        Text(stringResource(R.string.tap_to_open), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.primary)
+    }
+}
+
 /** Looks like a page of a tear-off calendar. */
 @Composable
 private fun DayCard(header: String, accent: Accent, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    Outlined(if (onClick != null) Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier, corner = 16) {
+    val shape = RoundedCornerShape(16.dp)
+    val tap = if (onClick != null) Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick) else Modifier
+    Outlined(Modifier.background(colors.background, shape).then(tap), corner = 16) {
         Text(
             header, Modifier.fillMaxWidth().background(accent.tint(.15f)).padding(8.dp), color = accent.color,
             textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold,
         )
         HorizontalDivider(color = colors.outlineVariant)
         Column(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+            // The same height open and closed, so nothing jumps when the page turns.
+            Modifier.fillMaxWidth().heightIn(min = 146.dp).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) { content() }
     }
 }
