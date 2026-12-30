@@ -50,7 +50,7 @@ import java.time.YearMonth
 private enum class ChartView(val label: Int) { SO_FAR(R.string.chart_so_far), YEAR(R.string.chart_year), MONTHS(R.string.chart_months) }
 
 @Composable
-fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats, onCopy: (String) -> Unit) {
+fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     val money = state.money
     val c = stats.challenge
     val locale = appLocale()
@@ -117,8 +117,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats, onCopy: (Stri
         }
     }
 
-    val share = stringResource(R.string.share_text, money.text(stats.saved), stats.savedIndices.size.toString())
-    SecondaryButton(stringResource(R.string.copy_progress), Modifier.padding(top = 24.dp), icon = R.drawable.ic_copy) { onCopy(share) }
+    SecondaryButton(stringResource(R.string.share_progress), Modifier.padding(top = 24.dp), icon = R.drawable.ic_share) { vm.open(Screen.SHARE) }
 }
 
 @Composable

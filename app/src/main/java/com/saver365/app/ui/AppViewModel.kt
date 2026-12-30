@@ -14,6 +14,7 @@ import com.saver365.app.SaverApp
 import com.saver365.app.data.BadBackupException
 import com.saver365.app.data.Backup
 import com.saver365.app.data.BackupFile
+import com.saver365.app.data.CardColor
 import com.saver365.app.data.GoalKind
 import com.saver365.app.data.NewerBackupException
 import com.saver365.app.data.Settings
@@ -50,7 +51,7 @@ import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
-enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, EDIT_GOAL }
+enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, EDIT_GOAL, SHARE }
 
 /** Panels that slide up, and the few dialogs that stop the user in the centre. */
 sealed interface Panel {
@@ -331,6 +332,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.updateSettings { it.copy(theme = theme) }
     }
 
+    fun setShareAmount(show: Boolean) = write { repository.updateSettings { it.copy(shareAmount = show) } }
+    fun setShareColor(color: CardColor) = write { repository.updateSettings { it.copy(shareColor = color) } }
+
     fun setReminder(minuteOfDay: Int, timeText: String) = write {
         panel = null
         repository.updateSettings { it.copy(reminderOn = true, reminderMinute = minuteOfDay, reminderAsked = true) }
@@ -428,8 +432,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         openTab(Screen.TODAY)
         say(R.string.restored)
     }
-
-    fun copied() = say(R.string.copied)
 
     companion object {
         val STANDARD_PLANS = listOf(LIGHT_MAX, BASE_MAX, DOUBLE_MAX)

@@ -31,7 +31,6 @@ import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
@@ -44,7 +43,7 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Muted(stringResource(R.string.total_saved))
-                    Muted(String.format(Locale.ENGLISH, "%.1f%%", stats.progress * 100))
+                    Muted(percentText(stats.progress))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                     Text(money.text(stats.saved), fontSize = 24.sp, fontWeight = FontWeight.Bold)

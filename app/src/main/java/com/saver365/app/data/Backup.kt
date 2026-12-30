@@ -28,8 +28,8 @@ class NewerBackupException : Exception()
 
 /** Writes and reads the backup file. Reading checks every value, so a wrong file never reaches the saved data. */
 object BackupFile {
-    /** Raise this when the format changes, and keep [read] able to read the older versions. */
-    const val VERSION = 1
+    /** 2 added the choices for the share card. Raise this when the format changes, and keep [read] able to read the older versions. */
+    const val VERSION = 2
     const val MAX_BYTES = 2_000_000
 
     private const val APP = "365Saver"
@@ -62,6 +62,8 @@ object BackupFile {
         .put("helpShownOn", s.helpShownOn)
         .put("swapMonth", s.swapMonth)
         .put("swapCount", s.swapCount)
+        .put("shareAmount", s.shareAmount)
+        .put("shareColor", s.shareColor.name)
 
     private fun <T> array(items: List<T>, toJson: (T) -> JSONObject) = JSONArray().apply { items.forEach { put(toJson(it)) } }
 
@@ -97,10 +99,10 @@ object BackupFile {
 
         val start = LocalDate.parse(root.getJSONObject("challenge").text("start"))
         check(start.year in 2000..2200, "start")
-        return Backup(ChallengeRow(startEpochDay = start.toEpochDay()), days, plans, entries, settings(root.getJSONObject("settings"), root.getJSONObject("goal")))
+        return Backup(ChallengeRow(startEpochDay = start.toEpochDay()), days, plans, entries, settings(root.getJSONObject("settings"), root.getJSONObject("goal"), version))
     }
 
-    private fun settings(s: JSONObject, goal: JSONObject): Settings {
+    private fun settings(s: JSONObject, goal: JSONObject, version: Int): Settings {
         val country = if (s.has("country") && s.isNull("country")) null else s.text("country")
         check(country == null || Countries.all.any { it.code == country }, "country")
         val name = goal.text("name")
@@ -120,6 +122,8 @@ object BackupFile {
             helpShownOn = s.int("helpShownOn", -100..366),
             swapMonth = s.int("swapMonth", 0..999_999),
             swapCount = s.int("swapCount", 0..SWAPS_PER_MONTH),
+            shareAmount = if (version >= 2) s.bool("shareAmount") else false,
+            shareColor = if (version >= 2) s.enum("shareColor") else CardColor.GREEN,
         )
     }
 

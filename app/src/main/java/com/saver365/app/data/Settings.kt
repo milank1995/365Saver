@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Background of the progress card that the user shares. */
+enum class CardColor { GREEN, DARK, WHITE }
+
 enum class GoalKind { PHONE, TRIP, BIKE, HOME, STUDY, WEDDING, SAFE, OTHER }
 
 data class Settings(
@@ -31,6 +34,8 @@ data class Settings(
     val helpShownOn: Int = -100,
     val swapMonth: Int = 0,
     val swapCount: Int = 0,
+    val shareAmount: Boolean = false,
+    val shareColor: CardColor = CardColor.GREEN,
 )
 
 private val Context.store by preferencesDataStore("settings")
@@ -54,6 +59,8 @@ class SettingsStore(private val context: Context) {
             p[HELP_SHOWN] = s.helpShownOn
             p[SWAP_MONTH] = s.swapMonth
             p[SWAP_COUNT] = s.swapCount
+            p[SHARE_AMOUNT] = s.shareAmount
+            p[SHARE_COLOR] = s.shareColor.name
         }
     }
 
@@ -73,6 +80,8 @@ class SettingsStore(private val context: Context) {
             helpShownOn = p[HELP_SHOWN] ?: d.helpShownOn,
             swapMonth = p[SWAP_MONTH] ?: d.swapMonth,
             swapCount = p[SWAP_COUNT] ?: d.swapCount,
+            shareAmount = p[SHARE_AMOUNT] ?: d.shareAmount,
+            shareColor = CardColor.entries.firstOrNull { it.name == p[SHARE_COLOR] } ?: d.shareColor,
         )
     }
 
@@ -90,5 +99,7 @@ class SettingsStore(private val context: Context) {
         val HELP_SHOWN = intPreferencesKey("help_shown")
         val SWAP_MONTH = intPreferencesKey("swap_month")
         val SWAP_COUNT = intPreferencesKey("swap_count")
+        val SHARE_AMOUNT = booleanPreferencesKey("share_amount")
+        val SHARE_COLOR = stringPreferencesKey("share_color")
     }
 }

@@ -1,9 +1,6 @@
 package com.saver365.app.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.res.Resources
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,10 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,7 @@ import com.saver365.app.R
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
+import kotlinx.coroutines.launch
 
 private class Tab(val screen: Screen, val label: Int, val icon: Int, val selectedIcon: Int)
 
@@ -91,11 +93,9 @@ private fun Content(vm: AppViewModel, state: UiState) {
     LaunchedEffect(challenge != null) { vm.refreshDate() }
     BackHandler(enabled = vm.canGoBack) { vm.back() }
 
-    val copy: (String) -> Unit = { text ->
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("365Saver", text))
-        // Newer Android versions show their own message.
-        if (Build.VERSION.SDK_INT < 33) vm.copied()
-    }
+    val scope = rememberCoroutineScope()
+    val cardLayer = rememberGraphicsLayer()
+    var sharing by remember { mutableStateOf(false) }
     val goalForm = remember(screen == Screen.EDIT_GOAL, state.country.code) {
         GoalForm(state.settings, if (state.settings.goalMinor > 0) state.money.input(state.settings.goalMinor) else "")
     }
@@ -128,6 +128,16 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     Screen.EDIT_GOAL -> Footer(stringResource(R.string.save), state.money.parse(goalForm.amount) != null) {
                         vm.saveGoal(goalForm.kind, goalForm.name, goalForm.amount)
                     }
+                    Screen.SHARE -> Footer(stringResource(R.string.share), !sharing) {
+                        sharing = true
+                        scope.launch {
+                            try {
+                                if (!shareCard(context, cardLayer)) vm.say(R.string.share_failed)
+                            } finally {
+                                sharing = false
+                            }
+                        }
+                    }
                     else -> Unit
                 }
             }
@@ -150,8 +160,9 @@ private fun Content(vm: AppViewModel, state: UiState) {
                             Screen.EDIT_GOAL -> EditGoalScreen(goalForm, state)
                             Screen.TODAY -> if (stats != null) TodayScreen(vm, state, stats)
                             Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
-                            Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats, copy)
+                            Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
                             Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
+                            Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
                             Screen.SETTINGS -> if (stats != null) SettingsScreen(vm, state, stats)
                         }
                     }
@@ -159,7 +170,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
             }
         }
     }
-    PanelHost(vm, state, stats, copy)
+    PanelHost(vm, state, stats)
 }
 
 @Composable
@@ -184,6 +195,7 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         Screen.PLAN -> R.string.choose_plan
         Screen.CHANGE_PLAN -> R.string.change_plan
         Screen.EDIT_GOAL -> R.string.choose_goal
+        Screen.SHARE -> R.string.share_progress
     }
     val isTab = Tabs.any { it.screen == screen }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {

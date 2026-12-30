@@ -63,6 +63,9 @@ fun LocalDate.dayMonth(locale: Locale): String = format(DateTimeFormatter.ofPatt
 fun LocalDate.monthName(locale: Locale): String = month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
 fun LocalDate.shortMonth(locale: Locale): String = month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
 
+/** For example 15.3%. */
+fun percentText(part: Float): String = String.format(Locale.ENGLISH, "%.1f%%", part * 100)
+
 // Building blocks
 
 @Composable

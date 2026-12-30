@@ -9,9 +9,9 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.3 (versionCode 4). Not on Google Play yet.
-- Builds without errors; all 23 unit tests pass (savings rules and backup file). The code is in git, branch `main`.
+- Builds without errors; all 24 unit tests pass (savings rules and backup file). The code is in git, branch `main`.
 - On 30 December 2026 the checklist below passed on an Android 16 emulator. On the owner's phone only the first pages,
-  the language change and backup with restore were checked.
+  the language change, backup with restore and the share card up to WhatsApp were checked.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
 ## Build and run (Windows)
@@ -38,6 +38,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 8. Extra saving, withdrawal, goal, export to a spreadsheet, delete all data.
 9. Settings > Save backup file, change something, Restore from file: everything is as before. A cut-off or wrong file
    shows a message and changes nothing.
+10. Progress > Share your progress, also from a celebration: three colours, amount on and off, a small screen with large
+    font. Look at the shared picture itself, not only the preview: the card must fill all of it.
 
 ## Decisions already made
 
@@ -57,6 +59,8 @@ text keys in English. Before a big change to the design or the rules, say what y
   goal and settings, but not the language, which Android stores. The user saves it where they like.
 - Restore replaces everything after a centre dialog, and only when the whole file is valid. If the phone does not allow
   notifications, the reminder comes back switched off.
+- Share card (`ShareScreen.kt`): a 1080 x 1350 PNG in the cache folder, shared through FileProvider, no permission. The
+  amount is hidden by default. Its % counts saved days, like the figures below it; the Today page counts money.
 
 ## Rules to keep
 

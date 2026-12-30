@@ -70,14 +70,14 @@ fun timeText(minuteOfDay: Int): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?, onCopy: (String) -> Unit) {
+fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
     val panel = vm.panel ?: return
     val close = { vm.panel = null }
     when (panel) {
         is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.GoalReached, is Panel.DeleteAll, is Panel.RestoreBackup ->
             Dialog(onDismissRequest = close) {
                 Surface(shape = RoundedCornerShape(20.dp), color = colors.surface) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) { CenterPanel(panel, vm, state, stats, onCopy) }
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) { CenterPanel(panel, vm, state, stats) }
                 }
             }
         else ->
@@ -255,9 +255,10 @@ private fun ReminderPanel(vm: AppViewModel, state: UiState) {
 }
 
 @Composable
-private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: Stats?, onCopy: (String) -> Unit) {
+private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: Stats?) {
     val money = state.money
     val close = { vm.panel = null }
+    val share = { vm.panel = null; vm.open(Screen.SHARE) }
     when (panel) {
         is Panel.RemoveDay -> if (stats != null) {
             Title(stringResource(R.string.remove_title))
@@ -290,8 +291,8 @@ private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: S
             )
             YesNo(stringResource(R.string.restore), close) { vm.restore(panel.backup) }
         }
-        is Panel.DaysReached -> Celebration(R.drawable.ic_trophy, Accent.ORANGE, stringResource(R.string.days_reached, panel.days.toString()), state, stats, close, onCopy)
-        is Panel.GoalReached -> Celebration(goalIcon(state.settings.goalKind), accentOf(state.settings.goalKind), stringResource(R.string.goal_done), state, stats, close, onCopy)
+        is Panel.DaysReached -> Celebration(R.drawable.ic_trophy, Accent.ORANGE, stringResource(R.string.days_reached, panel.days.toString()), state, stats, close, share)
+        is Panel.GoalReached -> Celebration(goalIcon(state.settings.goalKind), accentOf(state.settings.goalKind), stringResource(R.string.goal_done), state, stats, close, share)
         else -> Unit
     }
 }
@@ -323,9 +324,8 @@ private fun Confetti(modifier: Modifier) {
 }
 
 @Composable
-private fun Celebration(icon: Int, accent: Accent, title: String, state: UiState, stats: Stats?, onClose: () -> Unit, onCopy: (String) -> Unit) {
+private fun Celebration(icon: Int, accent: Accent, title: String, state: UiState, stats: Stats?, onClose: () -> Unit, onShare: () -> Unit) {
     val saved = state.money.text(stats?.saved ?: 0L)
-    val share = stringResource(R.string.share_text, saved, (stats?.savedIndices?.size ?: 0).toString())
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.Center) {
             Confetti(Modifier.matchParentSize())
@@ -335,5 +335,5 @@ private fun Celebration(icon: Int, accent: Accent, title: String, state: UiState
         Muted(stringResource(R.string.you_have_saved, saved), align = TextAlign.Center)
     }
     PrimaryButton(stringResource(R.string.next), Modifier.padding(top = 20.dp), onClick = onClose)
-    SecondaryButton(stringResource(R.string.copy_progress), Modifier.padding(top = 10.dp)) { onCopy(share) }
+    SecondaryButton(stringResource(R.string.share_progress), Modifier.padding(top = 10.dp), icon = R.drawable.ic_share, onClick = onShare)
 }
