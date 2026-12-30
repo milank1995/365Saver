@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window">#FFFFFF</color>
+    <color name="brand">#1F6652</color>
+    <color name="widget_accent">#1F6652</color>
+    <color name="widget_text">#1A1D1C</color>
+    <color name="widget_muted">#5F6664</color>
+    <color name="widget_track">#E1E4E3</color>
+</resources>

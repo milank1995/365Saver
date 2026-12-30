@@ -1,0 +1,206 @@
+package com.saver365.app.logic
+
+import java.time.LocalDate
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+const val BASE_MAX = 365
+const val LIGHT_MAX = 183
+const val DOUBLE_MAX = 730
+const val CUSTOM_MIN = 10
+const val CUSTOM_MAX = 5000
+const val SWAPS_PER_MONTH = 3
+
+/** Creates the challenge. The order is made once and then stored, so it never changes later. */
+object Engine {
+    fun lengthOf(start: LocalDate, thisYearOnly: Boolean): Int =
+        if (thisYearOnly) (LocalDate.of(start.year, 12, 31).toEpochDay() - start.toEpochDay() + 1).toInt() else 365
+
+    /** What a day number is worth, in units, for a plan with this daily maximum. Rounds half up. */
+    fun amount(number: Int, maxUnits: Int): Long =
+        max(1L, (number.toLong() * maxUnits * 2 + BASE_MAX) / (BASE_MAX * 2L))
+
+    /** The calendar date that a day number stands for. 366 exists only in a leap-year challenge. */
+    fun dateOf(number: Int, length: Int): LocalDate =
+        LocalDate.ofYearDay(if (length == 366) 2028 else 2027, number)
+
+    /**
+     * Every number comes once. Neighbouring numbers go to different months, so no month is very heavy.
+     * A shorter challenge still draws from the whole 1..365 range, evenly spread.
+     * The first 7 days use only day numbers up to 100.
+     */
+    fun buildOrder(length: Int, seed: Long): List<Int> {
+        val random = Random(seed)
+        val full = max(length, BASE_MAX)
+        val values = List(length) { k ->
+            val lo = (k.toLong() * full / length).toInt() + 1
+            val hi = ((k + 1L) * full / length).toInt()
+            when {
+                k == 0 -> 1
+                k == length - 1 -> full
+                else -> random.nextInt(lo, hi + 1)
+            }
+        }
+        val blockCount = max(1, (length / 30.0).roundToInt())
+        val blocks = List(blockCount) { mutableListOf<Int>() }
+        values.chunked(blockCount).forEach { group ->
+            val target = (0 until blockCount).shuffled(random)
+            group.forEachIndexed { i, value -> blocks[target[i]].add(value) }
+        }
+        val order = blocks.flatMap { it.shuffled(random) }.toMutableList()
+        for (i in 0 until min(7, length)) {
+            if (order[i] <= 100) continue
+            val light = (7 until length).filter { order[it] <= 100 }
+            val pick = (light.filter { it < 30 }.ifEmpty { light }).randomOrNull(random) ?: break
+            val moved = order[i]
+            order[i] = order[pick]
+            order[pick] = moved
+        }
+        return order
+    }
+}
+
+enum class Place { BANK, UPI, CASH, OTHER }
+
+data class Day(val number: Int, val opened: Boolean = false, val place: Place? = null) {
+    val saved: Boolean get() = place != null
+}
+
+data class PlanChange(val fromIndex: Int, val maxUnits: Int)
+
+/** An extra saving (positive) or a withdrawal (negative). */
+data class Entry(val id: Long, val dayIndex: Int, val amountMinor: Long, val place: Place)
+
+data class PlanFigures(val min: Long, val max: Long, val total: Long, val monthly: Long)
+
+data class Challenge(
+    val start: LocalDate,
+    val days: List<Day>,
+    val plans: List<PlanChange>,
+    val entries: List<Entry>,
+    val unitMinor: Long,
+) {
+    val length: Int get() = days.size
+    val end: LocalDate get() = dateAt(length - 1)
+
+    fun dateAt(index: Int): LocalDate = start.plusDays(index.toLong())
+    fun indexOf(date: LocalDate): Int = (date.toEpochDay() - start.toEpochDay()).toInt()
+    fun planAt(index: Int): Int = plans.filter { it.fromIndex <= index }.maxByOrNull { it.fromIndex }?.maxUnits ?: BASE_MAX
+    fun amountAt(index: Int): Long = Engine.amount(days[index].number, planAt(index)) * unitMinor
+    fun entriesOn(index: Int): Long = entries.filter { it.dayIndex == index }.sumOf { it.amountMinor }
+
+    /** How much is in each place, with extras and withdrawals. */
+    fun balances(): Map<Place, Long> {
+        val result = mutableMapOf<Place, Long>()
+        days.forEachIndexed { i, day -> day.place?.let { result[it] = (result[it] ?: 0L) + amountAt(i) } }
+        entries.forEach { result[it.place] = (result[it.place] ?: 0L) + it.amountMinor }
+        return result
+    }
+
+    /** Later days that would give a smaller amount today. */
+    fun smallerDays(today: Int): List<Int> {
+        val plan = planAt(today)
+        val now = Engine.amount(days[today].number, plan)
+        return (today + 1 until length).filter { !days[it].opened && Engine.amount(days[it].number, plan) < now }
+    }
+
+    /** Figures if this plan starts on the day after [today]. */
+    fun figuresAfter(today: Int, maxUnits: Int): PlanFigures {
+        val future = (max(0, today + 1) until length).map { Engine.amount(days[it].number, maxUnits) * unitMinor }
+        val past = (0..min(today, length - 1)).sumOf { amountAt(it) }
+        return figures(future, past)
+    }
+
+    companion object {
+        fun figures(order: List<Int>, maxUnits: Int, unitMinor: Long): PlanFigures =
+            figures(order.map { Engine.amount(it, maxUnits) * unitMinor }, 0L)
+
+        private fun figures(amounts: List<Long>, past: Long): PlanFigures {
+            val sum = amounts.sum()
+            return PlanFigures(
+                min = amounts.minOrNull() ?: 0L,
+                max = amounts.maxOrNull() ?: 0L,
+                total = past + sum,
+                monthly = if (amounts.isEmpty()) 0L else sum * 365 / (amounts.size * 12L),
+            )
+        }
+    }
+}
+
+/** Everything the screens show, worked out from the saved data. */
+class Stats(val challenge: Challenge, val today: Int) {
+    private val c = challenge
+    private val lastSeen = min(today, c.length - 1)
+
+    val savedIndices: List<Int> = c.days.indices.filter { c.days[it].saved }
+    val fromDays: Long = savedIndices.sumOf { c.amountAt(it) }
+    private val entriesTotal: Long = c.entries.sumOf { it.amountMinor }
+    val saved: Long = max(0L, fromDays + entriesTotal)
+    val total: Long = c.days.indices.sumOf { c.amountAt(it) }
+    val pending: List<Int> = (0 until min(max(today, 0), c.length)).filter { !c.days[it].saved }
+    val pendingAmount: Long = pending.sumOf { c.amountAt(it) }
+
+    /** Days that count so far: all earlier days, and today once it is saved. */
+    val daysSoFar: Int = when {
+        today < 0 -> 0
+        today >= c.length -> c.length
+        else -> today + if (c.days[today].saved) 1 else 0
+    }
+    val consistency: Int = if (daysSoFar == 0) 0 else savedIndices.size * 100 / daysSoFar
+    val streak: Int = run {
+        var i = if (lastSeen >= 0 && today < c.length && !c.days[lastSeen].saved) lastSeen - 1 else lastSeen
+        var n = 0
+        while (i >= 0 && c.days[i].saved) { n++; i-- }
+        n
+    }
+    val bestStreak: Int = run {
+        var best = 0
+        var n = 0
+        for (i in 0..lastSeen) { n = if (c.days[i].saved) n + 1 else 0; best = max(best, n) }
+        best
+    }
+    val biggestIndex: Int? = savedIndices.maxByOrNull { c.amountAt(it) }
+    val average: Long = if (savedIndices.isEmpty()) 0L else fromDays / savedIndices.size
+    val estimate: Long =
+        if (daysSoFar == 0) 0L
+        else max(0L, (total.toDouble() * savedIndices.size / daysSoFar).toLong() + entriesTotal)
+    val progress: Float = if (total == 0L) 0f else min(1f, saved.toFloat() / total)
+
+    /** Running total for each day up to today. */
+    val cumulative: List<Long> = run {
+        var sum = 0L
+        (0..lastSeen).map { i ->
+            sum = max(0L, sum + (if (c.days[i].saved) c.amountAt(i) else 0L) + c.entriesOn(i))
+            sum
+        }
+    }
+
+    /** Savings by calendar month, oldest first. Key is year * 100 + month. */
+    val months: List<Pair<Int, Long>> = run {
+        val map = linkedMapOf<Int, Long>()
+        for (i in 0..lastSeen) {
+            val key = c.dateAt(i).let { it.year * 100 + it.monthValue }
+            map[key] = (map[key] ?: 0L) + (if (c.days[i].saved) c.amountAt(i) else 0L) + c.entriesOn(i)
+        }
+        map.map { it.key to max(0L, it.value) }
+    }
+
+    /** Days needed for the goal at the current pace plus [extraPerDay]. Null when there is no pace yet. */
+    fun daysToGoal(goal: Long, extraPerDay: Long = 0L): Int? {
+        val pace = (if (daysSoFar == 0) 0.0 else fromDays.toDouble() / daysSoFar) + extraPerDay
+        if (pace <= 0.0) return null
+        return max(0.0, kotlin.math.ceil((goal - saved) / pace)).toInt()
+    }
+
+    /** The day a part of the goal was first reached, or null. */
+    fun reachedOn(amount: Long): Int? {
+        if (amount <= 0 || saved < amount) return null
+        return cumulative.indexOfFirst { it >= amount }.takeIf { it >= 0 } ?: max(0, lastSeen)
+    }
+
+    /** True when nothing was saved in the last 7 days and a lighter plan could help. */
+    val needsLighterPlan: Boolean =
+        today in 7 until c.length - 1 && (1..7).all { !c.days[today - it].saved } && c.planAt(today + 1) > LIGHT_MAX
+}

@@ -1,0 +1,94 @@
+package com.saver365.app.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.saver365.app.logic.Place
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class GoalKind { PHONE, TRIP, BIKE, HOME, STUDY, WEDDING, SAFE, OTHER }
+
+data class Settings(
+    val countryCode: String? = null,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val reminderOn: Boolean = false,
+    val reminderMinute: Int = 20 * 60,
+    val reminderAsked: Boolean = false,
+    val place: Place = Place.BANK,
+    val goalKind: GoalKind = GoalKind.PHONE,
+    val goalName: String = "",
+    val goalMinor: Long = 0,
+    val celebrated: Set<String> = emptySet(),
+    val helpShownOn: Int = -100,
+    val swapMonth: Int = 0,
+    val swapCount: Int = 0,
+)
+
+private val Context.store by preferencesDataStore("settings")
+
+class SettingsStore(private val context: Context) {
+    val flow: Flow<Settings> = context.store.data.map(::read)
+
+    suspend fun update(change: (Settings) -> Settings) {
+        context.store.edit { p ->
+            val s = change(read(p))
+            s.countryCode?.let { p[COUNTRY] = it }
+            p[THEME] = s.theme.name
+            p[REMINDER_ON] = s.reminderOn
+            p[REMINDER_MINUTE] = s.reminderMinute
+            p[REMINDER_ASKED] = s.reminderAsked
+            p[PLACE] = s.place.name
+            p[GOAL_KIND] = s.goalKind.name
+            p[GOAL_NAME] = s.goalName
+            p[GOAL_MINOR] = s.goalMinor
+            p[CELEBRATED] = s.celebrated
+            p[HELP_SHOWN] = s.helpShownOn
+            p[SWAP_MONTH] = s.swapMonth
+            p[SWAP_COUNT] = s.swapCount
+        }
+    }
+
+    private fun read(p: Preferences): Settings {
+        val d = Settings()
+        return Settings(
+            countryCode = p[COUNTRY],
+            theme = ThemeMode.entries.firstOrNull { it.name == p[THEME] } ?: d.theme,
+            reminderOn = p[REMINDER_ON] ?: d.reminderOn,
+            reminderMinute = p[REMINDER_MINUTE] ?: d.reminderMinute,
+            reminderAsked = p[REMINDER_ASKED] ?: d.reminderAsked,
+            place = Place.entries.firstOrNull { it.name == p[PLACE] } ?: d.place,
+            goalKind = GoalKind.entries.firstOrNull { it.name == p[GOAL_KIND] } ?: d.goalKind,
+            goalName = p[GOAL_NAME] ?: d.goalName,
+            goalMinor = p[GOAL_MINOR] ?: d.goalMinor,
+            celebrated = p[CELEBRATED] ?: d.celebrated,
+            helpShownOn = p[HELP_SHOWN] ?: d.helpShownOn,
+            swapMonth = p[SWAP_MONTH] ?: d.swapMonth,
+            swapCount = p[SWAP_COUNT] ?: d.swapCount,
+        )
+    }
+
+    private companion object {
+        val COUNTRY = stringPreferencesKey("country")
+        val THEME = stringPreferencesKey("theme")
+        val REMINDER_ON = booleanPreferencesKey("reminder_on")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val REMINDER_ASKED = booleanPreferencesKey("reminder_asked")
+        val PLACE = stringPreferencesKey("place")
+        val GOAL_KIND = stringPreferencesKey("goal_kind")
+        val GOAL_NAME = stringPreferencesKey("goal_name")
+        val GOAL_MINOR = longPreferencesKey("goal_minor")
+        val CELEBRATED = stringSetPreferencesKey("celebrated")
+        val HELP_SHOWN = intPreferencesKey("help_shown")
+        val SWAP_MONTH = intPreferencesKey("swap_month")
+        val SWAP_COUNT = intPreferencesKey("swap_count")
+    }
+}

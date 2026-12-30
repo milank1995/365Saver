@@ -1,0 +1,379 @@
+package com.saver365.app.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.saver365.app.R
+import com.saver365.app.SaverApp
+import com.saver365.app.data.GoalKind
+import com.saver365.app.data.Settings
+import com.saver365.app.data.ThemeMode
+import com.saver365.app.logic.BASE_MAX
+import com.saver365.app.logic.CUSTOM_MAX
+import com.saver365.app.logic.CUSTOM_MIN
+import com.saver365.app.logic.Challenge
+import com.saver365.app.logic.Countries
+import com.saver365.app.logic.Country
+import com.saver365.app.logic.Csv
+import com.saver365.app.logic.DOUBLE_MAX
+import com.saver365.app.logic.Engine
+import com.saver365.app.logic.Entry
+import com.saver365.app.logic.LIGHT_MAX
+import com.saver365.app.logic.Money
+import com.saver365.app.logic.Place
+import com.saver365.app.logic.SWAPS_PER_MONTH
+import com.saver365.app.logic.Stats
+import com.saver365.app.reminder.Reminder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import kotlin.random.Random
+
+enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, EDIT_GOAL }
+
+/** Panels that slide up, and the few dialogs that stop the user in the centre. */
+sealed interface Panel {
+    data class PlanInfo(val name: Int, val maxUnits: Int) : Panel
+    data class DayInfo(val index: Int) : Panel
+    data class AddEntry(val withdraw: Boolean) : Panel
+    data object ReminderTime : Panel
+    data object ThemeChoice : Panel
+    data object Backup : Panel
+    data object LighterPlan : Panel
+    data class RemoveDay(val index: Int) : Panel
+    data class RemoveEntry(val entry: Entry) : Panel
+    data object ReplaceChallenge : Panel
+    data class DaysReached(val days: Int) : Panel
+    data object GoalReached : Panel
+    data object DeleteAll : Panel
+    data object HowItWorks : Panel
+    data object Privacy : Panel
+}
+
+class Message(@param:StringRes val text: Int, vararg val args: Any)
+
+/** The challenge that is being set up, before it is started. */
+data class Draft(val start: LocalDate, val thisYearOnly: Boolean, val seed: Long) {
+    val order: List<Int> = Engine.buildOrder(Engine.lengthOf(start, thisYearOnly), seed)
+    val end: LocalDate get() = start.plusDays(order.size - 1L)
+}
+
+/** Standard plan or a typed amount. */
+data class PlanChoice(val standard: Int? = BASE_MAX, val typed: String = "") {
+    fun maxUnits(money: Money): Int? {
+        if (standard != null) return standard
+        val unit = money.country.unitMinor
+        val units = ((money.parse(typed) ?: return null) + unit / 2) / unit
+        return units.toInt().takeIf { units in CUSTOM_MIN..CUSTOM_MAX }
+    }
+}
+
+data class UiState(val settings: Settings, val country: Country, val challenge: Challenge?) {
+    val money = Money(country)
+}
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val repository = (app as SaverApp).repository
+
+    /** Null while the saved data is being read. */
+    val state = combine(repository.settings, repository.challenge) { settings, challenge ->
+        UiState(settings, repository.country(settings), challenge)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    var today: LocalDate by mutableStateOf(LocalDate.now())
+        private set
+    var panel: Panel? by mutableStateOf(null)
+    var monthOffset by mutableIntStateOf(0)
+    var draft by mutableStateOf(newDraft())
+        private set
+    var choice by mutableStateOf(PlanChoice())
+
+    private var stack by mutableStateOf(listOf(Screen.TODAY))
+    val screen: Screen get() = stack.last()
+    val canGoBack: Boolean get() = stack.size > 1
+
+    private val messageChannel = Channel<Message>(Channel.BUFFERED)
+    val messages = messageChannel.receiveAsFlow()
+
+    // Navigation
+
+    fun openTab(target: Screen) {
+        stack = if (target == Screen.TODAY) listOf(Screen.TODAY) else listOf(Screen.TODAY, target)
+        if (target == Screen.CALENDAR) {
+            val c = state.value?.challenge ?: return
+            val shown = c.dateAt(c.indexOf(today).coerceIn(0, c.length - 1))
+            monthOffset = (shown.year - c.start.year) * 12 + shown.monthValue - c.start.monthValue
+        }
+    }
+
+    fun open(target: Screen) { stack = stack + target }
+    fun back() { if (canGoBack) stack = stack.dropLast(1) }
+
+    // Work that writes data. A second tap waits until the first one is stored.
+
+    private var job: Job? = null
+
+    private fun write(work: suspend (UiState) -> Unit) {
+        val now = state.value ?: return
+        if (job?.isActive == true) return
+        job = viewModelScope.launch { work(now) }
+    }
+
+    fun say(@StringRes text: Int, vararg args: Any) { messageChannel.trySend(Message(text, *args)) }
+
+    /** Called whenever the app comes to the front, so a new day shows up at once. */
+    fun refreshDate() {
+        today = LocalDate.now()
+        if (panel != null) return
+        val s = state.value ?: return
+        val c = s.challenge ?: return
+        val index = c.indexOf(today)
+        if (Stats(c, index).needsLighterPlan && index - s.settings.helpShownOn >= 14) {
+            panel = Panel.LighterPlan
+            write { repository.updateSettings { it.copy(helpShownOn = index) } }
+        }
+    }
+
+    // Setting up
+
+    private fun newDraft() = Draft(LocalDate.now(), thisYearOnly = LocalDate.now().dayOfYear == 1, seed = Random.nextLong())
+
+    fun setDraftStart(date: LocalDate) {
+        draft = Draft(date, thisYearOnly = date.dayOfYear == 1 || (draft.thisYearOnly && draft.start.dayOfYear != 1), seed = draft.seed)
+    }
+
+    fun setDraftLength(thisYearOnly: Boolean) { draft = draft.copy(thisYearOnly = thisYearOnly) }
+
+    fun prepareNewChallenge() {
+        draft = newDraft()
+        choice = PlanChoice()
+        open(Screen.PLAN)
+    }
+
+    fun requestStart() {
+        if (state.value?.challenge != null) panel = Panel.ReplaceChallenge else start()
+    }
+
+    fun start() = write { s ->
+        val maxUnits = choice.maxUnits(s.money) ?: return@write
+        panel = null
+        repository.updateSettings { it.copy(countryCode = s.country.code) }
+        val order = draft.order
+        repository.startNew(draft.start, order, maxUnits)
+        // Wait until the new challenge is on screen, so the first page does not flash.
+        state.first { shown -> shown?.challenge?.days?.map { it.number } == order }
+        draft = newDraft()
+        openTab(Screen.TODAY)
+    }
+
+    fun setLanguage(tag: String) { getApplication<SaverApp>().pickedLanguage = tag }
+
+    fun setCountry(country: Country) = write { s ->
+        choice = PlanChoice()
+        repository.setCountry(s.country, country)
+        if (country.code != "IN" && s.settings.place == Place.UPI) repository.updateSettings { it.copy(place = Place.BANK) }
+        back()
+    }
+
+    fun openChangePlan() {
+        val s = state.value ?: return
+        val c = s.challenge ?: return
+        val now = c.planAt(c.indexOf(today) + 1)
+        choice = if (now in STANDARD_PLANS) PlanChoice(now) else PlanChoice(null, s.money.input(now * s.country.unitMinor))
+        open(Screen.CHANGE_PLAN)
+    }
+
+    fun changePlan(maxUnits: Int?) = write { s ->
+        val c = s.challenge ?: return@write
+        val value = maxUnits ?: return@write
+        panel = null
+        repository.changePlan((c.indexOf(today) + 1).coerceAtLeast(0), value)
+        if (screen == Screen.CHANGE_PLAN) back()
+        say(R.string.plan_applied, s.money.units(value.toLong()))
+    }
+
+    fun useLighterPlan() = changePlan(LIGHT_MAX)
+
+    // Every day
+
+    fun openToday() = editDay(today) { c, i -> repository.setDay(i, c.days[i].copy(opened = true)) }
+
+    private fun editDay(date: LocalDate, work: suspend (Challenge, Int) -> Unit) = write { s ->
+        val c = s.challenge ?: return@write
+        val i = c.indexOf(date)
+        if (i in 0 until c.length) work(c, i)
+    }
+
+    fun setPlace(place: Place) = write { repository.updateSettings { it.copy(place = place) } }
+
+    fun saveDay(index: Int) = write { s ->
+        val c = s.challenge ?: return@write
+        val day = c.days[index].copy(opened = true, place = s.settings.place)
+        panel = null
+        repository.setDay(index, day)
+        if (index == c.indexOf(today)) Reminder.hide(getApplication())
+        say(R.string.amount_saved, s.money.text(c.amountAt(index)))
+        celebrate(s, c.copy(days = c.days.toMutableList().also { it[index] = day }))
+    }
+
+    fun removeDay(index: Int) = write { s ->
+        val c = s.challenge ?: return@write
+        val place = c.days[index].place ?: return@write
+        panel = null
+        if ((c.balances()[place] ?: 0L) < c.amountAt(index)) {
+            say(R.string.remove_withdrawal_first)
+        } else {
+            repository.setDay(index, c.days[index].copy(place = null))
+            say(R.string.entry_removed)
+        }
+    }
+
+    fun swapsLeft(settings: Settings): Int =
+        if (settings.swapMonth == monthKey()) (SWAPS_PER_MONTH - settings.swapCount).coerceAtLeast(0) else SWAPS_PER_MONTH
+
+    private fun monthKey() = today.year * 100 + today.monthValue
+
+    fun swapToday() = write { s ->
+        val c = s.challenge ?: return@write
+        val i = c.indexOf(today)
+        val left = swapsLeft(s.settings)
+        if (i !in 0 until c.length || c.days[i].saved || left == 0) return@write
+        val other = c.smallerDays(i).randomOrNull() ?: return@write
+        repository.swapDays(i, c.days[i], other, c.days[other])
+        repository.updateSettings { it.copy(swapMonth = monthKey(), swapCount = SWAPS_PER_MONTH - left + 1) }
+        val newAmount = Engine.amount(c.days[other].number, c.planAt(i))
+        say(R.string.swapped, s.money.text(c.amountAt(i)), s.money.units(newAmount))
+    }
+
+    /** Returns false when the amount is not valid. */
+    fun addEntry(typed: String, withdraw: Boolean): Boolean {
+        val s = state.value ?: return false
+        val c = s.challenge ?: return false
+        val amount = s.money.parse(typed) ?: return false
+        val place = s.settings.place
+        if (withdraw && amount > (c.balances()[place] ?: 0L)) return false
+        val index = c.indexOf(today).coerceIn(0, c.length - 1)
+        val signed = if (withdraw) -amount else amount
+        write {
+            panel = null
+            repository.addEntry(index, signed, place)
+            say(R.string.plain_text, (if (withdraw) "" else "+") + s.money.text(signed))
+            if (!withdraw) celebrate(s, c.copy(entries = c.entries + Entry(0, index, signed, place)), onlyGoal = true)
+        }
+        return true
+    }
+
+    fun removeEntry(entry: Entry) = write { s ->
+        val c = s.challenge ?: return@write
+        panel = null
+        if (entry.amountMinor > 0 && (c.balances()[entry.place] ?: 0L) < entry.amountMinor) {
+            say(R.string.remove_withdrawal_first)
+        } else {
+            repository.deleteEntry(entry.id)
+        }
+    }
+
+    /** Shows a milestone, the finished goal or, after the very first save, the reminder question. */
+    private suspend fun celebrate(s: UiState, c: Challenge, onlyGoal: Boolean = false) {
+        val stats = Stats(c, c.indexOf(today))
+        val days = stats.savedIndices.size
+        val done = s.settings.celebrated
+        val dayKey = "days$days"
+        val goalKey = "goal${s.settings.goalMinor}${s.settings.goalKind}"
+        when {
+            !onlyGoal && (days == 30 || days == 100 || days == c.length) && dayKey !in done -> {
+                panel = Panel.DaysReached(days)
+                repository.updateSettings { it.copy(celebrated = it.celebrated + dayKey) }
+            }
+            s.settings.goalMinor in 1..stats.saved && goalKey !in done -> {
+                panel = Panel.GoalReached
+                repository.updateSettings { it.copy(celebrated = it.celebrated + goalKey) }
+            }
+            !onlyGoal && !s.settings.reminderAsked -> {
+                panel = Panel.ReminderTime
+                repository.updateSettings { it.copy(reminderAsked = true) }
+            }
+        }
+    }
+
+    // Goal and settings
+
+    fun saveGoal(kind: GoalKind, name: String, typed: String) = write { s ->
+        val amount = s.money.parse(typed) ?: return@write
+        repository.updateSettings { it.copy(goalKind = kind, goalName = name.trim(), goalMinor = amount) }
+        back()
+    }
+
+    fun setTheme(theme: ThemeMode) = write {
+        panel = null
+        repository.updateSettings { it.copy(theme = theme) }
+    }
+
+    fun setReminder(minuteOfDay: Int, timeText: String) = write {
+        panel = null
+        repository.updateSettings { it.copy(reminderOn = true, reminderMinute = minuteOfDay, reminderAsked = true) }
+        Reminder.schedule(getApplication(), minuteOfDay)
+        say(R.string.reminder_set, timeText)
+    }
+
+    fun reminderDenied() {
+        panel = null
+        say(R.string.notifications_denied)
+    }
+
+    fun stopReminder() = write {
+        panel = null
+        repository.updateSettings { it.copy(reminderOn = false) }
+        Reminder.cancel(getApplication())
+    }
+
+    /** Shows the real notification now, so the user can see how it looks. */
+    fun testReminder() {
+        val s = state.value ?: return
+        val c = s.challenge ?: return
+        if (c.indexOf(today) in 0 until c.length) Reminder.showToday(getApplication(), c, s.money)
+        else say(R.string.challenge_not_running)
+    }
+
+    fun deleteAll() = write {
+        panel = null
+        Reminder.cancel(getApplication())
+        repository.deleteAll()
+        draft = newDraft()
+        choice = PlanChoice()
+        stack = listOf(Screen.TODAY)
+    }
+
+    fun export(uri: Uri) = write { s ->
+        val c = s.challenge ?: return@write
+        val text = Csv.of(c, s.money)
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                val stream = checkNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt"))
+                stream.use { it.write(text.toByteArray()) }
+            }.isSuccess
+        }
+        say(if (ok) R.string.exported else R.string.export_failed)
+    }
+
+    fun copied() = say(R.string.copied)
+
+    companion object {
+        val STANDARD_PLANS = listOf(LIGHT_MAX, BASE_MAX, DOUBLE_MAX)
+        fun allCountries(phone: String): List<Country> = Countries.all.sortedByDescending { it.code == phone }
+    }
+}

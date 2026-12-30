@@ -1,0 +1,98 @@
+package com.saver365.app.logic
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.util.Locale
+import kotlin.math.abs
+
+enum class Grouping { COMMA, INDIAN, DOT }
+
+/**
+ * All money is kept in minor units (paise, cents) as Long, never as a decimal number.
+ * [unitMinor] is what day number 1 is worth: 1 rupee in India, 1 cent in the USA.
+ */
+data class Country(
+    val code: String,
+    val name: String,
+    val symbol: String,
+    val unitMinor: Long,
+    val decimals: Int = 2,
+    val grouping: Grouping = Grouping.COMMA,
+) {
+    val minorPerMajor: Long get() = if (decimals == 0) 1L else 100L
+
+    fun displayName(locale: Locale): String =
+        if (locale.language == "hi") Locale.Builder().setRegion(code).build().getDisplayCountry(locale) else name
+}
+
+object Countries {
+    val all = listOf(
+        Country("IN", "India", "₹", 100, grouping = Grouping.INDIAN),
+        Country("US", "United States", "$", 1),
+        Country("GB", "United Kingdom", "£", 1),
+        Country("AE", "UAE", "AED", 10),
+        Country("CA", "Canada", "C$", 1),
+        Country("AU", "Australia", "A$", 1),
+        Country("SG", "Singapore", "S$", 1),
+        Country("NP", "Nepal", "Rs", 100, grouping = Grouping.INDIAN),
+        Country("BD", "Bangladesh", "৳", 100, grouping = Grouping.INDIAN),
+        Country("LK", "Sri Lanka", "Rs", 100),
+        Country("PK", "Pakistan", "Rs", 100),
+        Country("SA", "Saudi Arabia", "SAR", 10),
+        Country("MY", "Malaysia", "RM", 10),
+        Country("PH", "Philippines", "₱", 100),
+        Country("ID", "Indonesia", "Rp", 100, decimals = 0, grouping = Grouping.DOT),
+        Country("DE", "Germany", "€", 1),
+        Country("FR", "France", "€", 1),
+        Country("ZA", "South Africa", "R", 10),
+        Country("JP", "Japan", "¥", 10, decimals = 0),
+    )
+
+    fun byCode(code: String?): Country = all.firstOrNull { it.code == code } ?: all.first()
+}
+
+class Money(val country: Country) {
+    /** Plain number, for example 1,33,590 or 3.65. */
+    fun number(minor: Long): String {
+        val per = country.minorPerMajor
+        val rest = minor % per
+        val whole = group((minor / per).toString())
+        val point = if (country.grouping == Grouping.DOT) "," else "."
+        return if (rest == 0L) whole else whole + point + rest.toString().padStart(2, '0')
+    }
+
+    /** Written by hand so that 1,33,590 looks the same on every phone. */
+    private fun group(digits: String): String {
+        if (digits.length <= 3) return digits
+        val head = digits.dropLast(3)
+        val step = if (country.grouping == Grouping.INDIAN) 2 else 3
+        val mark = if (country.grouping == Grouping.DOT) "." else ","
+        return head.reversed().chunked(step).joinToString(mark).reversed() + mark + digits.takeLast(3)
+    }
+
+    fun text(minor: Long): String {
+        val space = if (country.symbol.last().isLetter()) "\u00A0" else ""
+        return (if (minor < 0) "−" else "") + country.symbol + space + number(abs(minor))
+    }
+
+    fun units(units: Long): String = text(units * country.unitMinor)
+
+    /** Reads what the user typed. Returns null when it is not a valid positive amount. */
+    fun parse(input: String): Long? {
+        val s = input.trim()
+        val pattern = if (country.decimals == 0) Regex("""\d{1,10}""") else Regex("""\d{1,10}([.,]\d{1,2})?""")
+        if (!pattern.matches(s)) return null
+        val minor = BigDecimal(s.replace(',', '.')).multiply(BigDecimal(country.minorPerMajor))
+            .setScale(0, RoundingMode.HALF_UP).toLong()
+        return minor.takeIf { it > 0 }
+    }
+
+    /** For an input field: no symbol and no grouping. */
+    fun input(minor: Long): String =
+        BigDecimal(minor).divide(BigDecimal(country.minorPerMajor)).stripTrailingZeros().toPlainString()
+}
+
+/** Keeps extras and the goal on the same scale when the country changes. */
+fun rescale(minor: Long, from: Country, to: Country): Long =
+    BigDecimal(minor).multiply(BigDecimal(to.unitMinor))
+        .divide(BigDecimal(from.unitMinor), 0, RoundingMode.HALF_UP).toLong()
