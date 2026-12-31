@@ -8,13 +8,15 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Status
 
-- Version 1.0.0 (versionCode 6). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 61 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, the six-month test file).
+- Version 1.0.0 (versionCode 7). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
+- Builds without errors; all 73 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the six-month
+  test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
   small and tall screens, the largest font, Indonesia, no animations, and the release build (R8) signed with the debug key for the test.
 - After that a real light theme and a calmer dark theme came in (stage 6): checked on the emulator in both themes and all three languages.
 - Stage 7 brought the new app icon, Firebase and the switch "Share usage data". What was checked is in `reports/stage7.md`.
+- Stage 8 built in AdMob (switched off), the rating question and updates through Google Play. See `reports/stage8.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -29,6 +31,9 @@ text keys in English. Before a big change to the design or the rules, say what y
 - The build type `check` is the release build with the debug key: `gradlew.bat assembleCheck`. It sends to Firebase, so keep the emulator offline or
   the switch off unless Firebase itself is tested. Debug builds never send. `am start ... --ez test_crash true` makes a test crash, only in `check`.
 - The R8 mapping file goes to Crashlytics only with `-PuploadMapping`. The release for Google Play needs it, or crashes have unreadable names.
+- When the PC is short of memory (emulator and Android Studio open) a build dies with "daemon disappeared". Then add
+  `"-Dorg.gradle.jvmargs=-Xmx1800m -XX:MaxMetaspaceSize=700m" -Pkotlin.compiler.execution.strategy=in-process --max-workers=3`.
+- Debug menu, only in the debug build: hold the version line at the end of Settings. Ads, consent region, "no ad", rating, updates.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
   on their own phone.
@@ -70,12 +75,19 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Bottom sheets for choices and details. Centre dialogs only for confirming a deletion and for celebrations.
 - Calm colours with fixed meanings, see `Accent.kt`. The look is described under "Design" below.
 - The app only tracks. It never holds money and has no login and no server of its own.
-- Internet (`design/GROWTH_SPEC.md`, it replaces the older rules "no internet permission" and "no ads"): only for Google Firebase, that is
+- Internet (`design/GROWTH_SPEC.md`, it replaces the older rules "no internet permission" and "no ads"): only for AdMob and Google Firebase, that is
   Analytics, Crashlytics and Remote Config. Everything works without it and no page waits for it.
 - Amounts, totals, the goal amount, typed names, entries, custom plan amounts, day numbers and chosen dates never leave the phone:
   not in events, user properties, crash reports or log messages. No account and no user ID.
-- Ads come in stage 8 with AdMob, built in but switched off (`ads_enabled` in Remote Config). Nothing of AdMob, consent, the rating
-  question or in-app updates is in the app yet.
+- Ads (`ads/`): AdMob is built in but switched off (`ads_enabled` in Remote Config). While it is off, nothing of the ads SDK is touched. The three
+  real IDs go into `app/build.gradle.kts` (`adMobApp`, `adMobBanner`, `adMobRewarded`); while one is empty every build shows test ads.
+- Order: consent (UMP), start of the SDK, first request. If the banner has a place is decided once when the app opens (`Ads.open`), so no page ever
+  jumps. The consent must be known by then, so the banner comes from the second start on.
+- One banner for the five main pages, below the menu, also while the page changes. No ad: a saving tip in the same place. Today gives up gaps and
+  then card height for it (never below 294 dp); if that is not enough, Today has no banner (`divide` in `TodayScreen.kt`).
+- The video gives one more smaller amount, once a day, only when the three free ones are used up.
+- Rating question: after the save that makes the streak 7 days, at most once in 60 days. Optional updates are offered once per version.
+- `PhoneNotes.kt` holds such marks of the phone. They are not in the backup and stay after "Delete all data".
 
 - Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,
   goal and settings, but not the language, which Android stores. Version 5 is the newest; older apps cannot read it. The user saves it where they like.
@@ -138,6 +150,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Everything that can be tapped goes through `Taps.kt` (`tappable`, `choosable`, `switchable`, `reported`) with a name from `Tap`; a test looks for others.
 - Names for Firebase stand only in `growth/Names.kt`. Only `growth/` may import Firebase; screens use `Growth`. A choice that shows an amount or a
   date has one name for all its values.
+- `src/noMenu` is the empty debug menu of the release and check builds. A change to `DebugTools` goes into both.
+- `play-services-ads` stays on 25.5.0 until Kotlin 2.3, like Firebase.
 - Firebase stays on 34.x until the project moves to Kotlin 2.3 or newer; Analytics from 35 on needs it.
 - Never put the signing key or its password in this folder.
 
