@@ -9,7 +9,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.3 (versionCode 4). Not on Google Play yet.
-- Builds without errors; all 31 unit tests pass (savings rules, backup file, dates and money). The code is in git, branch `main`.
+- Builds without errors; all 34 unit tests pass (savings rules, backup file, dates and money, the six-month test file). The code is in git, branch `main`.
 - On 30 December 2026 the checklist below passed on an Android 16 emulator. On the owner's phone only the first pages,
   the language change, backup with restore and the share card up to WhatsApp were checked,
   and the vibration switch. Opening and saving a day with the new animations was checked only on the emulator.
@@ -23,6 +23,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - `gradlew.bat installDebug` builds and installs on the connected phone or emulator.
 - `JAVA_HOME` must be Java 21, on this PC `C:\Users\milan\.jdks\jbr-21.0.11`. The `jbr` folder of Android Studio is Java 25,
   and Gradle 8.13 stops with only "25.0.2" as the message.
+- `test-data/365Saver-test-6-months.json` is a made-up backup to try the app with much data. `SixMonthsFileTest.kt` makes and checks it.
 - `gradlew.bat assembleRelease` builds the release version, unsigned. Run it alone, not together with the tests: once that hung.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
