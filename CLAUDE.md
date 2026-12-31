@@ -65,7 +65,13 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Only two pages before the app starts: language with country, then plan with start date.
 - Bottom sheets for choices and details. Centre dialogs only for confirming a deletion and for celebrations.
 - Calm colours with fixed meanings, see `Accent.kt`. The look is described under "Design" below.
-- The app only tracks. It never holds money, has no server, login, ads or internet permission.
+- The app only tracks. It never holds money and has no login and no server of its own.
+- Internet (`design/GROWTH_SPEC.md`, it replaces the older rules "no internet permission" and "no ads"): only for Google Firebase, that is
+  Analytics, Crashlytics and Remote Config. Everything works without it and no page waits for it.
+- Amounts, totals, the goal amount, typed names, entries, custom plan amounts, day numbers and chosen dates never leave the phone:
+  not in events, user properties, crash reports or log messages. No account and no user ID.
+- Ads come in stage 8 with AdMob, built in but switched off (`ads_enabled` in Remote Config). Nothing of AdMob, consent, the rating
+  question or in-app updates is in the app yet.
 
 - Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,
   goal and settings, but not the language, which Android stores. Version 4 is the newest; older apps cannot read it. The user saves it where they like.

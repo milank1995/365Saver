@@ -1,0 +1,161 @@
+# 365Saver: icon, analytics, crash reports, remote switches, ads
+
+Goal: learn where people stop, fix crashes, and be able to switch ads on later without an update. Ads are built in but OFF.
+
+## 1. Promises that must stay true
+
+- The amounts saved, the total, the goal amount, a goal name typed by the user, entries, notes, custom plan amounts and the
+  chosen dates never leave the phone. Not in events, not in user properties, not in crash logs, not in log messages.
+- The challenge works fully without internet. No screen waits for the network. If Firebase or ads fail, nobody notices.
+- No account, no user ID.
+
+## 2. App icon
+
+Use the three files in `design/app-icon/` as the adaptive icon: background, foreground, monochrome (themed icons).
+Replace the old icon everywhere: launcher, splash screen, share card logo, notification (small icon stays a plain white
+shape made from the monochrome file). Check it round, square and themed.
+
+## 3. Firebase
+
+Libraries through the Firebase BoM: Analytics, Crashlytics, Remote Config. Look up current versions and setup steps in the
+official documentation, do not rely on memory. Hide them behind one small interface in its own package (for example `growth/`),
+so screens never call Firebase directly and tests use a fake.
+
+- The advertising ID is not collected by Analytics: switch it off, and switch ad personalisation signals off.
+- Crashlytics: upload the R8 mapping file for release builds. Debug builds send nothing.
+- Settings gets one new switch "Share usage data" (all three languages) with one line: "Helps fix problems. Never includes
+  your amounts." It controls Analytics and Crashlytics.
+  Default: on. Default off when the phone's region or the country chosen in the app is in the EEA, the UK or Switzerland.
+
+### Events
+
+Collected by Firebase without code, do not build them again: `first_open` (install), `app_remove` (uninstall), `app_update`,
+`session_start`. With AdMob also `ad_impression` and `ad_click`.
+
+**Every page and panel:** `screen_view`, sent by hand because this is Compose. `screen_name`: a fixed English name such as
+`today`, `calendar`, `progress`, `goal`, `settings`, `setup_plan`, `panel_bank`.
+
+**Every button:** one event `button_tap` with `button` (fixed English name, such as `open_day`, `save`, `share`) and `page`.
+Send it from one shared button component or modifier, so no button is forgotten. Do not make a separate event per button.
+Calendar cells send `calendar_day` WITHOUT the day number, because the day number is the amount. The same for any choice that
+shows an amount. Typing in a field sends nothing.
+
+**Important moments:**
+
+| Event | When | Parameters |
+|---|---|---|
+| `setup_complete` | Start pressed | `plan`: light, classic, double, custom. `start`: today, future |
+| `day_opened` | a day is opened | none |
+| `first_day_saved` | first day saved | none |
+| `day_saved` | any day saved | `kind`: today, late. `place`: bank, upi, cash, other |
+| `day_undone` | a save is undone | none |
+| `smaller_used` | smaller amount taken | `by`: free, video |
+| `streak_7`, `streak_30`, `streak_100` | reached for the first time | none |
+| `streak_lost` | a streak of 3 or more ends | none |
+| `goal_created` | goal saved the first time | `kind`: phone, trip, bike, home, study, wedding, safe, other |
+| `reminder_set` | reminder switched | `state`: on, off |
+| `reminder_opened` | app opened from the reminder | none |
+| `widget_set` | widget placed or removed | `state`: on, off |
+| `share_sent` | share sheet opened | `mode`: percent, amount |
+| `backup_made`, `backup_restored` | file saved, file read | `type`: file, sheet |
+| `challenge_complete`, `challenge_restarted` | last day saved, new challenge started | none |
+| `banner_result` | first answer for the banner in a session | `result`: shown, empty, error |
+
+User properties: `app_language`, `plan`, `theme`. Nothing else.
+
+Keep all names in one Kotlin file, so a name is never typed twice. A test checks that every parameter value comes from a
+fixed list.
+
+### Remote Config
+
+Defaults live in the app and are used until a fetch works. A new value applies from the next app start.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ads_enabled` | false | master switch for every ad |
+| `ads_banner_today` | true | banner on Today, only if the master switch is on |
+| `ads_banner_calendar` | true | same for Calendar |
+| `ads_banner_progress` | true | same for Progress |
+| `ads_banner_goal` | true | same for Goal |
+| `ads_banner_settings` | true | same for Settings |
+| `ads_rewarded_smaller` | true | rewarded video for one more smaller amount, same |
+| `ads_min_saved_days` | 7 | no ads before this many saved days |
+| `review_enabled` | true | rating question |
+| `update_min_version` | 0 | below this version code the update screen must be accepted |
+
+## 4. Ads (AdMob)
+
+- While `ads_enabled` is false: the ads SDK is not started, no ad is requested, no consent question appears, no empty space is
+  left on any page.
+- When on, the order is: consent (Google UMP) where it is needed, then start the SDK, then request ads. Settings then shows
+  "Privacy choices" where UMP says it is required.
+- Banner: on the five main pages (Today, Calendar, Progress, Goal, Settings). See "Banner layout" below.
+- Rewarded: only when the three smaller amounts of the month are used up. The button says clearly that a video follows and what
+  it gives: one more smaller amount today. Reward only after the video is finished. At most one a day.
+- Never: in setup, in panels or dialogs, on celebrations, full screen ads, ads when the app opens.
+- Debug builds always use Google's official test ad units. Real IDs come from the owner. Ad content rating: G.
+
+### Banner layout
+
+- Place: the very bottom of the screen, full width, UNDER the app's navigation bar and above the system gesture area. Not
+  between the page and the navigation bar: Google names that as a discouraged place. Between the navigation bar and the ad:
+  a 1 dp line and 12 dp of empty space that does nothing when tapped. No rounded corners and no side margins on the ad.
+- Size: anchored adaptive banner for the full window width. Use the standard one, not the large one. Ask the SDK for its height
+  before loading and reserve exactly that height plus the 12 dp. Never use a fixed number.
+- One banner view shared by all five pages, kept in the app frame outside the page content. Changing pages must not reload it
+  or make it blink. Refresh time is set in AdMob, the app has no own refresh timer.
+- It takes its own space: it never covers content and never floats. Lists end above it. When the keyboard, a panel, a dialog
+  or a celebration is open, no ad can be tapped behind it, and with the keyboard open the slot is hidden.
+- **Decided once at app start:** whether the slot exists in this session (master switch on, enough saved days, consent answered,
+  internet available, SDK started). If the slot is not there at the start, it does not appear later in that session. So the
+  page never jumps.
+- Page switches: if a page's own key is false, that page has no slot and uses the full height.
+
+**Shimmer while loading**
+
+- Same size as the ad, inside the reserved slot: a flat box in the app's surface colour with a soft light band moving left to
+  right in about 1.2 seconds. Dark and light theme each use their own colours. Simple grey-green shapes, no fake text, no fake
+  buttons, nothing that looks like a real ad.
+- The ad replaces it with a 150 ms fade. The size does not change.
+- With "remove animations" switched on in the phone, the box stands still. TalkBack ignores it. It runs only while visible.
+- No ad after 10 seconds or an error: the shimmer stops. The slot keeps its height and shows one quiet saving tip from the app
+  (three languages, not tappable). Try again after 60 seconds, then wait longer each time.
+
+**Today with a banner**
+
+Today still never scrolls and the card still keeps one size and place in closed, open and saved state. Measured in the
+prototype with 76 dp taken away, the page as it is overflows: up to 24 dp on normal phones and up to 76 dp on small ones.
+So:
+
+- The height for Today is the space above the navigation bar AFTER the slot is taken. Calculate the card from that height, once,
+  for all three states.
+- Give up space in this order: gaps between blocks (never below 12 dp), then card height (never below 294 dp). Text sizes and
+  the main button stay as they are.
+- If it still does not fit, for example on a small phone or with large system text, Today shows no banner. The page wins, not
+  the ad. The other four pages keep theirs.
+
+## 5. Rating question and updates
+
+- Play In-App Review, asked after the 7 day streak celebration is closed, at most once in 60 days. No own "Do you like the
+  app?" question before it. Settings > Rate app opens the store page.
+- Play In-App Updates: a flexible update by default; an immediate one only below `update_min_version`.
+
+## 6. Also change
+
+- The Privacy text inside the app and `CLAUDE.md` said there is no internet permission and nothing is sent. Rewrite both to
+  match this file. The in-app Privacy tile shows the short text and links to the privacy policy page (address from the owner).
+- `versionCode` goes up.
+
+## 7. Checks
+
+1. Aeroplane mode, fresh install: setup, open, save, all pages work.
+2. `ads_enabled` false: log shows no ads SDK start and no ad request.
+3. `ads_enabled` true with test ads: banner, rewarded video, no ad filled, no internet, consent question (use the UMP test
+   region), both themes.
+4. Banner on all five pages at 360 x 640, 360 x 740, 392 x 814 and 412 x 915 dp, in three languages and with system text at 100%
+   and 130%: Today does not scroll, nothing is covered or cut, the card has the same size closed, open and saved, and nothing moves
+   when the ad arrives, fails or the page changes.
+5. Read every event in the Analytics debug view: no amount and no typed text anywhere.
+6. "Share usage data" off: nothing is sent.
+7. Every button in the app sends `button_tap` once, and only once.
+8. A test crash in a test build arrives in Crashlytics with readable names.
