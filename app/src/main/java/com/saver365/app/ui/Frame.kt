@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** A soft oval light that fades to nothing. A plain gradient, so it costs a cheap phone nothing. */
@@ -119,11 +120,12 @@ private fun Modifier.glass(leaves: Boolean, look: CardColors, light: Glow?): Mod
 
     onDrawBehind {
         clipPath(card, ClipOp.Difference) {
+            // Thin rings that get darker towards the card. The middle lies below the card and is not painted.
             for (step in 0 until 28) {
-                val grow = (14 - step).dp.toPx()
+                val grow = (13.5f - step).dp.toPx()
                 drawRoundRect(
                     look.shadow, Offset(-grow, 12.dp.toPx() - grow), Size(size.width + 2 * grow, size.height + 2 * grow),
-                    CornerRadius(radius.x + grow.coerceAtLeast(-radius.x)), alpha = .0086f,
+                    CornerRadius(radius.x + grow.coerceAtLeast(-radius.x)), Stroke(1.dp.toPx()), alpha = 1 - .9914f.pow(step + 1),
                 )
             }
         }
