@@ -14,6 +14,8 @@ import android.widget.RemoteViews
 import com.saver365.app.MainActivity
 import com.saver365.app.R
 import com.saver365.app.SaverApp
+import com.saver365.app.growth.Event
+import com.saver365.app.growth.OnOffName
 import com.saver365.app.inAppLanguage
 import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Engine
@@ -62,6 +64,10 @@ class WidgetTexts(texts: Resources, challenge: Challenge?, money: Money, today: 
 /** Home screen widget. Small it shows today's amount, wide the total with its bar. */
 class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = inBackground { refresh(context) }
+
+    /** The first one was placed, the last one was removed. */
+    override fun onEnabled(context: Context) = (context.applicationContext as SaverApp).growth.send(Event.widgetSet(OnOffName.ON))
+    override fun onDisabled(context: Context) = (context.applicationContext as SaverApp).growth.send(Event.widgetSet(OnOffName.OFF))
 
     /** The user made it wider or narrower. */
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = inBackground { refresh(context) }

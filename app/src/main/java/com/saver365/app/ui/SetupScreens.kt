@@ -2,7 +2,6 @@ package com.saver365.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -50,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.BASE_MAX
 import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Country
@@ -80,13 +79,13 @@ fun languageName(tag: String): String = listOf(Hindi, English, Hinglish).first {
 
 /** Mint or green when it is chosen, like every choice on a page. */
 @Composable
-private fun RowScope.Tile(selected: Boolean, height: Int, onClick: () -> Unit, raised: Boolean = false, content: @Composable () -> Unit) {
+private fun RowScope.Tile(button: Tap, selected: Boolean, height: Int, onClick: () -> Unit, raised: Boolean = false, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
     Column(
         Modifier.weight(1f).then(if (raised && selected) Modifier.offset(y = (-2).dp).shadow(8.dp, shape) else Modifier)
             .height((height * scale).dp).then(if (selected) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 4.dp),
+            .choosable(button, selected, onClick = onClick).padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) { content() }
 }
@@ -106,7 +105,7 @@ fun LanguageScreen(state: UiState, firstStart: Boolean, phoneCountry: String, on
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         (if (phoneCountry == "IN") listOf(Hindi, English, Hinglish) else listOf(English, Hindi, Hinglish)).forEach { language ->
             val on = language.tag == current
-            Tile(on, 88, { onSelect(language.tag) }) {
+            Tile(Tap.LANGUAGE_CHOICE, on, 88, { onSelect(language.tag) }) {
                 FitText(language.sign, 26, if (on) palette.onChosenSoft else language.accent.color, FontWeight.Bold, maxScale = 1.4f)
                 FitText(language.name, 13, onTile(on), if (on) FontWeight.SemiBold else FontWeight.Medium, maxScale = 1.5f)
             }
@@ -114,7 +113,7 @@ fun LanguageScreen(state: UiState, firstStart: Boolean, phoneCountry: String, on
     }
     if (firstStart) {
         LinkRow(
-            state.country.displayName(appLocale()), Modifier.padding(top = 12.dp),
+            Tap.COUNTRY, state.country.displayName(appLocale()), Modifier.padding(top = 12.dp),
             leading = { SymbolBadge(state.country.symbol, Accent.GREEN) }, onClick = onCountry,
         )
     }
@@ -147,7 +146,7 @@ fun CountryScreen(state: UiState, phoneCountry: String, onSelect: (Country) -> U
                 if (row > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
                 val on = country.code == state.country.code
                 Row(
-                    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton) { onSelect(country) }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().choosable(Tap.COUNTRY_CHOICE, on) { onSelect(country) }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     SymbolBadge(country.symbol, BadgeColors[i % BadgeColors.size])
@@ -181,8 +180,8 @@ fun StartDateScreen(vm: AppViewModel) {
         )
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FitText("${month.atDay(1).monthName(locale)} ${month.year}", 15, accentOf(draft.start.month).color, FontWeight.SemiBold, Modifier.weight(1f))
-            RoundIcon(R.drawable.ic_prev, stringResource(R.string.previous_month), month > YearMonth.from(today)) { turned-- }
-            RoundIcon(R.drawable.ic_next, stringResource(R.string.next_month), month < YearMonth.from(latest)) { turned++ }
+            RoundIcon(Tap.PREVIOUS_MONTH, R.drawable.ic_prev, stringResource(R.string.previous_month), month > YearMonth.from(today)) { turned-- }
+            RoundIcon(Tap.NEXT_MONTH, R.drawable.ic_next, stringResource(R.string.next_month), month < YearMonth.from(latest)) { turned++ }
         }
         MonthGrid(month, draft, today, pick)
     }
@@ -194,7 +193,7 @@ fun StartDateScreen(vm: AppViewModel) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         quick.forEach { (date, name) ->
             val on = date == draft.start
-            Tile(on, 48, { pick(date) }) { FitText(name, 13, onTile(on), if (on) FontWeight.SemiBold else FontWeight.Medium, maxScale = 1.5f) }
+            Tile(Tap.START_QUICK, on, 48, { pick(date) }) { FitText(name, 13, onTile(on), if (on) FontWeight.SemiBold else FontWeight.Medium, maxScale = 1.5f) }
         }
     }
     if (StartRules.canEndWithYear(draft.start)) {
@@ -207,7 +206,7 @@ fun StartDateScreen(vm: AppViewModel) {
             Row(Modifier.fillMaxWidth().padding(top = if (i == 0) 12.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { (yearOnly, name, end) ->
                     val on = draft.thisYearOnly == yearOnly
-                    Tile(on, 72, { vm.setDraftLength(yearOnly) }) {
+                    Tile(Tap.START_LENGTH, on, 72, { vm.setDraftLength(yearOnly) }) {
                         FitText(name, 15, onTile(on), FontWeight.Bold, Modifier.padding(horizontal = 4.dp))
                         FitText(stringResource(R.string.until_date, end.long(locale)), 12, if (on) palette.onChosenSoft else colors.onSurfaceVariant, FontWeight.Normal)
                     }
@@ -257,7 +256,7 @@ private fun MonthGrid(month: YearMonth, draft: Draft, today: LocalDate, onPick: 
                     val spoken = date.long(locale)
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp)).background(back)
-                            .selectable(chosen, enabled = allowed, role = Role.Button) { onPick(date) }.semantics { contentDescription = spoken },
+                            .choosable(Tap.START_DAY, chosen, allowed, Role.Button) { onPick(date) }.semantics { contentDescription = spoken },
                         contentAlignment = Alignment.Center,
                     ) { FitText(number.toString(), 15, color, if (chosen) FontWeight.Bold else FontWeight.Medium, maxScale = 1.4f) }
                 }
@@ -329,7 +328,7 @@ fun PlanScreen(vm: AppViewModel, state: UiState, changing: Boolean) {
             row.forEach { (units, name) ->
                 val on = choice.standard == units
                 val most = (units ?: choice.customUnits(money))?.let { money.units(it.toLong()) }
-                Tile(on, 76, { if (units == null) vm.panel = Panel.CustomPlan else vm.choice = choice.copy(standard = units) }, raised = true) {
+                Tile(Tap.PLAN_CHOICE, on, 76, { if (units == null) vm.panel = Panel.CustomPlan else vm.choice = choice.copy(standard = units) }, raised = true) {
                     FitText(stringResource(name), 14, onTile(on, accentOfPlan(units).color), if (on) FontWeight.Bold else FontWeight.SemiBold, maxScale = 1.4f)
                     val color = if (on) palette.onChosenSoft else colors.onSurfaceVariant
                     if (most == null) AppIcon(R.drawable.ic_edit, size = 18, tint = color)
@@ -342,7 +341,7 @@ fun PlanScreen(vm: AppViewModel, state: UiState, changing: Boolean) {
     if (!changing) {
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp).flatBox(RoundedCornerShape(20.dp))
-                .clickable(role = Role.Button) { vm.open(Screen.START) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                .tappable(Tap.START_DATE) { vm.open(Screen.START) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             IconTile(R.drawable.ic_today, Accent.ORANGE)

@@ -6,7 +6,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -37,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +51,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.Country
 import com.saver365.app.logic.Place
 import java.time.LocalDate
@@ -154,9 +151,9 @@ fun AppIcon(@DrawableRes id: Int, modifier: Modifier = Modifier, size: Int = 24,
 }
 
 @Composable
-fun RoundIcon(@DrawableRes id: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun RoundIcon(button: Tap, @DrawableRes id: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).flatBox(CircleShape, colors.surfaceVariant, lined = false).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(44.dp).flatBox(CircleShape, colors.surfaceVariant, lined = false).tappable(button, enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { AppIcon(id, label = label, tint = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = .3f)) }
 }
@@ -172,12 +169,12 @@ fun IconTile(@DrawableRes id: Int, accent: Accent) {
 /** The one main button of a page or a panel: white on a dark page and in the main card, otherwise green, red when it erases something. */
 @Composable
 fun PrimaryButton(
-    text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, erases: Boolean = false, onClick: () -> Unit,
+    button: Tap, text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, erases: Boolean = false, onClick: () -> Unit,
 ) {
     val look = if (erases) ButtonDefaults.buttonColors(Accent.ROSE.color, palette.onErase)
     else ButtonDefaults.buttonColors(palette.button, palette.onButton, palette.buttonOff, palette.onButtonOff)
     Button(
-        onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = CircleShape, colors = look,
+        reported(button, onClick), modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = CircleShape, colors = look,
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
     ) {
         if (icon != null) {
@@ -190,10 +187,10 @@ fun PrimaryButton(
 
 /** A flat button on a page, for what can be done besides the main thing. */
 @Composable
-fun SoftButton(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun SoftButton(button: Tap, text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else .4f }.flatBox(CircleShape, colors.surfaceVariant)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            .tappable(button, enabled, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         AppIcon(icon, size = 20)
@@ -203,10 +200,10 @@ fun SoftButton(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifi
 
 /** The small button in the corner of a card. */
 @Composable
-fun CornerButton(text: String, @DrawableRes icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+fun CornerButton(button: Tap, text: String, @DrawableRes icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
         Modifier.graphicsLayer { alpha = if (enabled) 1f else .4f }.clip(CircleShape).background(colors.surfaceVariant)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+            .tappable(button, enabled, onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         AppIcon(icon, size = 16)
@@ -240,10 +237,10 @@ fun isShort(): Boolean = LocalConfiguration.current.screenHeightDp < 700
 /** The second choice is plain text, so that it never competes with the main button. */
 @Composable
 fun SecondaryButton(
-    text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, color: Color = colors.onSurfaceVariant, onClick: () -> Unit,
+    button: Tap, text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, color: Color = colors.onSurfaceVariant, onClick: () -> Unit,
 ) {
     TextButton(
-        onClick, modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled, shape = CircleShape,
+        reported(button, onClick), modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled, shape = CircleShape,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
     ) {
         if (icon != null) {
@@ -256,10 +253,10 @@ fun SecondaryButton(
 
 /** A small square button with an icon above its name. */
 @Composable
-fun Tile(@DrawableRes icon: Int, accent: Accent, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Tile(button: Tap, @DrawableRes icon: Int, accent: Accent, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier.flatBox(RoundedCornerShape(20.dp))
-            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 84.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+            .tappable(button, onClick = onClick).heightIn(min = 84.dp).padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         AppIcon(icon, size = 26, tint = accent.color)
@@ -282,9 +279,9 @@ fun TileRow(perRow: Int, modifier: Modifier = Modifier, vararg tiles: @Composabl
 
 /** A flat row on a panel. */
 @Composable
-fun PlainRow(title: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, end: @Composable RowScope.() -> Unit) = Outlined(modifier) {
+fun PlainRow(title: String, modifier: Modifier = Modifier, button: Tap? = null, onClick: () -> Unit = {}, end: @Composable RowScope.() -> Unit) = Outlined(modifier) {
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        Modifier.fillMaxWidth().then(if (button != null) Modifier.tappable(button, onClick = onClick) else Modifier)
             .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -323,38 +320,16 @@ fun Outlined(
     )
 }
 
-/** One choice in a list, with a radio button. */
-@Composable
-fun ChoiceRow(
-    title: String, selected: Boolean, modifier: Modifier = Modifier, subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null, onClick: () -> Unit,
-) {
-    Outlined(modifier, selected) {
-        Row(
-            Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick)
-                .heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            leading?.invoke()
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                if (subtitle != null) Muted(subtitle)
-            }
-            RadioButton(selected, onClick = null)
-        }
-    }
-}
-
 /** A row that opens something. */
 @Composable
 fun LinkRow(
-    title: String, modifier: Modifier = Modifier, subtitle: String? = null, value: String? = null,
+    button: Tap, title: String, modifier: Modifier = Modifier, subtitle: String? = null, value: String? = null,
     leading: @Composable () -> Unit, onClick: () -> Unit,
 ) {
     val tight = isTight()
     Outlined(modifier) {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            Modifier.fillMaxWidth().tappable(button, onClick = onClick)
                 .heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -401,7 +376,7 @@ fun Bar(progress: Float, modifier: Modifier = Modifier, dot: Boolean = false) {
 /** Choices in one long pill. White is only for the main button, so on a page the chosen one is mint or green. Two in a row when it is tight. */
 @Composable
 fun <T> Segments(
-    items: List<T>, selected: T?, modifier: Modifier = Modifier, icon: ((T) -> Int)? = null, accent: (T) -> Accent = { Accent.GREEN }, back: Color = colors.surfaceVariant,
+    button: Tap, items: List<T>, selected: T?, modifier: Modifier = Modifier, icon: ((T) -> Int)? = null, accent: (T) -> Accent = { Accent.GREEN }, back: Color = colors.surfaceVariant,
     label: @Composable (T) -> String, onSelect: (T) -> Unit,
 ) {
     val look = palette
@@ -413,7 +388,7 @@ fun <T> Segments(
                     val main = look.onChosen?.takeIf { on } ?: accent(item).color
                     Row(
                         Modifier.weight(1f).clip(CircleShape).background(if (on) look.chosen else Color.Transparent)
-                            .selectable(on, role = Role.RadioButton) { onSelect(item) }
+                            .choosable(button, on) { onSelect(item) }
                             .heightIn(min = 44.dp).padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -448,5 +423,5 @@ fun placesFor(country: Country): List<Place> = listOf(Place.BANK, if (country.co
 
 @Composable
 fun PlacePicker(state: UiState, onSelect: (Place) -> Unit) {
-    Segments(placesFor(state.country), state.settings.place, icon = ::placeIcon, accent = { accentOf(it) }, label = { placeName(it) }, onSelect = onSelect)
+    Segments(Tap.PLACE, placesFor(state.country), state.settings.place, icon = ::placeIcon, accent = { accentOf(it) }, label = { placeName(it) }, onSelect = onSelect)
 }

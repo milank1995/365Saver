@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import com.saver365.app.growth.Event
+import com.saver365.app.reminder.Reminder
 import com.saver365.app.ui.App
 import com.saver365.app.ui.AppViewModel
 import com.saver365.app.ui.ProvideTexts
@@ -43,8 +45,22 @@ class MainActivity : AppCompatActivity() {
         val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) cameFrom(intent)
         show(resources.configuration)
         setContent { ProvideTexts(configuration, app.pickedLanguage) { App(viewModel) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        cameFrom(intent)
+    }
+
+    /** Opening the app again from the list of recent apps brings the old intent back; that does not count. */
+    private fun cameFrom(intent: Intent) {
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again && intent.getBooleanExtra(Reminder.EXTRA_OPENED, false)) app.growth.send(Event.reminderOpened)
+        // For check 8 in design/GROWTH_SPEC.md. Only the build type "check" has it.
+        if (BuildConfig.TEST_CRASH && intent.getBooleanExtra("test_crash", false)) throw IllegalStateException("Test crash")
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

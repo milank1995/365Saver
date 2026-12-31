@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
@@ -171,7 +170,7 @@ private fun Hero(vm: AppViewModel, state: UiState, stats: Stats, step: Step, roo
     val c = stats.challenge
     val padding = PaddingValues(start = 20.dp, end = 20.dp, top = room.padTop, bottom = room.padBottom)
     // One card for all states: only what is inside changes.
-    GlassCard(modifier, leaves = true, onClick = if (step == Step.CLOSED) vm::openToday else null, padding = padding) {
+    GlassCard(modifier, leaves = true, button = Tap.OPEN_DAY.takeIf { step == Step.CLOSED }, onClick = vm::openToday, padding = padding) {
         when (step) {
             Step.WAITING -> Waiting(vm, state, stats, room)
             Step.CLOSED -> Closed(state, stats, room)
@@ -180,7 +179,7 @@ private fun Hero(vm: AppViewModel, state: UiState, stats: Stats, step: Step, roo
             Step.OVER -> Total(state, stats, room, just = false, label = {
                 HeadLabel(R.drawable.ic_trophy, stringResource(R.string.challenge_over), Accent.GREEN)
             }, sub = countResource(R.plurals.challenge_over_text, c.length, c.length.toString(), stats.savedIndices.size.toString())) {
-                Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, onClick = vm::prepareNewChallenge)
+                Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, button = Tap.NEW_CHALLENGE, onClick = vm::prepareNewChallenge)
             }
         }
     }
@@ -199,7 +198,7 @@ private fun ColumnScope.Waiting(vm: AppViewModel, state: UiState, stats: Stats, 
     Range(state, c, 0, room)
     Spacer(Modifier.weight(1f))
     // When the date of the phone was set back there may already be savings; they must not be replaced.
-    if (vm.canStartToday(c)) Pill(stringResource(R.string.start_today), R.drawable.ic_tap, room, onClick = vm::startToday)
+    if (vm.canStartToday(c)) Pill(stringResource(R.string.start_today), R.drawable.ic_tap, room, button = Tap.START_TODAY, onClick = vm::startToday)
 }
 
 @Composable
@@ -214,7 +213,7 @@ private fun ColumnScope.Closed(state: UiState, stats: Stats, room: Room) {
     Range(state, stats.challenge, stats.today, room)
     Spacer(Modifier.weight(1f))
     // The whole card is the button, so this one only shows where to tap.
-    Pill(stringResource(R.string.tap_to_open), R.drawable.ic_tap, room, onClick = null)
+    Pill(stringResource(R.string.tap_to_open), R.drawable.ic_tap, room)
 }
 
 @Composable
@@ -229,7 +228,7 @@ private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, r
     Head(room) {
         HeadLabel(R.drawable.ic_calendar, "${date.dayOfMonth} ${date.monthName(appLocale())}", accent)
         val left = vm.swapsLeft(state.settings)
-        CornerButton(stringResource(R.string.smaller) + " ($left)", R.drawable.ic_down, left > 0 && c.smallerDays(i).isNotEmpty(), vm::swapToday)
+        CornerButton(Tap.SMALLER, stringResource(R.string.smaller) + " ($left)", R.drawable.ic_down, left > 0 && c.smallerDays(i).isNotEmpty(), vm::swapToday)
     }
     val turn = rememberOnce(just, tween(420, easing = EaseOut))
     BigNumber(
@@ -248,7 +247,7 @@ private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, r
     Spacer(Modifier.weight(1f))
     val shown = rememberOnce(just, tween(350, easing = EaseOut))
     Places(vm, state, accent, Modifier.fillMaxWidth().height(room.slot).graphicsLayer { alpha = shown.value })
-    Pill(stringResource(R.string.confirm_saved, state.money.text(amount)), R.drawable.ic_check, room) { vm.saveDay(i) }
+    Pill(stringResource(R.string.confirm_saved, state.money.text(amount)), R.drawable.ic_check, room, button = Tap.SAVE) { vm.saveDay(i) }
 }
 
 @Composable
@@ -263,10 +262,10 @@ private fun ColumnScope.Saved(vm: AppViewModel, state: UiState, stats: Stats, ro
             R.drawable.ic_check_circle, stringResource(R.string.amount_in_place, amount, placeName(place)), Accent.GREEN,
             Modifier.graphicsLayer { scaleX = .4f + .6f * grow.value; scaleY = scaleX; alpha = grow.value },
         )
-        CornerButton(stringResource(R.string.undo), R.drawable.ic_undo, true) { vm.removeDay(i) }
+        CornerButton(Tap.UNDO, stringResource(R.string.undo), R.drawable.ic_undo, true) { vm.removeDay(i) }
     }, sub = stringResource(R.string.total_saved)) {
-        if (i == stats.challenge.length - 1) Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, onClick = vm::prepareNewChallenge)
-        else Pill(stringResource(R.string.next_day_in, vm.hoursLeft.toString()), R.drawable.ic_lock, room, quiet = true, onClick = null)
+        if (i == stats.challenge.length - 1) Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, button = Tap.NEW_CHALLENGE, onClick = vm::prepareNewChallenge)
+        else Pill(stringResource(R.string.next_day_in, vm.hoursLeft.toString()), R.drawable.ic_lock, room, quiet = true)
     }
 }
 
@@ -346,11 +345,11 @@ private fun Ends(left: String, right: String, room: Room) = Row(Modifier.fillMax
     FitText(right, 13, colors.onSurfaceVariant, FontWeight.Normal)
 }
 
-/** The button at the bottom of the card. Without [onClick] it only tells something. */
+/** The button at the bottom of the card. Without a [button] it only tells something. */
 @Composable
-private fun Pill(text: String, icon: Int, room: Room, quiet: Boolean = false, onClick: (() -> Unit)?) {
+private fun Pill(text: String, icon: Int, room: Room, quiet: Boolean = false, button: Tap? = null, onClick: () -> Unit = {}) {
     val color = if (quiet) colors.onSurface else palette.onButton
-    val tap = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    val tap = if (button != null) Modifier.tappable(button, onClick = onClick) else Modifier
     Row(
         Modifier.fillMaxWidth().padding(top = room.pillTop).height(room.pill).clip(CircleShape)
             .background(if (quiet) colors.surfaceVariant else palette.button).then(tap).padding(horizontal = 18.dp),
@@ -371,7 +370,7 @@ private fun Places(vm: AppViewModel, state: UiState, accent: Accent, modifier: M
             val on = place == state.settings.place
             Row(
                 Modifier.weight(1f).fillMaxSize().clip(CircleShape).background(if (on) palette.chosen else Color.Transparent)
-                    .selectable(on, role = Role.RadioButton) { vm.setPlace(place) }.padding(horizontal = 6.dp),
+                    .choosable(Tap.PLACE, on) { vm.setPlace(place) }.padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 if (!tight) AppIcon(placeIcon(place), size = 18, tint = if (on) onChosen else accent.color)
@@ -407,7 +406,7 @@ private fun Week(vm: AppViewModel, stats: Stats, room: Room, modifier: Modifier)
             val status = stringResource(if (day.saved) R.string.status_saved else R.string.status_pending)
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                    .then(if (known) Modifier.clickable { vm.panel = Panel.DayInfo(n) } else Modifier)
+                    .then(if (known) Modifier.tappable(Tap.WEEK_DAY, role = null) { vm.panel = Panel.DayInfo(n) } else Modifier)
                     .clearAndSetSemantics {
                         contentDescription = date.long(locale) + if (known) ", $status" else ""
                         if (known) role = Role.Button
@@ -450,8 +449,8 @@ private fun Modifier.dashedRing(color: Color): Modifier = drawBehind {
 }
 
 @Composable
-private fun BottomRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) = Row(
-    Modifier.fillMaxSize().flatBox(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onClick)
+private fun BottomRow(button: Tap, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.fillMaxSize().flatBox(RoundedCornerShape(20.dp)).tappable(button, onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 4.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     content = {
@@ -468,7 +467,7 @@ private fun RowTitle(text: String) {
 }
 
 @Composable
-private fun PendingRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomRow({ vm.openTab(Screen.CALENDAR) }) {
+private fun PendingRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomRow(Tap.PENDING_ROW, { vm.openTab(Screen.CALENDAR) }) {
     IconTile(R.drawable.ic_schedule, Accent.ORANGE)
     val title = countResource(R.plurals.days_pending, stats.pending.size)
     val amount = state.money.text(stats.pendingAmount)
@@ -484,7 +483,7 @@ private fun PendingRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomR
 }
 
 @Composable
-private fun GoalRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomRow({ vm.openTab(Screen.GOAL) }) {
+private fun GoalRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomRow(Tap.GOAL_ROW, { vm.openTab(Screen.GOAL) }) {
     val settings = state.settings
     val goal = settings.goalMinor
     val accent = accentOf(settings.goalKind)

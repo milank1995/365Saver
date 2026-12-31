@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.Stats
 
 fun isCelebration(panel: Panel?) = panel is Panel.DaysReached || panel is Panel.GoalReached
@@ -63,8 +64,8 @@ fun CelebrationPage(vm: AppViewModel, panel: Panel, state: UiState, stats: Stats
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) { Message(vm, if (goal) filledIcon(state.settings.goalKind) else R.drawable.ic_trophy_fill, accent, title, state, stats?.saved ?: 0L) }
-            PrimaryButton(stringResource(R.string.share_it), icon = R.drawable.ic_share) { close(); vm.open(Screen.SHARE) }
-            SecondaryButton(stringResource(R.string.next), Modifier.padding(top = 4.dp), color = colors.onSurface, onClick = close)
+            PrimaryButton(Tap.SHARE, stringResource(R.string.share_it), icon = R.drawable.ic_share) { close(); vm.open(Screen.SHARE) }
+            SecondaryButton(Tap.CONTINUE, stringResource(R.string.next), Modifier.padding(top = 4.dp), color = colors.onSurface, onClick = close)
         }
     }
 }

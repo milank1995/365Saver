@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.data.CardColor
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
@@ -106,14 +105,14 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
 
         val percent = stringResource(R.string.share_percent)
         val amount = stringResource(R.string.amount)
-        Segments(listOf(false, true), settings.shareAmount, label = { if (it) amount else percent }) { vm.setShareAmount(it) }
+        Segments(Tap.SHARE_MODE, listOf(false, true), settings.shareAmount, label = { if (it) amount else percent }) { vm.setShareAmount(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             CardColor.entries.forEach { color ->
                 val on = color == settings.shareColor
                 val look = look(color)
                 val name = stringResource(look.name)
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { vm.setShareColor(color) }.semantics { contentDescription = name }
+                    Modifier.size(48.dp).clip(CircleShape).choosable(Tap.SHARE_COLOR, on) { vm.setShareColor(color) }.semantics { contentDescription = name }
                         .then(if (on) Modifier.padding(3.dp).border(2.dp, colors.onSurface, CircleShape).padding(5.dp) else Modifier.padding(8.dp))
                         .background(Brush.linearGradient(listOf(look.top, look.bottom)), CircleShape).border(1.dp, palette.sampleLine, CircleShape),
                 )

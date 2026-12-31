@@ -2,7 +2,6 @@ package com.saver365.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,7 +35,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.data.GoalKind
 import com.saver365.app.data.Settings
 import com.saver365.app.logic.Stats
@@ -109,7 +107,7 @@ fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     GoalCard(vm, state, stats)
     if (stats.saved < state.settings.goalMinor) {
         Faster(state, stats)
-        SoftButton(stringResource(R.string.extra_saving), R.drawable.ic_add, Modifier.padding(top = 12.dp)) { vm.panel = Panel.AddEntry(false) }
+        SoftButton(Tap.EXTRA, stringResource(R.string.extra_saving), R.drawable.ic_add, Modifier.padding(top = 12.dp)) { vm.panel = Panel.AddEntry(false) }
     }
 }
 
@@ -123,7 +121,7 @@ private fun NoGoal(vm: AppViewModel, state: UiState, stats: Stats) = GlassCard {
                 row.forEach { kind ->
                     Row(
                         Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(colors.surface)
-                            .clickable(role = Role.Button) { vm.panel = Panel.EditGoal(kind, new = true) }
+                            .tappable(Tap.GOAL_KIND) { vm.panel = Panel.EditGoal(kind, new = true) }
                             .heightIn(min = 72.dp).padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -147,7 +145,7 @@ private fun GoalCard(vm: AppViewModel, state: UiState, stats: Stats) {
     GlassCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeadLabel(null, goalName(state.settings), accent)
-            CornerButton(stringResource(R.string.edit), R.drawable.ic_edit) { vm.panel = Panel.EditGoal(kind, new = false) }
+            CornerButton(Tap.GOAL_EDIT, stringResource(R.string.edit), R.drawable.ic_edit) { vm.panel = Panel.EditGoal(kind, new = false) }
         }
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // The goal itself fills up from the bottom.
@@ -283,7 +281,7 @@ fun GoalPanel(panel: Panel.EditGoal, vm: AppViewModel, state: UiState, stats: St
         else -> LiveLine(stringResource(R.string.goal_by, date), date)
     }
     QuickAmounts(state, listOf(10_000L, 20_000L, 50_000L, 100_000L).map { it * state.country.unitMinor }, typed) { typed = it }
-    PrimaryButton(stringResource(R.string.save), enabled = goal != null) { vm.saveGoal(panel.kind, name, typed) }
+    PrimaryButton(Tap.SAVE, stringResource(R.string.save), enabled = goal != null) { vm.saveGoal(panel.kind, name, typed) }
 }
 
 @Composable
@@ -299,7 +297,7 @@ private fun Kinds(chosen: GoalKind, onPick: (GoalKind) -> Unit) {
                     Column(
                         Modifier.weight(1f).clip(shape).background(if (on) accent.tint(.09f) else colors.surfaceVariant)
                             .then(if (on) Modifier.border(2.dp, accent.color, shape) else Modifier)
-                            .selectable(on, role = Role.RadioButton) { onPick(kind) }
+                            .choosable(Tap.GOAL_KIND, on) { onPick(kind) }
                             .height((52 + 32 * scale).dp).padding(horizontal = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                     ) {

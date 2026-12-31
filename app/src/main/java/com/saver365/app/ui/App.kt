@@ -59,18 +59,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saver365.app.R
+import com.saver365.app.growth.Event
+import com.saver365.app.growth.LanguageName
+import com.saver365.app.growth.PlanName
+import com.saver365.app.growth.Tap
+import com.saver365.app.growth.ThemeName
+import com.saver365.app.growth.UserProperty
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Stats
 import com.saver365.app.widget.TodayWidget
 import kotlinx.coroutines.launch
 
 private val Tabs = listOf(
-    Tab(Screen.TODAY, R.string.today, R.drawable.ic_home, R.drawable.ic_home_fill),
-    Tab(Screen.CALENDAR, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_fill),
-    Tab(Screen.PROGRESS, R.string.progress, R.drawable.ic_chart, R.drawable.ic_chart_fill),
-    Tab(Screen.GOAL, R.string.goal, R.drawable.ic_flag, R.drawable.ic_flag_fill),
+    Tab(Tap.TAB_TODAY, Screen.TODAY, R.string.today, R.drawable.ic_home, R.drawable.ic_home_fill),
+    Tab(Tap.TAB_CALENDAR, Screen.CALENDAR, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_fill),
+    Tab(Tap.TAB_PROGRESS, Screen.PROGRESS, R.string.progress, R.drawable.ic_chart, R.drawable.ic_chart_fill),
+    Tab(Tap.TAB_GOAL, Screen.GOAL, R.string.goal, R.drawable.ic_flag, R.drawable.ic_flag_fill),
 )
 
 @Composable
@@ -117,94 +124,111 @@ private fun Content(vm: AppViewModel, state: UiState) {
     val cardLayer = rememberGraphicsLayer()
     var sharing by remember { mutableStateOf(false) }
 
-    // A screen reader must not find the page behind a celebration.
-    Box(Modifier.fillMaxSize().then(if (isCelebration(vm.panel)) Modifier.clearAndSetSemantics {} else Modifier)) {
-        PageWithGlow(pageAccent(vm, state, stats, screen)) {
-            PageBackground(Modifier.matchParentSize())
-            Column(
-                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val height = pageHeight()
-                Column(Modifier.widthIn(max = 560.dp).weight(1f)) {
-                    Header(vm, state, stats, screen, setup, compact = height <= 700.dp)
-                    // A new scroll position for every screen.
-                    key(screen) {
-                        if (screen == Screen.TODAY && stats != null) {
-                            Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP)) { TodayScreen(vm, state, stats, height) }
-                        } else {
-                            // Tabs scroll away below the menu; on the other pages the footer or the button bar comes next.
-                            val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
-                            // The footer moves above the keyboard by itself; the country list has no footer.
-                            val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
-                            val scroll = rememberScrollState()
-                            Column(
-                                Modifier.fillMaxSize().then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
-                                    .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                            ) {
-                                when (screen) {
-                                    Screen.LANGUAGE -> LanguageScreen(state, setup, phoneCountry, vm::setLanguage) { vm.open(Screen.COUNTRY) }
-                                    Screen.COUNTRY -> CountryScreen(state, phoneCountry, vm::setCountry)
-                                    Screen.START -> StartDateScreen(vm)
-                                    Screen.PLAN -> PlanScreen(vm, state, changing = false)
-                                    Screen.CHANGE_PLAN -> PlanScreen(vm, state, changing = true)
-                                    Screen.TODAY -> Unit
-                                    Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
-                                    Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
-                                    Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
-                                    Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
-                                    Screen.WIDGET -> WidgetScreen(vm, state)
-                                    Screen.SETTINGS -> if (stats != null) SettingsScreen(vm, state, stats)
+    val page = pageName(vm.panel, screen, setup)
+    // Again when the app comes back to the front.
+    LifecycleStartEffect(page) {
+        vm.growth.send(Event.screenView(page))
+        onStopOrDispose { }
+    }
+    val pageNow by rememberUpdatedState(page)
+    val taps: (Tap) -> Unit = remember(vm) { { button -> vm.growth.send(Event.buttonTap(button, pageNow)) } }
+    val language = when (currentLanguage()) { "hi" -> LanguageName.HINDI; "hi-Latn" -> LanguageName.HINGLISH; else -> LanguageName.ENGLISH }
+    LaunchedEffect(language) { vm.growth.describe(UserProperty.LANGUAGE, language) }
+    val theme = ThemeName.of(state.settings.theme)
+    LaunchedEffect(theme) { vm.growth.describe(UserProperty.THEME, theme) }
+    val plan = stats?.let { PlanName.of(it.challenge.planAt(it.today.coerceIn(0, it.challenge.length - 1))) }
+    LaunchedEffect(plan) { if (plan != null) vm.growth.describe(UserProperty.PLAN, plan) }
+
+    CompositionLocalProvider(LocalTaps provides taps) {
+        // A screen reader must not find the page behind a celebration.
+        Box(Modifier.fillMaxSize().then(if (isCelebration(vm.panel)) Modifier.clearAndSetSemantics {} else Modifier)) {
+            PageWithGlow(pageAccent(vm, state, stats, screen)) {
+                PageBackground(Modifier.matchParentSize())
+                Column(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val height = pageHeight()
+                    Column(Modifier.widthIn(max = 560.dp).weight(1f)) {
+                        Header(vm, state, stats, screen, setup, compact = height <= 700.dp)
+                        // A new scroll position for every screen.
+                        key(screen) {
+                            if (screen == Screen.TODAY && stats != null) {
+                                Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP)) { TodayScreen(vm, state, stats, height) }
+                            } else {
+                                // Tabs scroll away below the menu; on the other pages the footer or the button bar comes next.
+                                val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
+                                // The footer moves above the keyboard by itself; the country list has no footer.
+                                val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
+                                val scroll = rememberScrollState()
+                                Column(
+                                    Modifier.fillMaxSize().then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
+                                        .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                                ) {
+                                    when (screen) {
+                                        Screen.LANGUAGE -> LanguageScreen(state, setup, phoneCountry, vm::setLanguage) { vm.open(Screen.COUNTRY) }
+                                        Screen.COUNTRY -> CountryScreen(state, phoneCountry, vm::setCountry)
+                                        Screen.START -> StartDateScreen(vm)
+                                        Screen.PLAN -> PlanScreen(vm, state, changing = false)
+                                        Screen.CHANGE_PLAN -> PlanScreen(vm, state, changing = true)
+                                        Screen.TODAY -> Unit
+                                        Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
+                                        Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
+                                        Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
+                                        Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
+                                        Screen.WIDGET -> WidgetScreen(vm, state)
+                                        Screen.SETTINGS -> if (stats != null) SettingsScreen(vm, state, stats)
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                val maxUnits = vm.choice.maxUnits(state.money)
-                when (screen) {
-                    Screen.LANGUAGE -> Footer(stringResource(if (setup) R.string.next else R.string.save)) { if (setup) vm.open(Screen.PLAN) else vm.back() }
-                    Screen.START -> Footer(stringResource(R.string.save)) { vm.back() }
-                    Screen.PLAN -> Footer(stringResource(R.string.start_challenge), maxUnits != null) { vm.requestStart() }
-                    Screen.CHANGE_PLAN -> Footer(stringResource(R.string.apply_tomorrow), maxUnits != null) { vm.changePlan(maxUnits) }
-                    Screen.SHARE -> Footer(stringResource(R.string.share), !sharing, R.drawable.ic_share) {
-                        sharing = true
-                        scope.launch {
-                            try {
-                                if (!shareCard(context, cardLayer)) vm.say(R.string.share_failed)
-                            } finally {
-                                sharing = false
+                    val maxUnits = vm.choice.maxUnits(state.money)
+                    when (screen) {
+                        Screen.LANGUAGE -> Footer(if (setup) Tap.CONTINUE else Tap.SAVE, stringResource(if (setup) R.string.next else R.string.save)) { if (setup) vm.open(Screen.PLAN) else vm.back() }
+                        Screen.START -> Footer(Tap.SAVE, stringResource(R.string.save)) { vm.back() }
+                        Screen.PLAN -> Footer(Tap.START_CHALLENGE, stringResource(R.string.start_challenge), maxUnits != null) { vm.requestStart() }
+                        Screen.CHANGE_PLAN -> Footer(Tap.APPLY_PLAN, stringResource(R.string.apply_tomorrow), maxUnits != null) { vm.changePlan(maxUnits) }
+                        Screen.SHARE -> Footer(Tap.SHARE_SEND, stringResource(R.string.share), !sharing, R.drawable.ic_share) {
+                            sharing = true
+                            scope.launch {
+                                try {
+                                    if (shareCard(context, cardLayer)) vm.shared() else vm.say(R.string.share_failed)
+                                } finally {
+                                    sharing = false
+                                }
                             }
                         }
+                        Screen.WIDGET -> Footer(Tap.WIDGET_ADD, stringResource(R.string.add_to_home), icon = R.drawable.ic_add) { if (!TodayWidget.requestPin(context)) vm.say(R.string.widget_manual) }
+                        else -> Unit
                     }
-                    Screen.WIDGET -> Footer(stringResource(R.string.add_to_home), icon = R.drawable.ic_add) { if (!TodayWidget.requestPin(context)) vm.say(R.string.widget_manual) }
-                    else -> Unit
+                }
+            }
+            PageTheme {
+                // What scrolls away at the bottom fades out below the menu and the button bar.
+                if (screen != Screen.TODAY && !hasFooter(screen)) {
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
+                            .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
+                    )
+                }
+                if (isTab) {
+                    BottomMenu(
+                        Tabs, screen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
+                        vm::openTab,
+                    )
+                }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
+                    val shape = RoundedCornerShape(24.dp)
+                    Text(
+                        data.visuals.message, Modifier.shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 16.dp, vertical = 13.dp),
+                        color = palette.onMessage, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
-        PageTheme {
-            // What scrolls away at the bottom fades out below the menu and the button bar.
-            if (screen != Screen.TODAY && !hasFooter(screen)) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
-                        .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
-                )
-            }
-            if (isTab) {
-                BottomMenu(
-                    Tabs, screen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
-                    vm::openTab,
-                )
-            }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
-                val shape = RoundedCornerShape(24.dp)
-                Text(
-                    data.visuals.message, Modifier.shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 16.dp, vertical = 13.dp),
-                    color = palette.onMessage, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                )
-            }
-        }
+        PanelHost(vm, state, stats)
     }
-    PanelHost(vm, state, stats)
 }
 
 /** What goes on below the button at the bottom fades out there. */
@@ -237,8 +261,8 @@ private fun pageHeight(): Dp {
 }
 
 @Composable
-private fun Footer(text: String, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit) = PrimaryButton(
-    text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, icon, onClick = onClick,
+private fun Footer(button: Tap, text: String, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit) = PrimaryButton(
+    button, text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, icon, onClick = onClick,
 )
 
 @Composable
@@ -268,14 +292,14 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!isTab && vm.canGoBack) RoundIcon(R.drawable.ic_back, stringResource(R.string.back)) { vm.back() }
+            if (!isTab && vm.canGoBack) RoundIcon(Tap.BACK, R.drawable.ic_back, stringResource(R.string.back)) { vm.back() }
             Column(Modifier.weight(1f)) {
                 Text(if (setup && screen == Screen.LANGUAGE) stringResource(R.string.app_name) else stringResource(title), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
                 if (isTab) Muted(vm.today.long(appLocale()))
             }
             if (isTab && stats != null) {
                 if (stats.streak > 0) Tag(stats.streak.toString(), R.drawable.ic_fire, Accent.ORANGE)
-                RoundIcon(R.drawable.ic_settings, stringResource(R.string.settings)) { vm.open(Screen.SETTINGS) }
+                RoundIcon(Tap.SETTINGS, R.drawable.ic_settings, stringResource(R.string.settings)) { vm.open(Screen.SETTINGS) }
             }
         }
         if (screen == Screen.CHANGE_PLAN) Muted(stringResource(R.string.past_stays))

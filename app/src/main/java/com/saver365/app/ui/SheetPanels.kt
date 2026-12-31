@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -45,13 +44,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.LIGHT_MAX
@@ -100,10 +99,10 @@ fun DayPanel(vm: AppViewModel, state: UiState, stats: Stats, index: Int) {
         }
     }
     if (place != null) {
-        SecondaryButton(stringResource(R.string.undo), icon = R.drawable.ic_undo) { vm.panel = Panel.RemoveDay(index) }
+        SecondaryButton(Tap.UNDO, stringResource(R.string.undo), icon = R.drawable.ic_undo) { vm.panel = Panel.RemoveDay(index) }
     } else {
         PlacePicker(state, vm::setPlace)
-        PrimaryButton(stringResource(R.string.confirm_saved, amount), Modifier.padding(top = 12.dp)) { vm.saveDay(index) }
+        PrimaryButton(Tap.SAVE, stringResource(R.string.confirm_saved, amount), Modifier.padding(top = 12.dp)) { vm.saveDay(index) }
     }
 }
 
@@ -134,7 +133,7 @@ fun EntryPanel(vm: AppViewModel, state: UiState, stats: Stats, withdraw: Boolean
     QuickAmounts(state, listOf(100L, 500L, 1000L, 2000L).map { it * state.country.unitMinor }, typed) { typed = it }
     PlacePicker(state, vm::setPlace)
     PrimaryButton(
-        stringResource(if (withdraw) R.string.withdraw else R.string.add), Modifier.padding(top = 16.dp), enabled = amount != null && !tooMuch,
+        Tap.SAVE, stringResource(if (withdraw) R.string.withdraw else R.string.add), Modifier.padding(top = 16.dp), enabled = amount != null && !tooMuch,
     ) { vm.addEntry(typed, withdraw) }
 }
 
@@ -165,7 +164,7 @@ fun ReminderPanel(vm: AppViewModel, state: UiState) {
                     Column(
                         Modifier.weight(1f).fillMaxHeight().heightIn(min = 92.dp).clip(shape).background(if (on) time.accent.tint(.16f) else colors.surfaceVariant)
                             .then(if (on) Modifier.border(2.dp, time.accent.color, shape) else Modifier)
-                            .selectable(on, role = Role.RadioButton) { minute = time.minute }.padding(horizontal = 4.dp, vertical = 8.dp),
+                            .choosable(Tap.REMINDER_TIME, on) { minute = time.minute }.padding(horizontal = 4.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                     ) {
                         AppIcon(time.icon, size = 26, tint = time.accent.color)
@@ -176,24 +175,24 @@ fun ReminderPanel(vm: AppViewModel, state: UiState) {
             }
         }
     }
-    PlainRow(stringResource(R.string.reminder_own_time), Modifier.padding(top = 8.dp), onClick = {
+    PlainRow(stringResource(R.string.reminder_own_time), Modifier.padding(top = 8.dp), Tap.REMINDER_OWN_TIME, onClick = {
         TimePickerDialog(context, { _, h, m -> minute = h * 60 + m }, minute / 60, minute % 60, false).show()
     }) {
         Text(timeText(minute), fontWeight = FontWeight.SemiBold)
         AppIcon(R.drawable.ic_schedule, size = 18)
     }
-    PrimaryButton(stringResource(R.string.reminder_start), Modifier.padding(top = 16.dp)) {
+    PrimaryButton(Tap.REMINDER_START, stringResource(R.string.reminder_start), Modifier.padding(top = 16.dp)) {
         if (Build.VERSION.SDK_INT >= 33 && !Reminder.hasPermission(context)) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         else vm.setReminder(minute, timeText(minute))
     }
-    if (state.settings.reminderOn) SecondaryButton(stringResource(R.string.turn_off), Modifier.padding(top = 4.dp)) { vm.stopReminder() }
-    else SecondaryButton(stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
+    if (state.settings.reminderOn) SecondaryButton(Tap.REMINDER_STOP, stringResource(R.string.turn_off), Modifier.padding(top = 4.dp)) { vm.stopReminder() }
+    else SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
 
     // Before the first permission there is nothing to try yet.
     if (Reminder.canNotify(context)) {
-        PlainRow(stringResource(R.string.reminder_test), Modifier.padding(top = 8.dp), onClick = { vm.testReminder() }) { AppIcon(R.drawable.ic_ring, size = 20, tint = colors.onSurfaceVariant) }
+        PlainRow(stringResource(R.string.reminder_test), Modifier.padding(top = 8.dp), Tap.REMINDER_TEST, onClick = { vm.testReminder() }) { AppIcon(R.drawable.ic_ring, size = 20, tint = colors.onSurfaceVariant) }
     }
-    PlainRow(stringResource(R.string.phone_notifications), Modifier.padding(top = 8.dp), onClick = { context.openNotificationSettings() }) {
+    PlainRow(stringResource(R.string.phone_notifications), Modifier.padding(top = 8.dp), Tap.PHONE_NOTIFICATIONS, onClick = { context.openNotificationSettings() }) {
         AppIcon(R.drawable.ic_next, size = 20, tint = colors.onSurfaceVariant)
     }
 }
@@ -240,7 +239,7 @@ fun ThemePanel(vm: AppViewModel, state: UiState) {
             val on = mode == state.settings.theme
             val name = stringResource(themeName(mode))
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).selectable(on, role = Role.RadioButton) { vm.setTheme(mode) },
+                Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).choosable(Tap.THEME_CHOICE, on) { vm.setTheme(mode) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
@@ -284,12 +283,12 @@ fun BackupPanel(vm: AppViewModel) {
     PlainRow(stringResource(R.string.automatic_backup)) { Muted(stringResource(R.string.backup_by_google)) }
     TileRow(
         3, Modifier.padding(top = 8.dp),
-        { Tile(R.drawable.ic_file, Accent.BLUE, stringResource(R.string.save_file), it) { saveFile.launch("365Saver-backup-${vm.today}.json") } },
+        { Tile(Tap.BACKUP_SAVE, R.drawable.ic_file, Accent.BLUE, stringResource(R.string.save_file), it) { saveFile.launch("365Saver-backup-${vm.today}.json") } },
         // Every type is offered, because file apps disagree about what a .json file is. The content is checked anyway.
-        { Tile(R.drawable.ic_restore, Accent.VIOLET, stringResource(R.string.restore), it) { openFile.launch(arrayOf("*/*")) } },
-        { Tile(R.drawable.ic_table, Accent.GREEN, stringResource(R.string.spreadsheet), it) { export.launch("365Saver.csv") } },
+        { Tile(Tap.BACKUP_OPEN, R.drawable.ic_restore, Accent.VIOLET, stringResource(R.string.restore), it) { openFile.launch(arrayOf("*/*")) } },
+        { Tile(Tap.BACKUP_SHEET, R.drawable.ic_table, Accent.GREEN, stringResource(R.string.spreadsheet), it) { export.launch("365Saver.csv") } },
     )
-    SecondaryButton(stringResource(R.string.delete_all), Modifier.padding(top = 4.dp), color = Accent.ROSE.color) { vm.panel = Panel.DeleteAll }
+    SecondaryButton(Tap.DELETE_ALL, stringResource(R.string.delete_all), Modifier.padding(top = 4.dp), color = Accent.ROSE.color) { vm.panel = Panel.DeleteAll }
 }
 
 /** No savings for a week: the old and the new maximum side by side. */
@@ -311,8 +310,8 @@ fun LighterPlanPanel(vm: AppViewModel, state: UiState, stats: Stats) {
             FitText(state.money.units(LIGHT_MAX.toLong()), 24, Accent.ORANGE.color, FontWeight.Bold)
         }
     }
-    PrimaryButton(stringResource(R.string.lighter_yes)) { vm.useLighterPlan() }
-    SecondaryButton(stringResource(R.string.lighter_no), Modifier.padding(top = 4.dp)) { vm.panel = null }
+    PrimaryButton(Tap.LIGHTER_PLAN, stringResource(R.string.lighter_yes)) { vm.useLighterPlan() }
+    SecondaryButton(Tap.NOT_NOW, stringResource(R.string.lighter_no), Modifier.padding(top = 4.dp)) { vm.panel = null }
 }
 
 @Composable
@@ -325,7 +324,7 @@ fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
     Point(R.drawable.ic_starting_soon, Accent.TEAL, stringResource(R.string.how_first_week))
     Point(R.drawable.ic_schedule, Accent.ORANGE, stringResource(R.string.how_missed))
     Point(R.drawable.ic_restart, Accent.ROSE, stringResource(R.string.how_smaller))
-    PrimaryButton(stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
+    PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
 }
 
 @Composable
@@ -334,7 +333,7 @@ fun PrivacyPanel(vm: AppViewModel) {
     Point(R.drawable.ic_phone, Accent.BLUE, stringResource(R.string.privacy_phone))
     Point(R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy_no_tracking))
     Point(R.drawable.ic_bank, Accent.VIOLET, stringResource(R.string.privacy_no_bank))
-    PrimaryButton(stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
+    PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
 }
 
 @Composable

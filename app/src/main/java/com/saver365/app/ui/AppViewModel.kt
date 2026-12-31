@@ -16,6 +16,15 @@ import com.saver365.app.data.BadBackupException
 import com.saver365.app.data.Backup
 import com.saver365.app.data.BackupFile
 import com.saver365.app.data.CardColor
+import com.saver365.app.growth.Event
+import com.saver365.app.growth.FileKind
+import com.saver365.app.growth.GoalName
+import com.saver365.app.growth.Growth
+import com.saver365.app.growth.OnOffName
+import com.saver365.app.growth.PlanName
+import com.saver365.app.growth.ShareMode
+import com.saver365.app.growth.SmallerBy
+import com.saver365.app.growth.StartName
 import com.saver365.app.data.GoalKind
 import com.saver365.app.data.NewerBackupException
 import com.saver365.app.data.Settings
@@ -108,6 +117,7 @@ data class UiState(val settings: Settings, val country: Country, val challenge: 
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = (app as SaverApp).repository
+    val growth: Growth = (app as SaverApp).growth
     val phoneCountry: String get() = repository.phoneCountry
 
     /** Null while the saved data is being read. */
@@ -179,9 +189,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         hoursLeft = 24 - LocalTime.now().hour
         // A new challenge never starts in the past.
         if (today != before && draft.start < today) draft = newDraft()
-        if (panel != null) return
         val s = state.value ?: return
         val c = s.challenge ?: return
+        viewModelScope.launch { getApplication<SaverApp>().reportLostStreak(c) }
+        if (panel != null) return
         val index = c.indexOf(today)
         if (Stats(c, index).needsLighterPlan && index - s.settings.helpShownOn >= 14) {
             panel = Panel.LighterPlan
@@ -216,7 +227,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         panel = null
         repository.updateSettings { it.copy(countryCode = s.country.code) }
         val order = draft.order
+        val restarted = s.challenge != null
         repository.startNew(draft.start, order, maxUnits)
+        if (restarted) growth.send(Event.challengeRestarted)
+        growth.send(Event.setupComplete(if (choice.standard == null) PlanName.CUSTOM else PlanName.of(maxUnits), if (draft.start == today) StartName.TODAY else StartName.FUTURE))
         // Wait until the new challenge is on screen, so the first page does not flash.
         state.first { shown -> shown?.challenge?.days?.map { it.number } == order }
         draft = newDraft()
@@ -265,6 +279,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openToday() = editDay(today) { c, i ->
         moments.add(Moment.DAY_OPENED)
         repository.setDay(i, c.days[i].copy(opened = true))
+        growth.send(Event.dayOpened)
     }
 
     private fun editDay(date: LocalDate, work: suspend (Challenge, Int) -> Unit) = write { s ->
@@ -287,6 +302,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.setDay(index, day)
         if (isToday) Reminder.hide(getApplication())
         val after = c.copy(days = c.days.toMutableList().also { it[index] = day })
+        getApplication<SaverApp>().reportSaved(after, index)
         if (onCard) {
             buzz(Buzz.SAVED, s.settings)
             celebrateLater(index, c)
@@ -304,6 +320,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             say(R.string.remove_withdrawal_first)
         } else {
             repository.setDay(index, c.days[index].copy(place = null))
+            growth.send(Event.dayUndone)
             say(R.string.entry_removed)
         }
     }
@@ -321,6 +338,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val other = c.smallerDays(i).randomOrNull() ?: return@write
         repository.swapDays(i, c.days[i], other, c.days[other])
         repository.updateSettings { it.copy(swapMonth = monthKey(), swapCount = SWAPS_PER_MONTH - left + 1) }
+        growth.send(Event.smallerUsed(SmallerBy.FREE))
         val newAmount = Engine.amount(c.days[other].number, c.planAt(i))
         say(R.string.swapped, s.money.text(c.amountAt(i)), s.money.units(newAmount))
     }
@@ -400,6 +418,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveGoal(kind: GoalKind, name: String, typed: String) = write { s ->
         val amount = s.money.parse(typed) ?: return@write
         repository.updateSettings { it.copy(goalKind = kind, goalName = name.trim(), goalMinor = amount) }
+        if (s.settings.goalMinor <= 0) growth.send(Event.goalCreated(GoalName.of(kind)))
         panel = null
     }
 
@@ -423,10 +442,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setShareAmount(show: Boolean) = write { repository.updateSettings { it.copy(shareAmount = show) } }
     fun setShareColor(color: CardColor) = write { repository.updateSettings { it.copy(shareColor = color) } }
 
-    fun setReminder(minuteOfDay: Int, timeText: String) = write {
+    fun setReminder(minuteOfDay: Int, timeText: String) = write { s ->
         panel = null
         repository.updateSettings { it.copy(reminderOn = true, reminderMinute = minuteOfDay, reminderAsked = true) }
         Reminder.schedule(getApplication(), minuteOfDay)
+        if (!s.settings.reminderOn) growth.send(Event.reminderSet(OnOffName.ON))
         say(R.string.reminder_set, timeText)
     }
 
@@ -435,10 +455,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         say(R.string.notifications_denied)
     }
 
-    fun stopReminder() = write {
+    fun stopReminder() = write { s ->
         panel = null
         repository.updateSettings { it.copy(reminderOn = false) }
         Reminder.cancel(getApplication())
+        if (s.settings.reminderOn) growth.send(Event.reminderSet(OnOffName.OFF))
     }
 
     /** Shows the real notification now, so the user can see how it looks. */
@@ -463,10 +484,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun export(uri: Uri) = write { s ->
         val c = s.challenge ?: return@write
-        writeFile(uri, Csv.of(c, s.money))
+        if (writeFile(uri, Csv.of(c, s.money))) growth.send(Event.backupMade(FileKind.SHEET))
     }
 
-    private suspend fun writeFile(uri: Uri, text: String) {
+    private suspend fun writeFile(uri: Uri, text: String): Boolean {
         val ok = withContext(Dispatchers.IO) {
             runCatching {
                 val stream = checkNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt"))
@@ -474,11 +495,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }.isSuccess
         }
         say(if (ok) R.string.exported else R.string.export_failed)
+        return ok
     }
 
     fun saveBackup(uri: Uri) = write {
         val backup = repository.backup() ?: return@write
-        writeFile(uri, BackupFile.write(backup))
+        if (writeFile(uri, BackupFile.write(backup))) growth.send(Event.backupMade(FileKind.FILE))
     }
 
     /** Checks the whole file first. Nothing is changed until the user confirms in the dialog. */
@@ -520,9 +542,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         Reminder.cancel(getApplication())
         if (rings) Reminder.schedule(getApplication(), settings.reminderMinute)
+        growth.send(Event.backupRestored(FileKind.FILE))
         openTab(Screen.TODAY)
         say(R.string.restored)
     }
+
+    /** The share sheet came up. */
+    fun shared() { growth.send(Event.shareSent(if (state.value?.settings?.shareAmount == true) ShareMode.AMOUNT else ShareMode.PERCENT)) }
 
     companion object {
         val STANDARD_PLANS = listOf(LIGHT_MAX, BASE_MAX, DOUBLE_MAX)

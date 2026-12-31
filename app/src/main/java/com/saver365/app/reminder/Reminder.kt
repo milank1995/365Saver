@@ -17,6 +17,9 @@ import androidx.core.content.ContextCompat
 import com.saver365.app.MainActivity
 import com.saver365.app.R
 import com.saver365.app.SaverApp
+import com.saver365.app.growth.Event
+import com.saver365.app.growth.Page
+import com.saver365.app.growth.Tap
 import com.saver365.app.inAppLanguage
 import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Money
@@ -42,6 +45,7 @@ object Reminder {
     const val ACTION_LATER = "com.saver365.app.LATER"
     const val ACTION_SAVED = "com.saver365.app.SAVED"
     const val EXTRA_DATE = "date"
+    const val EXTRA_OPENED = "from_reminder"
 
     /**
      * Sets the next reminder. It may ring a few minutes late when the phone sleeps;
@@ -143,7 +147,7 @@ object Reminder {
 
     private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 0,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_OPENED, true),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -167,22 +171,26 @@ fun BroadcastReceiver.inBackground(work: suspend () -> Unit) {
 /** The daily alarm and the two buttons inside the notification. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = inBackground {
-        val repository = (context.applicationContext as SaverApp).repository
+        val app = context.applicationContext as SaverApp
+        val repository = app.repository
         val settings = repository.settings.first()
         val money = Money(repository.country(settings))
         when (intent.action) {
             Reminder.ACTION_LATER -> {
+                app.growth.send(Event.buttonTap(Tap.REMINDER_LATER, Page.NOTIFICATION))
                 Reminder.hide(context)
                 Reminder.snooze(context)
             }
 
             Reminder.ACTION_SAVED -> {
+                app.growth.send(Event.buttonTap(Tap.SAVE, Page.NOTIFICATION))
                 // The day that the notification was about, even if it is tapped after midnight.
                 val date = LocalDate.ofEpochDay(intent.getLongExtra(Reminder.EXTRA_DATE, LocalDate.now().toEpochDay()))
                 Reminder.hide(context)
                 val amount = repository.saveDate(date, settings.place)
                 val challenge = repository.challenge.first()
                 if (amount != null && challenge != null) {
+                    app.reportSaved(challenge, challenge.indexOf(date))
                     Reminder.showSaved(context, money.text(amount), money.text(Stats(challenge, challenge.indexOf(date)).saved))
                 }
             }

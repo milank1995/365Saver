@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.saver365.app.growth.Tap
 
 /** The title of a panel without a badge. */
 @Composable
@@ -118,7 +118,7 @@ fun QuickAmounts(state: UiState, amounts: List<Long>, typed: String, onPick: (St
                     val on = amount == now
                     Box(
                         Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape).background(if (on) Accent.GREEN.tint(.2f) else colors.surfaceVariant)
-                            .selectable(on, role = Role.Button) { onPick(state.money.input(amount)) }.padding(horizontal = 4.dp),
+                            .choosable(Tap.QUICK_AMOUNT, on, role = Role.Button) { onPick(state.money.input(amount)) }.padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) { FitText(state.money.text(amount), 13, if (on) colors.primary else colors.onSurface, if (on) FontWeight.SemiBold else FontWeight.Medium) }
                 }

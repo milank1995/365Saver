@@ -2,7 +2,6 @@ package com.saver365.app.ui
 
 import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,12 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.CUSTOM_MAX
 import com.saver365.app.logic.CUSTOM_MIN
 import com.saver365.app.logic.Engine
@@ -85,7 +84,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
                     }
                     Box(
                         Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp).size(44.dp).clip(CircleShape)
-                            .clickable(role = Role.Button) { scope.launch { sheet.hide() }.invokeOnCompletion { if (!sheet.isVisible) close() } },
+                            .tappable(Tap.CLOSE) { scope.launch { sheet.hide() }.invokeOnCompletion { if (!sheet.isVisible) close() } },
                         contentAlignment = Alignment.Center,
                     ) { AppIcon(R.drawable.ic_close, size = 22, tint = colors.onSurfaceVariant, label = stringResource(R.string.close)) }
                 }
@@ -156,7 +155,7 @@ private fun CustomPlanPanel(vm: AppViewModel, state: UiState) {
         LiveLine(stringResource(R.string.until_date, planEnd(vm, state, changing).long(appLocale())) + ": " + total, total)
     }
     QuickAmounts(state, listOf(100L, 200L, 500L, 1000L).map { it * state.country.unitMinor }, typed) { typed = it }
-    PrimaryButton(stringResource(R.string.save), enabled = units != null) {
+    PrimaryButton(Tap.SAVE, stringResource(R.string.save), enabled = units != null) {
         vm.choice = PlanChoice(null, typed)
         vm.panel = null
     }
@@ -200,6 +199,6 @@ private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: S
 @Composable
 private fun Confirm(vm: AppViewModel, icon: Int, accent: Accent, title: String, text: String, yes: String, onYes: () -> Unit) {
     PanelHead(icon, accent, title, text)
-    PrimaryButton(yes, erases = true, onClick = onYes)
-    SecondaryButton(stringResource(R.string.cancel), Modifier.padding(top = 4.dp)) { vm.panel = null }
+    PrimaryButton(Tap.CONFIRM, yes, erases = true, onClick = onYes)
+    SecondaryButton(Tap.CANCEL, stringResource(R.string.cancel), Modifier.padding(top = 4.dp)) { vm.panel = null }
 }

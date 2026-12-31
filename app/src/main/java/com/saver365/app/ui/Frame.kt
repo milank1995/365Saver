@@ -7,7 +7,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -54,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.saver365.app.growth.Tap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
@@ -160,15 +159,15 @@ private fun Modifier.glass(leaves: Boolean, look: CardColors, light: Glow?): Mod
  */
 @Composable
 fun GlassCard(
-    modifier: Modifier = Modifier, leaves: Boolean = false, onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier, leaves: Boolean = false, button: Tap? = null, onClick: () -> Unit = {},
     padding: PaddingValues = PaddingValues(20.dp), content: @Composable ColumnScope.() -> Unit,
 ) {
-    val tap = if (onClick != null) Modifier.clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier
+    val tap = if (button != null) Modifier.clip(RoundedCornerShape(20.dp)).tappable(button, onClick = onClick) else Modifier
     val look = if (LocalDark.current) DarkCard else LightCard
     Column(modifier.fillMaxWidth().glass(leaves, look, LocalGlow.current).then(tap).padding(padding)) { PageTheme(dark = true) { content() } }
 }
 
-class Tab(val screen: Screen, val label: Int, val icon: Int, val selectedIcon: Int)
+class Tab(val button: Tap, val screen: Screen, val label: Int, val icon: Int, val selectedIcon: Int)
 
 val MENU_HEIGHT = 64.dp
 
@@ -193,7 +192,7 @@ fun BottomMenu(tabs: List<Tab>, open: Screen, modifier: Modifier = Modifier, onO
             Row(
                 Modifier.weight(width).fillMaxHeight().clip(CircleShape)
                     .background(if (on) colors.primary else Color.Transparent)
-                    .selectable(on, role = Role.Tab) { onOpen(tab.screen) }
+                    .choosable(tab.button, on, role = Role.Tab) { onOpen(tab.screen) }
                     .semantics { contentDescription = label }.padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {

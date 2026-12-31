@@ -3,7 +3,6 @@ package com.saver365.app.ui
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.MonthSum
 import com.saver365.app.logic.Stats
 import java.time.LocalDate
@@ -83,8 +82,8 @@ fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeadLabel(null, "${month.first.monthName(locale)} ${month.first.year}", accent)
-            RoundIcon(R.drawable.ic_prev, stringResource(R.string.previous_month), shown > 0) { vm.monthOffset = shown - 1 }
-            RoundIcon(R.drawable.ic_next, stringResource(R.string.next_month), shown < months.size - 1) { vm.monthOffset = shown + 1 }
+            RoundIcon(Tap.PREVIOUS_MONTH, R.drawable.ic_prev, stringResource(R.string.previous_month), shown > 0) { vm.monthOffset = shown - 1 }
+            RoundIcon(Tap.NEXT_MONTH, R.drawable.ic_next, stringResource(R.string.next_month), shown < months.size - 1) { vm.monthOffset = shown + 1 }
         }
         val target = if (month.saved > 0) month.saved else month.possible
         val number by rememberFollowingNumber(target, state.country.unitMinor)
@@ -235,7 +234,7 @@ private fun DayCell(look: Look, size: TextUnit, small: TextUnit, modifier: Modif
             .clip(shape).background(look.back)
             .then(if (look.pending) Modifier.dashed(Pending.color, 10.dp, 1.5.dp) else Modifier)
             .then(if (look.today) Modifier.border(2.dp, colors.onSurface, shape) else Modifier)
-            .then(if (look.onTap != null) Modifier.clickable(role = Role.Button, onClick = look.onTap) else Modifier)
+            .then(if (look.onTap != null) Modifier.tappable(Tap.CALENDAR_DAY, onClick = look.onTap) else Modifier)
             .clearAndSetSemantics { contentDescription = look.spoken },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
@@ -268,7 +267,7 @@ private fun MonthStrip(vm: AppViewModel, state: UiState, months: List<MonthSum>,
             val color = accentOf(month.first.month).color
             val spoken = "${month.first.monthName(locale)} ${month.first.year}, ${state.money.text(month.saved)}"
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).selectable(on, role = Role.Tab) { vm.monthOffset = n }
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).choosable(Tap.CALENDAR_MONTH, on, role = Role.Tab) { vm.monthOffset = n }
                     .heightIn(min = 60.dp).padding(vertical = 5.dp).semantics { contentDescription = spoken },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

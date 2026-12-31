@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Tap
 import com.saver365.app.logic.Growth
 import com.saver365.app.logic.Stats
 import java.time.YearMonth
@@ -60,7 +61,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         FirstCard(vm, state, stats)
         TitledBox(stringResource(R.string.dots_colour)) { YearGrid(stats) }
         Entries(vm, state, stats)
-        TextButton({ vm.panel = Panel.AddEntry(false) }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        TextButton(reported(Tap.EXTRA) { vm.panel = Panel.AddEntry(false) }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(R.string.saved_before), Modifier.padding(vertical = 6.dp), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         }
         return
@@ -68,8 +69,8 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     TotalCard(vm, state, stats)
     ButtonPair(
         Modifier.padding(top = 12.dp), gap = 12,
-        first = { SoftButton(stringResource(R.string.extra_saving), R.drawable.ic_add, it) { vm.panel = Panel.AddEntry(false) } },
-        second = { SoftButton(stringResource(R.string.withdrawal), R.drawable.ic_remove, it, stats.saved > 0) { vm.panel = Panel.AddEntry(true) } },
+        first = { SoftButton(Tap.EXTRA, stringResource(R.string.extra_saving), R.drawable.ic_add, it) { vm.panel = Panel.AddEntry(false) } },
+        second = { SoftButton(Tap.WITHDRAWAL, stringResource(R.string.withdrawal), R.drawable.ic_remove, it, stats.saved > 0) { vm.panel = Panel.AddEntry(true) } },
     )
     Figures(state, stats)
     TitledBox(countResource(R.plurals.your_days, c.length)) { YearGrid(stats) }
@@ -97,11 +98,11 @@ private fun FirstCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
     val gap = Modifier.padding(top = 16.dp)
     when {
         stats.today < 0 && vm.canStartToday(c) ->
-            PrimaryButton(stringResource(R.string.start_today), gap, icon = R.drawable.ic_tap) { vm.startToday(); vm.openTab(Screen.TODAY) }
+            PrimaryButton(Tap.START_TODAY, stringResource(R.string.start_today), gap, icon = R.drawable.ic_tap) { vm.startToday(); vm.openTab(Screen.TODAY) }
         day?.opened == true ->
-            PrimaryButton(stringResource(R.string.save_todays, money.text(c.amountAt(stats.today))), gap, icon = R.drawable.ic_check) { vm.openTab(Screen.TODAY) }
+            PrimaryButton(Tap.GO_TO_TODAY, stringResource(R.string.save_todays, money.text(c.amountAt(stats.today))), gap, icon = R.drawable.ic_check) { vm.openTab(Screen.TODAY) }
         else ->
-            PrimaryButton(stringResource(if (stats.today > 0) R.string.open_today else R.string.open_first_day), gap, icon = R.drawable.ic_tap) { vm.openTab(Screen.TODAY) }
+            PrimaryButton(Tap.GO_TO_TODAY, stringResource(if (stats.today > 0) R.string.open_today else R.string.open_first_day), gap, icon = R.drawable.ic_tap) { vm.openTab(Screen.TODAY) }
     }
 }
 
@@ -115,7 +116,7 @@ private fun TotalCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
     val growth = remember(stats, view) { Growth(stats, wholeYear = view == ChartView.YEAR) }
     CardHead {
         HeadLabel(R.drawable.ic_savings, stringResource(R.string.total_saved), Accent.GREEN)
-        CornerButton(stringResource(R.string.share), R.drawable.ic_share) { vm.open(Screen.SHARE) }
+        CornerButton(Tap.SHARE, stringResource(R.string.share), R.drawable.ic_share) { vm.open(Screen.SHARE) }
     }
     val rest = when {
         stats.today >= c.length || c.days.last().saved ->
@@ -143,7 +144,7 @@ private fun TotalCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
         val first = if (growth.dayAt(1) == 0) money.text(0) else c.start.dayMonth(locale)
         ChartEnds(vm, first, c.dateAt(growth.dayAt(growth.values.size - 1)).dayMonth(locale))
     }
-    Segments(ChartView.entries, view, Modifier.padding(top = 16.dp), back = CardGroove, label = { stringResource(it.label) }) { view = it }
+    Segments(Tap.CHART_VIEW, ChartView.entries, view, Modifier.padding(top = 16.dp), back = CardGroove, label = { stringResource(it.label) }) { view = it }
 }
 
 @Composable
@@ -327,7 +328,7 @@ private fun Entries(vm: AppViewModel, state: UiState, stats: Stats) {
                     Text((if (entry.amountMinor > 0) "+" else "") + state.money.text(entry.amountMinor), fontWeight = FontWeight.SemiBold)
                     Muted(placeName(entry.place) + ", " + c.dateAt(entry.dayIndex).long(appLocale()))
                 }
-                RoundIcon(R.drawable.ic_delete, stringResource(R.string.remove)) { vm.panel = Panel.RemoveEntry(entry) }
+                RoundIcon(Tap.REMOVE, R.drawable.ic_delete, stringResource(R.string.remove)) { vm.panel = Panel.RemoveEntry(entry) }
             }
         }
     }
