@@ -9,7 +9,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.0 (versionCode 7). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 73 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the six-month
+- Builds without errors; all 75 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the six-month
   test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
@@ -17,6 +17,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - After that a real light theme and a calmer dark theme came in (stage 6): checked on the emulator in both themes and all three languages.
 - Stage 7 brought the new app icon, Firebase and the switch "Share usage data". What was checked is in `reports/stage7.md`.
 - Stage 8 built in AdMob (switched off), the rating question and updates through Google Play. See `reports/stage8.md`.
+- Stage 9 checked everything before Google Play on Android 8, 11 and 16. What is open and what is needed from the owner is in `reports/stage9.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -87,6 +88,9 @@ text keys in English. Before a big change to the design or the rules, say what y
   then card height for it (never below 294 dp); if that is not enough, Today has no banner (`divide` in `TodayScreen.kt`).
 - The video gives one more smaller amount, once a day, only when the three free ones are used up.
 - Rating question: after the save that makes the streak 7 days, at most once in 60 days. Optional updates are offered once per version.
+- When Android closed the app in the background, the same page, panel and typed text come back (`whereWeAre` in `AppViewModel.kt`). A new `Panel`
+  goes into `PlainPanels` or `panelToText`, if it should come back.
+- The phone's Google backup holds only `saver.db` and the settings file (`res/xml`), none of Firebase's files.
 - `PhoneNotes.kt` holds such marks of the phone. They are not in the backup and stay after "Delete all data".
 
 - Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,

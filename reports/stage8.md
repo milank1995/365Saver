@@ -39,7 +39,7 @@ While one of them is empty, every build shows test ads. Debug and check builds a
 | 4 Sizes, languages, fonts | **Passed with one exception** in 24 combinations (360 x 640, 360 x 740, 392 x 814, 412 x 915; three languages; 100% and 130%). The exception is below |
 | 5 No amounts or typed text in events | **Passed**, read in the log and in the code: every value comes from a fixed list |
 | 6 Switch off | **Passed** with the release-like build and internet on: 0 bytes sent, 0 received |
-| 7 Every button once | **Passed** for the new ones that were tapped: "Privacy choices" and "Restart now". The others are unchanged since stage 7 |
+| 7 Every button once | **Passed** for the new ones that were tapped: "Privacy choices", "Restart now", "Smaller: video" and "Watch the video" |
 | 8 Test crash | Not repeated, see below |
 
 Also passed:
