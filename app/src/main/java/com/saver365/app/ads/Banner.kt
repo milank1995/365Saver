@@ -11,13 +11,11 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.saver365.app.BuildConfig
+import com.saver365.app.growth.BannerResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-/** What an ad request brought. The names are also the results of the event `banner_result`. */
-enum class Answer { SHOWN, EMPTY, ERROR }
 
 /** What the slot shows. */
 enum class BannerState { LOADING, SHOWN, TIP }
@@ -30,7 +28,7 @@ private const val LONGEST_RETRY_MS = 960_000L
 /** One minute, then twice as long each time, up to 16 minutes. */
 fun nextWait(before: Long): Long = (before * 2).coerceAtMost(LONGEST_RETRY_MS)
 
-fun answerOf(code: Int): Answer = if (code == AdRequest.ERROR_CODE_NO_FILL || code == AdRequest.ERROR_CODE_MEDIATION_NO_FILL) Answer.EMPTY else Answer.ERROR
+fun answerOf(code: Int): BannerResult = if (code == AdRequest.ERROR_CODE_NO_FILL || code == AdRequest.ERROR_CODE_MEDIATION_NO_FILL) BannerResult.EMPTY else BannerResult.ERROR
 
 /** The one banner that all pages share. Changing the page does not touch it. */
 class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int) {
@@ -46,7 +44,7 @@ class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int)
     var view: AdView? by mutableStateOf(null)
         private set
 
-    private var answer = CompletableDeferred<Answer>()
+    private var answer = CompletableDeferred<BannerResult>()
 
     /** Asks until there is an ad; after that AdMob itself changes the ad. [inFront] waits until the app can be seen. */
     suspend fun run(inFront: suspend () -> Unit) = coroutineScope {
@@ -59,7 +57,8 @@ class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int)
         while (true) {
             inFront()
             val result = ask()
-            if (result == Answer.SHOWN) {
+            ads.reportBanner(result)
+            if (result == BannerResult.SHOWN) {
                 state = BannerState.SHOWN
                 break
             }
@@ -69,17 +68,17 @@ class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int)
         }
     }
 
-    private suspend fun ask(): Answer {
+    private suspend fun ask(): BannerResult {
         DebugTools.forced?.let {
             delay(1500)
-            return if (it == Forced.NO_AD) Answer.EMPTY else Answer.ERROR
+            return if (it == Forced.NO_AD) BannerResult.EMPTY else BannerResult.ERROR
         }
         answer = CompletableDeferred()
         val banner = view ?: AdView(activity).also {
             it.setAdSize(size)
             it.adUnitId = BuildConfig.AD_BANNER
             it.adListener = object : AdListener() {
-                override fun onAdLoaded() { answer.complete(Answer.SHOWN) }
+                override fun onAdLoaded() { answer.complete(BannerResult.SHOWN) }
                 override fun onAdFailedToLoad(error: LoadAdError) { answer.complete(answerOf(error.code)) }
             }
             view = it

@@ -65,6 +65,7 @@ enum class SmallerBy(override val id: String) : Name { FREE("free"), VIDEO("vide
 enum class OnOffName(override val id: String) : Name { ON("on"), OFF("off") }
 enum class ShareMode(override val id: String) : Name { PERCENT("percent"), AMOUNT("amount") }
 enum class FileKind(override val id: String) : Name { FILE("file"), SHEET("sheet") }
+enum class BannerResult(override val id: String) : Name { SHOWN("shown"), EMPTY("empty"), ERROR("error") }
 enum class LanguageName(override val id: String) : Name { ENGLISH("en"), HINDI("hi"), HINGLISH("hi_latn") }
 
 enum class PlaceName(override val id: String) : Name {
@@ -125,6 +126,7 @@ class Event private constructor(val name: String, vararg params: Pair<String, Na
         fun shareSent(mode: ShareMode) = Event("share_sent", "mode" to mode)
         fun backupMade(type: FileKind) = Event("backup_made", "type" to type)
         fun backupRestored(type: FileKind) = Event("backup_restored", "type" to type)
+        fun bannerResult(result: BannerResult) = Event("banner_result", "result" to result)
         val challengeComplete = Event("challenge_complete")
         val challengeRestarted = Event("challenge_restarted")
     }

@@ -30,6 +30,7 @@ class GrowthNamesTest {
         "widget_set" to mapOf("state" to setOf("on", "off")),
         "share_sent" to mapOf("mode" to setOf("percent", "amount")),
         "backup_made" to mapOf("type" to setOf("file", "sheet")), "backup_restored" to mapOf("type" to setOf("file", "sheet")),
+        "banner_result" to mapOf("result" to setOf("shown", "empty", "error")),
         "challenge_complete" to emptyMap(), "challenge_restarted" to emptyMap(),
     )
 
@@ -41,6 +42,7 @@ class GrowthNamesTest {
         GoalName.entries.forEach { add(Event.goalCreated(it)) }
         OnOffName.entries.forEach { add(Event.reminderSet(it)); add(Event.widgetSet(it)) }
         ShareMode.entries.forEach { add(Event.shareSent(it)) }
+        BannerResult.entries.forEach { add(Event.bannerResult(it)) }
         FileKind.entries.forEach { add(Event.backupMade(it)); add(Event.backupRestored(it)) }
         addAll(
             listOf(
@@ -62,7 +64,7 @@ class GrowthNamesTest {
     @Test fun namesAreFixedEnglishWordsWithoutNumbers() {
         val ids = listOf(
             Page.entries, Tap.entries, PlanName.entries, StartName.entries, DayKind.entries, SmallerBy.entries, OnOffName.entries,
-            ShareMode.entries, FileKind.entries, LanguageName.entries, PlaceName.entries, GoalName.entries, ThemeName.entries,
+            ShareMode.entries, FileKind.entries, LanguageName.entries, BannerResult.entries, PlaceName.entries, GoalName.entries, ThemeName.entries,
         )
         ids.forEach { list ->
             list.forEach { assertTrue(it.id, it.id.matches(Regex("[a-z]+(_[a-z]+)*")) && it.id.length <= 36) }

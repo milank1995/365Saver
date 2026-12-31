@@ -12,6 +12,8 @@ import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import com.saver365.app.growth.BannerResult
+import com.saver365.app.growth.Event
 import com.saver365.app.growth.Growth
 import com.saver365.app.growth.Remote
 import kotlinx.coroutines.CompletableDeferred
@@ -76,6 +78,14 @@ class Ads(private val context: Context, private val growth: Growth) {
 
     /** The first request has to wait for this. */
     suspend fun awaitStart() = started.await()
+
+    private var reported = false
+
+    /** Only the first answer of a session is sent. */
+    fun reportBanner(result: BannerResult) {
+        if (!reported) growth.send(Event.bannerResult(result))
+        reported = true
+    }
 
     fun showChoices(activity: Activity) = UserMessagingPlatform.showPrivacyOptionsForm(activity) { follow(UserMessagingPlatform.getConsentInformation(activity)) }
 
