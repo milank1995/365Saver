@@ -63,7 +63,12 @@ The phone goal icon is custom: copy `g_phone` and `g_phoneF` from `IC`. Goals us
 
 ## 3. Scrolling
 
-- **Today never scrolls**, on any normal phone height. Its card grows and shrinks with the height left over.
+- **Today never scrolls**, on any normal phone height. Its card shrinks on short phones and stops growing on tall ones, so
+  it never has a big empty area inside:
+  - Screen height 770 dp or more: card at most 408 high, number 76/84 (56 when the text is longer than 8 characters), 16
+    above the number, 26 above the scale, week circles 40, 44 between card and week.
+  - 700 to 770 dp: number 58/64. Below 700 dp: number 48/52, week circles 32, "First week" label hidden.
+  - Height left over goes between the week and the row under it, never into the card.
 - All other pages keep one natural size and scroll when the phone is short. Do not stretch or squeeze them.
 - With a very large system font Today may scroll rather than cut text.
 
@@ -92,7 +97,11 @@ The owner is strict about this.
 4. **Start date**: own calendar in the card, buttons Today and Tomorrow, then "Full 365 days" or "Only until 31 December".
    Rules in section 7.
 5. **Today**: states `waiting`, `closed`, `opened`, `saved`, `saved on the last day`.
-   - closed: "?" and a dot gliding between the smallest and biggest amount. The whole card is the button.
+   - closed: label "Day n / N" ("Your first day" on day one), "?" and a dot gliding between the smallest and biggest amount. The whole card is the button.
+   - The save button says "I saved 261", not "Saved 261", which reads as already done.
+   - The total and the goal row show whole rupees (total rounded down, what is missing rounded up) for currencies whose unit is
+     1 or more. Entries, export and calculations keep the exact paise.
+   - Goal row near the end: "Only 1,820 to go" instead of "1,820 more to reach 100%".
    - opened: the number flips in, the dot runs once across and stops at the amount, Bank/UPI/Cash and the save button are
      inside the card, "Smaller (3)" in the corner.
    - saved: in the same place the total counts up from the old to the new value, the bar grows, "Undo" in the corner,

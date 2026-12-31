@@ -75,6 +75,16 @@ class Money(val country: Country) {
         return (if (minor < 0) "−" else "") + country.symbol + space + number(abs(minor))
     }
 
+    /**
+     * For headlines: whole rupees where day number 1 is worth at least 1. What is saved is rounded down and what is still
+     * missing is rounded [up], so it never looks like more than it is. Everything else shows the exact amount.
+     */
+    fun headline(minor: Long, up: Boolean = false): String {
+        val per = country.minorPerMajor
+        if (country.unitMinor < per) return text(minor)
+        return text((if (up) Math.floorDiv(minor + per - 1, per) else Math.floorDiv(minor, per)) * per)
+    }
+
     fun units(units: Long): String = text(units * country.unitMinor)
 
     /** Reads what the user typed. Returns null when it is not a valid positive amount. */

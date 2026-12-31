@@ -90,4 +90,17 @@ class DateAndMoneyTest {
         val whole = listOf(50_000L, -20_000L, 100L)
         assertEquals(whole, rescaleAll(rescaleAll(whole, india, usa), usa, india))
     }
+
+    @Test fun headlinesShowWholeRupees() {
+        val india = Money(Countries.byCode("IN"))
+        assertEquals("₹48,180", india.headline(4_818_050))
+        assertEquals("₹1,820", india.headline(181_950, up = true))
+        assertEquals("₹1,820", india.headline(182_000, up = true))
+        assertEquals("₹0", india.headline(99))
+        assertEquals("₹48,180.50", india.text(4_818_050))
+        // One unit is worth less than 1 here, so the cents belong to every amount.
+        assertEquals("$3.65", Money(Countries.byCode("US")).headline(365))
+        assertEquals("¥3,650", Money(Countries.byCode("JP")).headline(3_650))
+        assertEquals("Rp\u00A0500.000", Money(Countries.byCode("ID")).headline(500_000))
+    }
 }

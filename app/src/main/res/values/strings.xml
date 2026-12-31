@@ -52,11 +52,11 @@
     <string name="settings">Settings</string>
     <string name="daily_max">Daily max %1$s</string>
     <string name="total_saved">Total saved</string>
-    <string name="todays_day">Today</string>
+    <string name="day_of_challenge">Day %1$s / %2$s</string>
     <string name="tap_to_open">Tap to open</string>
     <string name="day_of_year">Day %1$s of the year</string>
     <string name="amount_saved">%1$s saved</string>
-    <string name="confirm_saved">Saved %1$s</string>
+    <string name="confirm_saved">I saved %1$s</string>
     <string name="undo">Undo</string>
     <plurals name="days_pending">
         <item quantity="one">%1$s day pending</item>
@@ -224,6 +224,7 @@
     <string name="last_7_days">Last 7 days</string>
     <string name="goal_ask">What are you saving for?</string>
     <string name="goal_next_step">%2$s more to reach %1$s%%</string>
+    <string name="goal_last_step">Only %1$s to go</string>
     <string name="starting_soon">Starting soon</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="first_day_on">First day opens on %1$s</string>

@@ -87,31 +87,35 @@ private fun dayOf(stats: Stats): LocalDate = Engine.dateOf(stats.challenge.days[
  */
 private class Room(height: Dp, private val font: Float) {
     /** 0 for a tall phone, 3 for the shortest one. */
-    private val level = if (height > 770.dp) 0 else if (height > 700.dp) 1 else if (height > 640.dp) 2 else 3
+    private val level = if (height >= 770.dp) 0 else if (height >= 700.dp) 1 else if (height > 640.dp) 2 else 3
     private fun pick(vararg sizes: Int): Int = sizes[level]
     private fun line(size: Int): Dp = (size * font).dp
 
-    val padTop = pick(22, 18, 14, 12).dp
+    val padTop = pick(24, 18, 14, 12).dp
     val padBottom = pick(20, 20, 16, 14).dp
     val head = maxOf(36.dp, line(22) + 8.dp)
-    val numberTop = pick(12, 6, 4, 0).dp
-    val numberSize = pick(64, 58, 48, 42)
-    val number = (pick(74, 66, 54, 48) * font.coerceAtMost(NUMBER_SCALE)).dp
+    val numberTop = pick(16, 6, 4, 0).dp
+    val numberSize = pick(76, 58, 48, 42)
+    val longNumberSize = pick(56, 46, 38, 36)
+    val number = (pick(84, 66, 54, 48) * font.coerceAtMost(NUMBER_SCALE)).dp
     val sub = line(22)
-    val barTop = pick(20, 14, 12, 9).dp
-    val barBottom = pick(8, 8, 4, 4).dp
+    val barTop = pick(26, 14, 12, 9).dp
+    val barBottom = pick(10, 8, 4, 4).dp
     val ends = line(18)
     val slot = maxOf(pick(52, 52, 48, 44).dp, line(22) + 20.dp)
     val pillTop = pick(12, 12, 8, 8).dp
     val pill = maxOf(pick(52, 52, 46, 44).dp, line(22) + 20.dp)
     val card = padTop + padBottom + head + numberTop + number + sub + barTop + 6.dp + barBottom + ends + 6.dp + slot + pillTop + pill
 
+    /** A taller card would only have an empty hole in it. What is left over goes below the week. */
+    val tallestCard = maxOf(408.dp, card)
+
     /** Short phones leave out "First week: 1 / 7". */
     val captions = level < 2
     val caption = line(18)
-    val captionTop = pick(30, 26, 0, 0).dp
-    fun weekTop(captioned: Boolean) = (if (captioned) pick(12, 8, 0, 0) else pick(36, 36, 28, 24)).dp
-    val circle = pick(36, 36, 32, 32).dp
+    val captionTop = pick(36, 26, 0, 0).dp
+    fun weekTop(captioned: Boolean) = (if (captioned) pick(12, 8, 0, 0) else pick(44, 36, 28, 24)).dp
+    val circle = pick(40, 36, 32, 32).dp
     val circleGap = pick(8, 6, 3, 2).dp
     val dayName = line(18)
     val rowTop = pick(20, 20, 8, 6).dp
@@ -139,7 +143,7 @@ fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats, height: Dp) {
             Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
                 .padding(start = 16.dp, end = 16.dp, top = TOP.dp, bottom = 12.dp),
         ) {
-            Hero(vm, state, stats, step, room, Modifier.height(if (fits) min(free, 480.dp) else room.card))
+            Hero(vm, state, stats, step, room, Modifier.height(if (fits) min(free, room.tallestCard) else room.card))
             if (firstWeek) {
                 val done = stats.savedIndices.count { it < 7 }
                 FitText(
@@ -188,7 +192,8 @@ private fun ColumnScope.Waiting(vm: AppViewModel, state: UiState, stats: Stats, 
     val c = stats.challenge
     Head(room) { HeadLabel(R.drawable.ic_starting_soon, stringResource(R.string.starting_soon), Accent.ORANGE) }
     val left = -stats.today
-    BigNumber(if (left == 1) stringResource(R.string.tomorrow) else countResource(R.plurals.days_count, left), room)
+    if (left == 1) stringResource(R.string.tomorrow).let { BigNumber(it, room, long = it.length > 5) }
+    else BigNumber(countResource(R.plurals.days_count, left), room)
     Sub(stringResource(R.string.first_day_on, c.start.long(appLocale())), room)
     val sweep = rememberSweep()
     DotLine(Accent.ORANGE, room) { sweep.value }
@@ -200,7 +205,9 @@ private fun ColumnScope.Waiting(vm: AppViewModel, state: UiState, stats: Stats, 
 
 @Composable
 private fun ColumnScope.Closed(state: UiState, stats: Stats, room: Room) {
-    Head(room) { HeadLabel(R.drawable.ic_calendar, stringResource(if (stats.savedIndices.isEmpty()) R.string.first_day else R.string.todays_day), Accent.ORANGE) }
+    val label = if (stats.savedIndices.isEmpty()) stringResource(R.string.first_day)
+    else stringResource(R.string.day_of_challenge, (stats.today + 1).toString(), stats.challenge.length.toString())
+    Head(room) { HeadLabel(R.drawable.ic_calendar, label, Accent.ORANGE) }
     BigNumber(state.country.symbol + " ?", room)
     Sub(stringResource(R.string.how_much_today), room)
     val sweep = rememberSweep()
@@ -273,7 +280,7 @@ private fun ColumnScope.Total(
     val amount = stats.challenge.days.getOrNull(stats.today)?.let { stats.challenge.amountAt(stats.today) } ?: 0L
     val before = if (just) maxOf(0L, stats.saved - amount) else stats.saved
     val total by rememberRunning(before, stats.saved, state.country.unitMinor)
-    BigNumber(state.money.text(total), room, widest = state.money.text(stats.saved))
+    BigNumber(state.money.headline(total), room, widest = state.money.headline(stats.saved))
     Sub(sub, room)
     val from = if (stats.total == 0L) 0f else before.toFloat() / stats.total
     val part = rememberOnce(just, tween(800, easing = EaseOut))
@@ -317,8 +324,8 @@ private fun CornerButton(text: String, icon: Int, enabled: Boolean, onClick: () 
 }
 
 @Composable
-private fun BigNumber(text: String, room: Room, modifier: Modifier = Modifier, widest: String = text) = FittedNumber(
-    text, widest, if (widest.length > 9) room.numberSize * 3 / 4 else room.numberSize, NUMBER_SCALE,
+private fun BigNumber(text: String, room: Room, modifier: Modifier = Modifier, widest: String = text, long: Boolean = widest.length > 8) = FittedNumber(
+    text, widest, if (long) room.longNumberSize else room.numberSize, NUMBER_SCALE,
     modifier.fillMaxWidth().padding(top = room.numberTop).height(room.number),
 )
 
@@ -515,8 +522,12 @@ private fun GoalRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomRow(
             RowTitle(goalName(settings) + ", " + (if (stats.saved >= goal) 100 else stats.saved * 100 / goal) + "%")
             val next = listOf(25, 50, 75, 100).firstOrNull { stats.saved * 100 < goal * it }
             // Rounded up, because the step is reached only with the whole amount.
-            val text = if (next == null) stringResource(R.string.goal_done)
-            else stringResource(R.string.goal_next_step, next.toString(), state.money.text((goal * next + 99) / 100 - stats.saved))
+            val missing = state.money.headline((goal * (next ?: 100) + 99) / 100 - stats.saved, up = true)
+            val text = when (next) {
+                null -> stringResource(R.string.goal_done)
+                100 -> stringResource(R.string.goal_last_step, missing)
+                else -> stringResource(R.string.goal_next_step, next.toString(), missing)
+            }
             FitText(text, 13, colors.onSurfaceVariant, FontWeight.Normal)
         }
     }
