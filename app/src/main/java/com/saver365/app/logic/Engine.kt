@@ -62,6 +62,27 @@ object Engine {
     }
 }
 
+/** Which days a new challenge can start on. Never in the past, so that nothing is pending from the first minute. */
+object StartRules {
+    private const val DAYS_AHEAD = 60L
+    private const val WAIT_FOR_NEW_YEAR = 7L
+
+    /** A challenge until 31 December makes sense only when this many days are left. */
+    const val SHORTEST = 30
+
+    fun nextNewYear(today: LocalDate): LocalDate = if (today.dayOfYear == 1) today else LocalDate.of(today.year + 1, 1, 1)
+
+    fun latest(today: LocalDate): LocalDate = maxOf(nextNewYear(today), today.plusDays(DAYS_AHEAD))
+
+    /** Today, or 1 January when that is close. */
+    fun default(today: LocalDate): LocalDate = nextNewYear(today).takeIf { it <= today.plusDays(WAIT_FOR_NEW_YEAR) } ?: today
+
+    fun allowed(date: LocalDate, today: LocalDate): Boolean = date in today..latest(today)
+
+    /** On 1 January the whole year is the only choice. */
+    fun canEndWithYear(start: LocalDate): Boolean = start.dayOfYear != 1 && Engine.lengthOf(start, thisYearOnly = true) >= SHORTEST
+}
+
 enum class Place { BANK, UPI, CASH, OTHER }
 
 data class Day(val number: Int, val opened: Boolean = false, val place: Place? = null) {
@@ -167,9 +188,15 @@ class Stats(val challenge: Challenge, val today: Int) {
     }
     val biggestIndex: Int? = savedIndices.maxByOrNull { c.amountAt(it) }
     val average: Long = if (savedIndices.isEmpty()) 0L else fromDays / savedIndices.size
-    val estimate: Long =
-        if (daysSoFar == 0) 0L
-        else max(0L, (total.toDouble() * savedIndices.size / daysSoFar).toLong() + entriesTotal)
+
+    /**
+     * What will be there at the end: everything saved so far, and from the days still to come as large a part
+     * as was saved until now. Pending days are not counted, so this can only grow when they are filled.
+     */
+    val estimate: Long = run {
+        val coming = (max(today, 0) until c.length).filter { !c.days[it].saved }.sumOf { c.amountAt(it) }
+        if (daysSoFar == 0) saved else saved + coming * min(savedIndices.size, daysSoFar) / daysSoFar
+    }
     val progress: Float = if (total == 0L) 0f else min(1f, saved.toFloat() / total)
 
     /** Running total for each day up to today. */

@@ -85,6 +85,9 @@ class Money(val country: Country) {
         return text((if (up) Math.floorDiv(minor + per - 1, per) else Math.floorDiv(minor, per)) * per)
     }
 
+    /** For an average, which is not an exact figure anyway: whole rupees or dollars. */
+    fun rounded(minor: Long): String = text((minor + country.minorPerMajor / 2) / country.minorPerMajor * country.minorPerMajor)
+
     fun units(units: Long): String = text(units * country.unitMinor)
 
     /** Reads what the user typed. Returns null when it is not a valid positive amount. */

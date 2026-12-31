@@ -265,9 +265,9 @@ fun LinkRow(
 }
 
 @Composable
-fun SymbolBadge(symbol: String) {
-    Box(Modifier.size(40.dp).background(colors.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
-        FitText(symbol, if (symbol.length > 2) 12 else 16, colors.onSurface, FontWeight.SemiBold, Modifier.padding(horizontal = 4.dp))
+fun SymbolBadge(symbol: String, accent: Accent) {
+    Box(Modifier.size(40.dp).background(accent.tint(), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+        FitText(symbol, if (symbol.length > 2) 12 else 17, accent.color, FontWeight.Bold, Modifier.padding(horizontal = 4.dp), maxScale = 1.3f)
     }
 }
 

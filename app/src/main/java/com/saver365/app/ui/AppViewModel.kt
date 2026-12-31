@@ -34,6 +34,7 @@ import com.saver365.app.logic.LIGHT_MAX
 import com.saver365.app.logic.Money
 import com.saver365.app.logic.Place
 import com.saver365.app.logic.SWAPS_PER_MONTH
+import com.saver365.app.logic.StartRules
 import com.saver365.app.logic.Stats
 import com.saver365.app.reminder.Reminder
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +62,7 @@ enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY
 
 /** Panels that slide up, and the few dialogs that stop the user in the centre. */
 sealed interface Panel {
-    data class PlanInfo(val name: Int, val maxUnits: Int) : Panel
+    data object CustomPlan : Panel
     data class DayInfo(val index: Int) : Panel
     data class AddEntry(val withdraw: Boolean) : Panel
     data object ReminderTime : Panel
@@ -89,8 +90,10 @@ data class Draft(val start: LocalDate, val thisYearOnly: Boolean, val seed: Long
 
 /** Standard plan or a typed amount. */
 data class PlanChoice(val standard: Int? = BASE_MAX, val typed: String = "") {
-    fun maxUnits(money: Money): Int? {
-        if (standard != null) return standard
+    fun maxUnits(money: Money): Int? = standard ?: customUnits(money)
+
+    /** What was typed, also while a standard plan is chosen. Null when it is not a valid maximum. */
+    fun customUnits(money: Money): Int? {
         val unit = money.country.unitMinor
         val units = ((money.parse(typed) ?: return null) + unit / 2) / unit
         return units.toInt().takeIf { units in CUSTOM_MIN..CUSTOM_MAX }
@@ -169,8 +172,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val before = today
         today = LocalDate.now()
         hoursLeft = 24 - LocalTime.now().hour
-        // A challenge that is being set up starts today, unless another day was picked.
-        if (today != before && draft.start == before) draft = newDraft()
+        // A new challenge never starts in the past.
+        if (today != before && draft.start < today) draft = newDraft()
         if (panel != null) return
         val s = state.value ?: return
         val c = s.challenge ?: return
@@ -183,10 +186,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Setting up
 
-    private fun newDraft() = Draft(LocalDate.now(), thisYearOnly = LocalDate.now().dayOfYear == 1, seed = Random.nextLong())
+    private fun newDraft(start: LocalDate = StartRules.default(LocalDate.now())) = Draft(start, thisYearOnly = start.dayOfYear == 1, seed = Random.nextLong())
 
     fun setDraftStart(date: LocalDate) {
-        draft = Draft(date, thisYearOnly = date.dayOfYear == 1 || (draft.thisYearOnly && draft.start.dayOfYear != 1), seed = draft.seed)
+        if (!StartRules.allowed(date, today)) return
+        val keep = draft.thisYearOnly && draft.start.dayOfYear != 1 && StartRules.canEndWithYear(date)
+        draft = Draft(date, thisYearOnly = date.dayOfYear == 1 || keep, seed = draft.seed)
     }
 
     fun setDraftLength(thisYearOnly: Boolean) { draft = draft.copy(thisYearOnly = thisYearOnly) }
@@ -219,7 +224,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Starts the waiting challenge now, with the same plan. Extras that were already added stay. */
     fun startToday() = write { s ->
         val c = s.challenge ?: return@write
-        if (canStartToday(c)) repository.startEarlier(today, newDraft().order, c.planAt(0))
+        if (canStartToday(c)) repository.startEarlier(today, newDraft(today).order, c.planAt(0))
     }
 
     fun setLanguage(tag: String) { getApplication<SaverApp>().pickedLanguage = tag }
@@ -267,6 +272,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveDay(index: Int) = write { s ->
         val c = s.challenge ?: return@write
+        if (index !in 0 until c.length || index > c.indexOf(today)) return@write
         val day = c.days[index].copy(opened = true, place = s.settings.place)
         val isToday = index == c.indexOf(today)
         // On the Today page the card itself shows what was saved.
@@ -375,7 +381,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 panel = Panel.GoalReached
                 repository.updateSettings { it.copy(celebrated = it.celebrated + goalKey) }
             }
-            !onlyGoal && !s.settings.reminderAsked -> {
+            // On the last day there is nothing left to be reminded of.
+            !onlyGoal && !s.settings.reminderAsked && stats.today < c.length - 1 -> {
                 panel = Panel.ReminderTime
                 repository.updateSettings { it.copy(reminderAsked = true) }
             }

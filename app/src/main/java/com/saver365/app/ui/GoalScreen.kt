@@ -148,7 +148,7 @@ fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
             Text(stringResource(R.string.extra_per_day, money.units(extraUnits)), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             val faster = stats.daysToGoal(goal, extraUnits * state.country.unitMinor) ?: days
             val text = if (extraUnits == 0L) stringResource(R.string.move_slider)
-            else goalDate(faster)?.let { stringResource(R.string.sooner_by, it, (days - faster).toString()) } ?: stringResource(R.string.goal_not_in_time)
+            else goalDate(faster)?.let { stringResource(R.string.sooner_by, it, countResource(R.plurals.days_count, days - faster)) } ?: stringResource(R.string.goal_not_in_time)
             Text(
                 text, if (tight) Modifier.fillMaxWidth() else Modifier.weight(1f), fontSize = 14.sp, textAlign = if (tight) TextAlign.Start else TextAlign.End,
                 color = if (extraUnits == 0L) colors.onSurfaceVariant else colors.primary,

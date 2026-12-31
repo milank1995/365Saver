@@ -2,6 +2,7 @@ package com.saver365.app.ui
 
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +42,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -57,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saver365.app.R
 import com.saver365.app.data.ThemeMode
-import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
 import kotlinx.coroutines.launch
 
@@ -132,12 +134,13 @@ private fun Content(vm: AppViewModel, state: UiState) {
                             val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
                             // The footer moves above the keyboard by itself; the country list has no footer.
                             val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
+                            val scroll = rememberScrollState()
                             Column(
-                                Modifier.fillMaxSize().then(keyboard).verticalScroll(rememberScrollState())
+                                Modifier.fillMaxSize().then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll) else Modifier).verticalScroll(scroll)
                                     .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                             ) {
                                 when (screen) {
-                                    Screen.LANGUAGE -> LanguageScreen(state, setup, vm::setLanguage) { vm.open(Screen.COUNTRY) }
+                                    Screen.LANGUAGE -> LanguageScreen(state, setup, phoneCountry, vm::setLanguage) { vm.open(Screen.COUNTRY) }
                                     Screen.COUNTRY -> CountryScreen(state, phoneCountry, vm::setCountry)
                                     Screen.START -> StartDateScreen(vm)
                                     Screen.PLAN -> PlanScreen(vm, state, changing = false)
@@ -201,6 +204,13 @@ private fun Content(vm: AppViewModel, state: UiState) {
     PanelHost(vm, state, stats)
 }
 
+/** What goes on below the button at the bottom fades out there. */
+private fun Modifier.fadeAbove(scroll: ScrollState) = drawWithContent {
+    drawContent()
+    val fade = 28.dp.toPx()
+    if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Night.copy(alpha = 0f), Night), size.height - fade, size.height), Offset(0f, size.height - fade))
+}
+
 private fun hasFooter(screen: Screen) =
     screen in setOf(Screen.LANGUAGE, Screen.START, Screen.PLAN, Screen.CHANGE_PLAN, Screen.EDIT_GOAL, Screen.SHARE)
 
@@ -257,19 +267,13 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!isTab && vm.canGoBack) RoundIcon(R.drawable.ic_back, stringResource(R.string.back)) { vm.back() }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(title), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
+                Text(if (setup && screen == Screen.LANGUAGE) stringResource(R.string.app_name) else stringResource(title), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
                 if (isTab) Muted(vm.today.long(appLocale()))
-                // The same height in every language, so the list below does not jump.
-                if (screen == Screen.LANGUAGE) Muted(if (currentLanguage() == "en") "भाषा चुनें" else "Choose your language")
             }
             if (isTab && stats != null) {
                 if (stats.streak > 0) Tag(stats.streak.toString(), R.drawable.ic_fire, Accent.ORANGE)
                 RoundIcon(R.drawable.ic_settings, stringResource(R.string.settings)) { vm.open(Screen.SETTINGS) }
             }
-        }
-        if (screen == Screen.PLAN) {
-            val units = Engine.amount(26, vm.choice.maxUnits(state.money) ?: 365)
-            Muted(stringResource(R.string.how_it_works, state.money.units(units)))
         }
         if (screen == Screen.CHANGE_PLAN) Muted(stringResource(R.string.past_stays))
     }

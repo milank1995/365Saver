@@ -8,6 +8,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -18,6 +19,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -94,6 +96,23 @@ fun rememberRunning(from: Long, to: Long, unitMinor: Long): State<Long> {
             else (from + ((target - from) * part.value.toDouble()).toLong()).let { it - it % unitMinor }
         }
     }
+}
+
+/** A number that runs from what is on screen to [target] whenever the target changes. */
+@Composable
+fun rememberFollowingNumber(target: Long, unitMinor: Long): State<Long> {
+    val motion = LocalMotion.current
+    val shown = remember { mutableLongStateOf(target) }
+    LaunchedEffect(target, motion) {
+        val from = shown.longValue
+        if (motion && from != target) {
+            animate(0f, 1f, animationSpec = tween(NUMBER_MS, easing = { 1 - (1 - it) * (1 - it) * (1 - it) })) { part, _ ->
+                shown.longValue = (from + ((target - from) * part.toDouble()).toLong()).let { it - it % unitMinor }
+            }
+        }
+        shown.longValue = target
+    }
+    return shown
 }
 
 /** From 0 to 1 once, or 1 from the start when nothing [happened] just now. */

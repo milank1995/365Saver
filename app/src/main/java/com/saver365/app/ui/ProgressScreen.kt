@@ -62,7 +62,9 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
     Muted(stringResource(R.string.total_saved))
     Text(money.text(stats.saved), fontSize = 38.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold)
-    if (stats.daysSoFar > 0) Muted(stringResource(R.string.estimate, c.end.long(locale), money.text(stats.estimate)))
+    if (stats.today >= c.length || c.days.last().saved) {
+        Muted(stringResource(R.string.challenge_over) + ", " + stringResource(R.string.consistency_text, c.length.toString(), stats.savedIndices.size.toString()))
+    } else if (stats.daysSoFar > 0) Muted(stringResource(R.string.estimate, c.end.long(locale), money.text(stats.estimate)))
 
     Segments(ChartView.entries, view, Modifier.padding(vertical = 14.dp), label = { stringResource(it.label) }) { view = it }
     if (view == ChartView.MONTHS) MonthBars(stats, money, fill) else GrowthChart(stats, money, fill, wholeYear = view == ChartView.YEAR)
@@ -81,7 +83,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     StatRow(
         {
             val big = stats.biggestIndex
-            Stat(money.text(if (big == null) 0 else c.amountAt(big)), stringResource(R.string.biggest_day), if (big == null) "" else c.dateAt(big).long(locale), R.drawable.ic_trophy, Accent.VIOLET, it)
+            Stat(money.text(if (big == null) 0 else c.amountAt(big)), stringResource(R.string.biggest_saved), if (big == null) "" else c.dateAt(big).long(locale), R.drawable.ic_trophy, Accent.VIOLET, it)
         },
         { Stat(money.text(stats.average), stringResource(R.string.daily_average), stringResource(R.string.on_saved_days), R.drawable.ic_chart, Accent.BLUE, it) },
     )

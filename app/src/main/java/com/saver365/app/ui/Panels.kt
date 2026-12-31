@@ -62,7 +62,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 import com.saver365.app.R
 import com.saver365.app.data.ThemeMode
-import com.saver365.app.logic.Challenge
+import com.saver365.app.logic.CUSTOM_MAX
+import com.saver365.app.logic.CUSTOM_MIN
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.LIGHT_MAX
 import com.saver365.app.logic.Stats
@@ -119,7 +120,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
 
 /** The light at the top of a panel says what it is about. */
 private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = when (panel) {
-    is Panel.PlanInfo -> accentOfPlan(panel.maxUnits)
+    is Panel.CustomPlan -> Accent.VIOLET
     is Panel.DayInfo -> stats?.challenge?.let { accentOf(Engine.dateOf(it.days[panel.index].number, it.length).month) } ?: Accent.GREEN
     is Panel.AddEntry -> if (panel.withdraw) Accent.ORANGE else Accent.GREEN
     is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached -> Accent.ORANGE
@@ -148,21 +149,7 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
     val close = { vm.panel = null }
     val gap = Modifier.padding(top = 12.dp)
     when (panel) {
-        is Panel.PlanInfo -> {
-            // Set only when the plan of a running challenge is being changed.
-            val running = stats?.takeIf { vm.screen == Screen.CHANGE_PLAN }
-            val f = if (running != null) running.challenge.figuresAfter(running.today, panel.maxUnits)
-            else Challenge.figures(vm.draft.order, panel.maxUnits, state.country.unitMinor)
-            val end = running?.challenge?.end ?: vm.draft.end
-            Title(stringResource(panel.name))
-            InfoRow(stringResource(R.string.min_per_day), money.text(f.min))
-            InfoRow(stringResource(R.string.max_per_day), money.text(f.max))
-            InfoRow(stringResource(R.string.monthly_average), money.text(f.monthly))
-            InfoRow(stringResource(R.string.example_amount), money.units(Engine.amount(26, panel.maxUnits)))
-            InfoRow(stringResource(R.string.until_date, end.long(locale)), money.text(f.total))
-            if (running == null) Muted(stringResource(R.string.first_week_note), gap)
-            PrimaryButton(stringResource(R.string.got_it), gap, onClick = close)
-        }
+        Panel.CustomPlan -> CustomPlanPanel(vm, state)
 
         is Panel.DayInfo -> if (stats != null) {
             val c = stats.challenge
@@ -251,6 +238,28 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
         }
 
         else -> Unit
+    }
+}
+
+/** The user's own daily maximum. It counts only after Save. */
+@Composable
+private fun CustomPlanPanel(vm: AppViewModel, state: UiState) {
+    val money = state.money
+    val changing = vm.screen == Screen.CHANGE_PLAN
+    var typed by rememberSaveable { mutableStateOf(vm.choice.typed) }
+    val units = PlanChoice(null, typed).customUnits(money)
+    val title = stringResource(R.string.custom_title)
+    PanelHead(R.drawable.ic_tune, Accent.VIOLET, title, small = true)
+    AmountInput(state.country.symbol, typed, title) { typed = it }
+    if (units == null) LiveLine(stringResource(R.string.amount_range, money.units(CUSTOM_MIN.toLong()), money.units(CUSTOM_MAX.toLong())))
+    else {
+        val total = money.text(planFigures(vm, state, units, changing).total)
+        LiveLine(stringResource(R.string.until_date, planEnd(vm, state, changing).long(appLocale())) + ": " + total, total)
+    }
+    QuickAmounts(state, listOf(100L, 200L, 500L, 1000L).map { it * state.country.unitMinor }, typed) { typed = it }
+    PrimaryButton(stringResource(R.string.save), enabled = units != null) {
+        vm.choice = PlanChoice(null, typed)
+        vm.panel = null
     }
 }
 
