@@ -52,7 +52,7 @@ object DebugTools {
     private fun choice(key: String): String = store.getString(key, null) ?: Lines.first { it.key == key }.values.first()
 
     val skipDays: Boolean get() = choice("days") == "skip"
-    val forced: Forced? get() = when (choice("answer")) { "no ad" -> Forced.NO_AD; "error" -> Forced.ERROR; else -> null }
+    val forced: Forced? get() = when (choice("answer")) { "no ad" -> Forced.NO_AD; "error" -> Forced.ERROR; "no answer" -> Forced.NO_ANSWER; else -> null }
 
     fun isOn(key: Remote): Boolean? = when {
         key == Remote.ADS_ENABLED -> choice("ads") == "on"
@@ -101,7 +101,7 @@ object DebugTools {
         Line("ads", "Ads", "off", "on"),
         Line("days", "7 saved days first", "needed", "skip"),
         Line("region", "Consent test region", "real", "EEA", "elsewhere"),
-        Line("answer", "Answer to a request", "real", "no ad", "error"),
+        Line("answer", "Answer to a request", "real", "no ad", "error", "no answer"),
         Line("store", "Google Play", "real", "rating", "optional update", "demanded update"),
         Line("without", "Page without banner", "none", "today", "calendar", "progress", "goal", "settings"),
     )

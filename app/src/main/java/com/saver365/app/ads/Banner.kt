@@ -13,6 +13,7 @@ import com.google.android.gms.ads.LoadAdError
 import com.saver365.app.BuildConfig
 import com.saver365.app.growth.BannerResult
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,6 +71,7 @@ class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int)
 
     private suspend fun ask(): BannerResult {
         DebugTools.forced?.let {
+            if (it == Forced.NO_ANSWER) awaitCancellation()
             delay(1500)
             return if (it == Forced.NO_AD) BannerResult.EMPTY else BannerResult.ERROR
         }
