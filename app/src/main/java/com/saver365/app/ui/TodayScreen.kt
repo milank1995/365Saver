@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -270,7 +271,11 @@ private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, r
     Head(room) {
         HeadLabel(R.drawable.ic_calendar, "${date.dayOfMonth} ${date.monthName(appLocale())}", accent)
         val left = vm.swapsLeft(state.settings)
-        CornerButton(Tap.SMALLER, stringResource(R.string.smaller) + " ($left)", R.drawable.ic_down, left > 0 && c.smallerDays(i).isNotEmpty(), vm::swapToday)
+        val smaller = c.smallerDays(i).isNotEmpty()
+        val offer = left == 0 && smaller && vm.mayOfferVideo()
+        if (offer) LaunchedEffect(Unit) { vm.video.prepare() }
+        if (offer && vm.video.ready) CornerButton(Tap.SMALLER_VIDEO, stringResource(R.string.smaller_video), R.drawable.ic_play) { vm.panel = Panel.VideoOffer }
+        else CornerButton(Tap.SMALLER, stringResource(R.string.smaller) + " ($left)", R.drawable.ic_down, left > 0 && smaller, vm::swapToday)
     }
     val turn = rememberOnce(just, tween(420, easing = EaseOut))
     BigNumber(

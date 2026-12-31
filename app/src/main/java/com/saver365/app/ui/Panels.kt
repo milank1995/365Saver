@@ -98,7 +98,7 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.CustomPlan -> Accent.VIOLET
     is Panel.DayInfo -> stats?.challenge?.let { accentOf(Engine.dateOf(it.days[panel.index].number, it.length).month) } ?: Accent.GREEN
     is Panel.AddEntry -> if (panel.withdraw) Accent.ORANGE else Accent.GREEN
-    is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached -> Accent.ORANGE
+    is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.VideoOffer -> Accent.ORANGE
     is Panel.AutomaticBackup -> Accent.TEAL
     is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.DeleteAll -> Accent.ROSE
     is Panel.EditGoal -> accentOf(panel.kind)
@@ -134,6 +134,7 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
         Panel.AutomaticBackup -> BackupPanel(vm)
         Panel.HowItWorks -> HowItWorksPanel(vm, state, stats)
         Panel.Privacy -> PrivacyPanel(vm)
+        Panel.VideoOffer -> VideoPanel(vm)
         Panel.LighterPlan -> if (stats != null) LighterPlanPanel(vm, state, stats)
         else -> Unit
     }

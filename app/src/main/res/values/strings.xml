@@ -27,6 +27,11 @@
     <string name="got_it">Got it</string>
     <string name="smaller">Smaller</string>
     <string name="swapped">%2$s instead of %1$s. The bigger amount comes later.</string>
+    <string name="smaller_video">Smaller: video</string>
+    <string name="video_title">One more smaller amount?</string>
+    <string name="video_text">Your 3 smaller amounts of this month are used up. Watch a video ad to the end, and today gets one more. This works once a day.</string>
+    <string name="video_watch">Watch the video</string>
+    <string name="video_failed">The video could not be shown. Please try again later.</string>
     <string name="start_challenge">Start</string>
     <string name="change_plan">Change plan</string>
     <string name="apply_tomorrow">Apply from tomorrow</string>

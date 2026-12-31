@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
 import com.saver365.app.SaverApp
 import com.saver365.app.ads.Ads
+import com.saver365.app.ads.Video
 import com.saver365.app.data.BadBackupException
 import com.saver365.app.data.Backup
 import com.saver365.app.data.BackupFile
@@ -24,11 +25,13 @@ import com.saver365.app.growth.GoalName
 import com.saver365.app.growth.Growth
 import com.saver365.app.growth.OnOffName
 import com.saver365.app.growth.PlanName
+import com.saver365.app.growth.Remote
 import com.saver365.app.growth.ShareMode
 import com.saver365.app.growth.SmallerBy
 import com.saver365.app.growth.StartName
 import com.saver365.app.data.GoalKind
 import com.saver365.app.data.NewerBackupException
+import com.saver365.app.data.PhoneNotes
 import com.saver365.app.data.Settings
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.BASE_MAX
@@ -86,6 +89,7 @@ sealed interface Panel {
     data object ThemeChoice : Panel
     data object AutomaticBackup : Panel
     data object LighterPlan : Panel
+    data object VideoOffer : Panel
     data class RemoveDay(val index: Int) : Panel
     data class RemoveEntry(val entry: Entry) : Panel
     data object ReplaceChallenge : Panel
@@ -126,6 +130,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val growth: Growth = (app as SaverApp).growth
     val phoneCountry: String get() = repository.phoneCountry
     val ads = Ads(app, growth)
+    val video = Video(app, ads)
+    private val notes = PhoneNotes(app)
 
     /** Null while the saved data is being read. */
     val state = combine(repository.settings, repository.challenge) { settings, challenge ->
@@ -345,16 +351,48 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun monthKey() = today.year * 100 + today.monthValue
 
     fun swapToday() = write { s ->
-        val c = s.challenge ?: return@write
-        val i = c.indexOf(today)
         val left = swapsLeft(s.settings)
-        if (i !in 0 until c.length || c.days[i].saved || left == 0) return@write
-        val other = c.smallerDays(i).randomOrNull() ?: return@write
-        repository.swapDays(i, c.days[i], other, c.days[other])
+        if (left == 0) return@write
+        val message = swap(s, SmallerBy.FREE) ?: return@write
         repository.updateSettings { it.copy(swapMonth = monthKey(), swapCount = SWAPS_PER_MONTH - left + 1) }
-        growth.send(Event.smallerUsed(SmallerBy.FREE))
-        val newAmount = Engine.amount(c.days[other].number, c.planAt(i))
-        say(R.string.swapped, s.money.text(c.amountAt(i)), s.money.units(newAmount))
+        messageChannel.trySend(message)
+    }
+
+    /** Returns what to tell the user, or null when nothing was changed. */
+    private suspend fun swap(s: UiState, by: SmallerBy): Message? {
+        val c = s.challenge ?: return null
+        val i = c.indexOf(today)
+        if (i !in 0 until c.length || c.days[i].saved) return null
+        val other = c.smallerDays(i).randomOrNull() ?: return null
+        repository.swapDays(i, c.days[i], other, c.days[other])
+        growth.send(Event.smallerUsed(by))
+        return Message(R.string.swapped, s.money.text(c.amountAt(i)), s.money.units(Engine.amount(c.days[other].number, c.planAt(i))))
+    }
+
+    /** One more smaller amount for a video, once a day. Only asked when the free ones of the month are used up. */
+    fun mayOfferVideo(): Boolean = ads.allowed && ads.isOn(Remote.ADS_REWARDED_SMALLER) && notes.videoDay != today.toEpochDay()
+
+    fun watchVideo(activity: Activity) {
+        panel = null
+        var earned: Job? = null
+        var message: Message? = null
+        video.show(activity, onEarned = {
+            // Stored at once, so that it is not lost when the app is closed from here.
+            earned = viewModelScope.launch {
+                job?.join()
+                val now = state.value
+                if (now != null && mayOfferVideo()) {
+                    message = swap(now, SmallerBy.VIDEO)
+                    if (message != null) notes.videoDay = today.toEpochDay()
+                }
+            }
+        }, onClosed = { shown ->
+            viewModelScope.launch {
+                earned?.join()
+                // The message waits until the video is gone and the page can be seen again.
+                if (!shown) say(R.string.video_failed) else message?.let(messageChannel::trySend)
+            }
+        })
     }
 
     /** Returns false when the amount is not valid. */

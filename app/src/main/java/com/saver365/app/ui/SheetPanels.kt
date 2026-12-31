@@ -315,6 +315,15 @@ fun LighterPlanPanel(vm: AppViewModel, state: UiState, stats: Stats) {
     SecondaryButton(Tap.NOT_NOW, stringResource(R.string.lighter_no), Modifier.padding(top = 4.dp)) { vm.panel = null }
 }
 
+/** Says before the tap that an ad comes, and what it brings. */
+@Composable
+fun VideoPanel(vm: AppViewModel) {
+    val activity = LocalContext.current.findActivity()
+    PanelHead(R.drawable.ic_play, Accent.ORANGE, stringResource(R.string.video_title), stringResource(R.string.video_text))
+    PrimaryButton(Tap.VIDEO_WATCH, stringResource(R.string.video_watch), icon = R.drawable.ic_play) { if (activity != null) vm.watchVideo(activity) }
+    SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
+}
+
 @Composable
 fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
     val plan = stats?.let { it.challenge.planAt(it.today) } ?: 365
