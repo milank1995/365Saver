@@ -3,6 +3,7 @@ package com.saver365.app.ui
 import android.app.Activity
 import android.app.Application
 import android.net.Uri
+import android.os.Bundle
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.annotation.StringRes
@@ -11,7 +12,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.core.os.bundleOf
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
 import com.saver365.app.SaverApp
@@ -83,6 +86,9 @@ private const val REVIEW_STREAK = 7
 /** Should reading the phone ever hang, the app opens without ads. */
 private const val VALUES_WITHIN_MS = 1000L
 
+/** Where the user was, in the saved state of the app. */
+private const val PLACE = "place"
+
 enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, SHARE, WIDGET }
 
 /** Panels that slide up, and the few dialogs that stop the user in the centre. */
@@ -109,6 +115,29 @@ sealed interface Panel {
     data object Privacy : Panel
 }
 
+private val PlainPanels = listOf(
+    Panel.CustomPlan, Panel.ReminderTime, Panel.ThemeChoice, Panel.AutomaticBackup, Panel.LighterPlan, Panel.ReplaceChallenge, Panel.DeleteAll, Panel.HowItWorks, Panel.Privacy,
+)
+
+/** Null for a panel that does not come back after Android closed the app: it belongs to a moment that is over. */
+fun panelToText(panel: Panel): String? = when (panel) {
+    is Panel.DayInfo -> "DayInfo ${panel.index}"
+    is Panel.AddEntry -> "AddEntry ${panel.withdraw}"
+    is Panel.EditGoal -> "EditGoal ${panel.kind.name} ${panel.new}"
+    in PlainPanels -> panel.toString()
+    else -> null
+}
+
+fun panelFromText(text: String): Panel? {
+    val words = text.split(" ")
+    return when (words[0]) {
+        "DayInfo" -> words.getOrNull(1)?.toIntOrNull()?.let(Panel::DayInfo)
+        "AddEntry" -> Panel.AddEntry(words.getOrNull(1) == "true")
+        "EditGoal" -> GoalKind.entries.find { it.name == words.getOrNull(1) }?.let { Panel.EditGoal(it, words.getOrNull(2) == "true") }
+        else -> PlainPanels.find { it.toString() == text }
+    }
+}
+
 class Message(@param:StringRes val text: Int, vararg val args: Any)
 
 /** The challenge that is being set up, before it is started. */
@@ -133,7 +162,7 @@ data class UiState(val settings: Settings, val country: Country, val challenge: 
     val money = Money(country)
 }
 
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel(app) {
     private val repository = (app as SaverApp).repository
     val growth: Growth = (app as SaverApp).growth
     val phoneCountry: String get() = repository.phoneCountry
@@ -168,6 +197,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var stack by mutableStateOf(listOf(Screen.TODAY))
     val screen: Screen get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
+
+    init {
+        saved.get<Bundle>(PLACE)?.let(::comeBackTo)
+        saved.setSavedStateProvider(PLACE, ::whereWeAre)
+    }
+
+    /** Android closes apps in the background when it needs memory. The user then finds the same page again. */
+    private fun whereWeAre() = bundleOf(
+        "pages" to stack.map { it.name }.toTypedArray(), "panel" to panel?.let(::panelToText), "month" to monthOffset, "chartUsed" to chartUsed,
+        "start" to draft.start.toEpochDay(), "thisYearOnly" to draft.thisYearOnly, "seed" to draft.seed, "standard" to (choice.standard ?: 0), "typed" to choice.typed,
+    )
+
+    private fun comeBackTo(place: Bundle) {
+        val pages = place.getStringArray("pages").orEmpty().mapNotNull { name -> Screen.entries.find { it.name == name } }
+        if (pages.firstOrNull() == Screen.TODAY) stack = pages
+        panel = place.getString("panel")?.let(::panelFromText)
+        monthOffset = place.getInt("month")
+        chartUsed = place.getBoolean("chartUsed")
+        val start = LocalDate.ofEpochDay(place.getLong("start"))
+        if (start >= today) draft = Draft(start, place.getBoolean("thisYearOnly"), place.getLong("seed"))
+        choice = PlanChoice(place.getInt("standard").takeIf { it > 0 }, place.getString("typed").orEmpty())
+    }
 
     private val messageChannel = Channel<Message>(Channel.BUFFERED)
     val messages = messageChannel.receiveAsFlow()
