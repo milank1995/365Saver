@@ -63,7 +63,9 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
             Item(R.drawable.ic_payments, Accent.GREEN, R.string.plan, stringResource(R.string.daily_max, state.money.units(plan.toLong()))) { vm.openChangePlan() }
         }
         val goal = state.settings.goalMinor
-        Item(R.drawable.ic_flag, Accent.BLUE, R.string.goal, if (goal > 0) state.money.text(goal) else null) { vm.open(Screen.EDIT_GOAL) }
+        Item(R.drawable.ic_flag, Accent.BLUE, R.string.goal, if (goal > 0) state.money.text(goal) else null) {
+            if (goal > 0) vm.panel = Panel.EditGoal(state.settings.goalKind, new = false) else vm.openTab(Screen.GOAL)
+        }
         Item(R.drawable.ic_restart, Accent.ORANGE, R.string.new_challenge, stringResource(R.string.until_date, c.end.long(locale)), last = true) { vm.prepareNewChallenge() }
     }
 

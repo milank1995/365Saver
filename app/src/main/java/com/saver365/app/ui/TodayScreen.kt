@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -305,25 +304,6 @@ private fun Head(room: Room, content: @Composable RowScope.() -> Unit) = Row(
 )
 
 @Composable
-private fun RowScope.HeadLabel(icon: Int, text: String, accent: Accent, iconModifier: Modifier = Modifier) {
-    AppIcon(icon, iconModifier, size = 20, tint = accent.color)
-    FitText(text, 15, accent.color, FontWeight.SemiBold, Modifier.weight(1f))
-}
-
-/** The small button in the corner of the card. */
-@Composable
-private fun CornerButton(text: String, icon: Int, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.graphicsLayer { alpha = if (enabled) 1f else .4f }.clip(CircleShape).background(colors.surfaceVariant)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        AppIcon(icon, size = 16)
-        FitText(text, 13, colors.onSurface, FontWeight.Medium, maxScale = if (isTight()) 1.2f else 1.6f)
-    }
-}
-
-@Composable
 private fun BigNumber(text: String, room: Room, modifier: Modifier = Modifier, widest: String = text, long: Boolean = widest.length > 8) = FittedNumber(
     text, widest, if (long) room.longNumberSize else room.numberSize, NUMBER_SCALE,
     modifier.fillMaxWidth().padding(top = room.numberTop).height(room.number),
@@ -519,16 +499,8 @@ private fun GoalRow(vm: AppViewModel, state: UiState, stats: Stats) = BottomRow(
         if (goal <= 0) {
             RowTitle(stringResource(R.string.goal_ask))
         } else {
-            RowTitle(goalName(settings) + ", " + (if (stats.saved >= goal) 100 else stats.saved * 100 / goal) + "%")
-            val next = listOf(25, 50, 75, 100).firstOrNull { stats.saved * 100 < goal * it }
-            // Rounded up, because the step is reached only with the whole amount.
-            val missing = state.money.headline((goal * (next ?: 100) + 99) / 100 - stats.saved, up = true)
-            val text = when (next) {
-                null -> stringResource(R.string.goal_done)
-                100 -> stringResource(R.string.goal_last_step, missing)
-                else -> stringResource(R.string.goal_next_step, next.toString(), missing)
-            }
-            FitText(text, 13, colors.onSurfaceVariant, FontWeight.Normal)
+            RowTitle(goalName(settings) + ", " + goalPercent(state, stats) + "%")
+            FitText(goalStep(state, stats), 13, colors.onSurfaceVariant, FontWeight.Normal)
         }
     }
 }

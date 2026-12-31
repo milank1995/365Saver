@@ -58,13 +58,15 @@ import kotlin.random.Random
 /** The total on the Today page runs for about a second before anything else comes up. */
 private const val CELEBRATE_AFTER_MS = 1700L
 
-enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, EDIT_GOAL, SHARE }
+enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, SHARE }
 
 /** Panels that slide up, and the few dialogs that stop the user in the centre. */
 sealed interface Panel {
     data object CustomPlan : Panel
     data class DayInfo(val index: Int) : Panel
     data class AddEntry(val withdraw: Boolean) : Panel
+    /** A [new] goal only needs its amount; an existing one can also become another kind of goal. */
+    data class EditGoal(val kind: GoalKind, val new: Boolean) : Panel
     data object ReminderTime : Panel
     data object ThemeChoice : Panel
     data object AutomaticBackup : Panel
@@ -119,6 +121,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var panel: Panel? by mutableStateOf(null)
     var monthOffset by mutableIntStateOf(0)
+    /** The hint on the chart goes away once it was used. */
+    var chartUsed by mutableStateOf(false)
     var draft by mutableStateOf(newDraft())
         private set
     var choice by mutableStateOf(PlanChoice())
@@ -394,7 +398,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveGoal(kind: GoalKind, name: String, typed: String) = write { s ->
         val amount = s.money.parse(typed) ?: return@write
         repository.updateSettings { it.copy(goalKind = kind, goalName = name.trim(), goalMinor = amount) }
-        back()
+        panel = null
     }
 
     fun setTheme(theme: ThemeMode) = write {

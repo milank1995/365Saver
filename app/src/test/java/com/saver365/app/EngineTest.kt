@@ -91,7 +91,7 @@ class EngineTest {
     @Test fun edgesDoNotCrash() {
         for (today in listOf(-5, -1, 0, 364, 365, 500)) {
             val s = Stats(challenge(), today)
-            assertEquals(0L, s.saved); assertNull(s.daysToGoal(100)); assertNull(s.reachedOn(100))
+            assertEquals(0L, s.saved); assertNull(s.daysToGoal(100))
             assertEquals(0, s.streak)
         }
         val done = Stats(challenge(savedDays = (0..364).toSet()), 365)
@@ -108,7 +108,7 @@ class EngineTest {
 
     @Test fun goal() {
         val s = Stats(challenge(savedDays = (0..9).toSet()), 9)
-        assertEquals(0, s.daysToGoal(s.saved)); assertEquals(9, s.reachedOn(s.saved))
+        assertEquals(0, s.daysToGoal(s.saved))
         assertTrue(s.daysToGoal(1_000_000, 5000)!! < s.daysToGoal(1_000_000)!!)
     }
 

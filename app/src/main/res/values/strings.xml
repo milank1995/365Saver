@@ -54,7 +54,6 @@
     <string name="entry_removed">Entry removed.</string>
     <string name="status_saved">Saved</string>
     <string name="status_pending">Pending</string>
-    <string name="month_total">%1$s this month</string>
     <string name="kept_in">Kept in</string>
     <string name="share_progress">Share your progress</string>
     <string name="share">Share</string>
@@ -97,13 +96,9 @@
     <string name="goal_done">Goal reached!</string>
     <string name="goal_not_in_time">Will not be reached in this challenge.</string>
     <string name="no_estimate_yet">Save your first day to see an estimate.</string>
-    <string name="milestones">Milestones</string>
-    <string name="next_milestone">Next milestone: %1$s away</string>
     <string name="want_sooner">Want it sooner?</string>
     <string name="extra_per_day">%1$s extra a day</string>
     <string name="sooner_by">By %1$s, %2$s sooner</string>
-    <string name="move_slider">Move the slider</string>
-    <string name="choose_goal">Choose a goal</string>
     <string name="goal_name">Name</string>
     <string name="amount_with_symbol">Amount (%1$s)</string>
     <string name="new_challenge">New challenge</string>
@@ -241,4 +236,20 @@
         <item>Sa</item>
         <item>Su</item>
     </string-array>
+    <string name="could_save">You could save</string>
+    <string name="could_by_now">By %1$s. Now %2$s</string>
+    <string name="possible_by">Possible by %1$s</string>
+    <string name="slide_to_explore">Slide to explore</string>
+    <string name="open_first_day">Open your first day</string>
+    <string name="open_today">Open today</string>
+    <string name="save_todays">Save today\'s %1$s</string>
+    <string name="saved_before">Already saved some? Add it</string>
+    <string name="dots_colour">A dot gets its colour when you save</string>
+    <string name="month_could">You could save this much this month</string>
+    <string name="count_saved">%1$s saved</string>
+    <string name="count_pending">%1$s pending</string>
+    <string name="could_up_to">You could save up to %1$s</string>
+    <string name="edit">Edit</string>
+    <string name="edit_goal">Edit goal</string>
+    <string name="goal_how_much">How much for %1$s?</string>
 </resources>

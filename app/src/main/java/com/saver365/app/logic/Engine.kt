@@ -157,6 +157,9 @@ data class Challenge(
     }
 }
 
+/** One calendar month: what was saved, what all its days are worth, and how many days are saved and pending. */
+data class MonthSum(val first: LocalDate, val saved: Long, val possible: Long, val savedDays: Int, val pendingDays: Int)
+
 /** Everything the screens show, worked out from the saved data. */
 class Stats(val challenge: Challenge, val today: Int) {
     private val c = challenge
@@ -218,18 +221,30 @@ class Stats(val challenge: Challenge, val today: Int) {
         map.map { it.key to max(0L, it.value) }
     }
 
-    /** Days needed for the goal at the current pace plus [extraPerDay]. Null when there is no pace yet. */
-    fun daysToGoal(goal: Long, extraPerDay: Long = 0L): Int? {
-        val pace = (if (daysSoFar == 0) 0.0 else fromDays.toDouble() / daysSoFar) + extraPerDay
-        if (pace <= 0.0) return null
-        return max(0.0, kotlin.math.ceil((goal - saved) / pace)).toInt()
+    /** Nothing is saved yet, but it still can be. */
+    val nothingYet: Boolean = savedIndices.isEmpty() && saved == 0L && today < c.length
+
+    /** Every calendar month of the challenge, the first one first. */
+    val calendar: List<MonthSum> by lazy {
+        c.days.indices.groupBy { c.dateAt(it).withDayOfMonth(1) }.map { (first, days) ->
+            val done = days.filter { c.days[it].saved }
+            MonthSum(first, done.sumOf { c.amountAt(it) }, days.sumOf { c.amountAt(it) }, done.size, days.count { it < today && !c.days[it].saved })
+        }
     }
 
-    /** The day a part of the goal was first reached, or null. */
-    fun reachedOn(amount: Long): Int? {
-        if (amount <= 0 || saved < amount) return null
-        return cumulative.indexOfFirst { it >= amount }.takeIf { it >= 0 } ?: max(0, lastSeen)
+    /**
+     * Days needed for the goal at the current pace plus [extraPerDay]. Null when there is no pace yet,
+     * unless the average of the plan may stand in for it ([orPlan]).
+     */
+    fun daysToGoal(goal: Long, extraPerDay: Long = 0L, orPlan: Boolean = false): Int? {
+        val own = if (daysSoFar == 0) 0.0 else fromDays.toDouble() / daysSoFar
+        val pace = (if (own == 0.0 && orPlan) total.toDouble() / c.length else own) + extraPerDay
+        if (pace <= 0.0) return null
+        return kotlin.math.ceil((goal - saved) / pace).coerceIn(0.0, 1_000_000.0).toInt()
     }
+
+    /** The date of the goal, or null when the challenge ends before it. */
+    fun goalDate(daysNeeded: Int): LocalDate? = (max(today, 0) + daysNeeded).takeIf { it < c.length }?.let { c.dateAt(it) }
 
     /** True when nothing was saved in the last 7 days and a lighter plan could help. */
     val needsLighterPlan: Boolean =

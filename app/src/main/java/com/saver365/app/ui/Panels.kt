@@ -126,6 +126,7 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached -> Accent.ORANGE
     is Panel.AutomaticBackup -> Accent.TEAL
     is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.DeleteAll -> Accent.ROSE
+    is Panel.EditGoal -> accentOf(panel.kind)
     is Panel.GoalReached -> accentOf(state.settings.goalKind)
     is Panel.RestoreBackup -> Accent.VIOLET
     is Panel.ThemeChoice, is Panel.HowItWorks, is Panel.Privacy -> Accent.GREEN
@@ -189,6 +190,8 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
             }
             PrimaryButton(stringResource(if (panel.withdraw) R.string.withdraw else R.string.add), gap) { wrong = !vm.addEntry(typed, panel.withdraw) }
         }
+
+        is Panel.EditGoal -> if (stats != null) GoalPanel(panel, vm, state, stats)
 
         Panel.ReminderTime -> ReminderPanel(vm, state)
 

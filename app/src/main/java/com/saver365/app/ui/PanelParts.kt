@@ -63,11 +63,11 @@ fun PanelHead(@DrawableRes icon: Int, accent: Accent, title: String, text: Strin
     }
 }
 
-/** One big amount in the middle. The keyboard comes up at once. */
+/** One big amount in the middle. The keyboard comes up at once when it is the only thing to do ([typeNow]). */
 @Composable
-fun AmountInput(symbol: String, typed: String, label: String, onType: (String) -> Unit) {
+fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean = true, onType: (String) -> Unit) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { if (typeNow) focus.requestFocus() }
     var field by remember { mutableStateOf(TextFieldValue(typed, TextRange(typed.length))) }
     // A quick amount was tapped.
     if (field.text != typed) field = TextFieldValue(typed, TextRange(typed.length))

@@ -111,9 +111,6 @@ private fun Content(vm: AppViewModel, state: UiState) {
     val scope = rememberCoroutineScope()
     val cardLayer = rememberGraphicsLayer()
     var sharing by remember { mutableStateOf(false) }
-    val goalForm = remember(screen == Screen.EDIT_GOAL, state.country.code) {
-        GoalForm(state.settings, if (state.settings.goalMinor > 0) state.money.input(state.settings.goalMinor) else "")
-    }
 
     Box(Modifier.fillMaxSize()) {
         PageTheme {
@@ -145,7 +142,6 @@ private fun Content(vm: AppViewModel, state: UiState) {
                                     Screen.START -> StartDateScreen(vm)
                                     Screen.PLAN -> PlanScreen(vm, state, changing = false)
                                     Screen.CHANGE_PLAN -> PlanScreen(vm, state, changing = true)
-                                    Screen.EDIT_GOAL -> EditGoalScreen(goalForm, state)
                                     Screen.TODAY -> Unit
                                     Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
                                     Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
@@ -163,9 +159,6 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     Screen.START -> Footer(stringResource(R.string.save)) { vm.back() }
                     Screen.PLAN -> Footer(stringResource(R.string.start_challenge), maxUnits != null) { vm.requestStart() }
                     Screen.CHANGE_PLAN -> Footer(stringResource(R.string.apply_tomorrow), maxUnits != null) { vm.changePlan(maxUnits) }
-                    Screen.EDIT_GOAL -> Footer(stringResource(R.string.save), state.money.parse(goalForm.amount) != null) {
-                        vm.saveGoal(goalForm.kind, goalForm.name, goalForm.amount)
-                    }
                     Screen.SHARE -> Footer(stringResource(R.string.share), !sharing) {
                         sharing = true
                         scope.launch {
@@ -183,7 +176,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
         // What scrolls away at the bottom fades out below the menu and the button bar.
         if (screen != Screen.TODAY && !hasFooter(screen)) {
             Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Night.copy(alpha = 0f), .7f to Night))
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Night.copy(alpha = 0f), .58f to Night))
                     .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
             )
         }
@@ -212,13 +205,13 @@ private fun Modifier.fadeAbove(scroll: ScrollState) = drawWithContent {
 }
 
 private fun hasFooter(screen: Screen) =
-    screen in setOf(Screen.LANGUAGE, Screen.START, Screen.PLAN, Screen.CHANGE_PLAN, Screen.EDIT_GOAL, Screen.SHARE)
+    screen in setOf(Screen.LANGUAGE, Screen.START, Screen.PLAN, Screen.CHANGE_PLAN, Screen.SHARE)
 
 /** Every page has its own light: the month, the goal or the plan that it shows. */
 private fun pageAccent(vm: AppViewModel, state: UiState, stats: Stats?, screen: Screen): Accent = when (screen) {
     Screen.TODAY -> if (stats != null) todayAccent(stats) else Accent.GREEN
     Screen.CALENDAR -> if (stats != null) accentOf(stats.challenge.start.withDayOfMonth(1).plusMonths(vm.monthOffset.toLong()).month) else Accent.GREEN
-    Screen.GOAL, Screen.EDIT_GOAL -> accentOf(state.settings.goalKind)
+    Screen.GOAL -> accentOf(state.settings.goalKind)
     Screen.PLAN, Screen.CHANGE_PLAN -> accentOfPlan(vm.choice.standard)
     Screen.START -> accentOf(vm.draft.start.month)
     Screen.LANGUAGE -> Accent.GREEN
@@ -235,7 +228,7 @@ private fun pageHeight(): Dp {
 
 @Composable
 private fun Footer(text: String, enabled: Boolean = true, onClick: () -> Unit) = PrimaryButton(
-    text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, onClick,
+    text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, onClick = onClick,
 )
 
 @Composable
@@ -251,7 +244,6 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         Screen.START -> R.string.start_question
         Screen.PLAN -> R.string.choose_plan
         Screen.CHANGE_PLAN -> R.string.change_plan
-        Screen.EDIT_GOAL -> R.string.choose_goal
         Screen.SHARE -> R.string.share_progress
     }
     val isTab = Tabs.any { it.screen == screen }

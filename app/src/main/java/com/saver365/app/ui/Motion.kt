@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 const val PAGE_MS = 300
 private const val NUMBER_MS = 900
 private const val FILL_MS = 600
+const val POP_MS = 800
 
 /** False when "Remove animations" is on in the phone settings. Everything then shows its final state at once. */
 val LocalMotion = staticCompositionLocalOf { true }
@@ -156,6 +158,30 @@ fun rememberSettle(at: Float, happened: Boolean): State<Float> {
     }
     return place.asState()
 }
+
+/**
+ * From 0 to 1 when the page was opened, and again whenever [shown] changes while it is open.
+ * The days of a month come up one after the other with it.
+ */
+@Composable
+fun rememberPop(vm: AppViewModel, shown: Any): State<Float> {
+    val motion by rememberUpdatedState(LocalMotion.current)
+    val opened = justNow(vm, Moment.PAGE_OPENED)
+    val first = remember { shown }
+    var changed by remember { mutableStateOf(false) }
+    val part = remember(shown) {
+        if (shown != first) changed = true
+        Animatable(if (motion && (opened || changed)) 0f else 1f)
+    }
+    LaunchedEffect(part) { if (part.value < 1f) part.animateTo(1f, tween(POP_MS, easing = LinearEasing)) }
+    return part.asState()
+}
+
+/** Again and again from 0 to 1, for the ring around the dot of today. Read it only while drawing. */
+@Composable
+fun rememberPulse(): State<Float> =
+    if (!LocalMotion.current) remember { mutableFloatStateOf(.4f) }
+    else rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing = EaseOut)), label = "pulse")
 
 enum class Buzz { SAVED, CELEBRATION }
 

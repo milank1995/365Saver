@@ -54,7 +54,6 @@
     <string name="entry_removed">एंट्री वापस ली।</string>
     <string name="status_saved">बचाया</string>
     <string name="status_pending">बाकी</string>
-    <string name="month_total">इस महीने %1$s</string>
     <string name="kept_in">कहाँ रखा</string>
     <string name="share_progress">अपनी प्रगति शेयर करें</string>
     <string name="share">शेयर करें</string>
@@ -97,13 +96,9 @@
     <string name="goal_done">लक्ष्य पूरा!</string>
     <string name="goal_not_in_time">इस चैलेंज में पूरा नहीं होगा।</string>
     <string name="no_estimate_yet">पहला दिन बचाएँ, फिर अनुमान दिखेगा।</string>
-    <string name="milestones">पड़ाव</string>
-    <string name="next_milestone">अगला पड़ाव सिर्फ़ %1$s दूर</string>
     <string name="want_sooner">जल्दी चाहिए?</string>
     <string name="extra_per_day">रोज़ %1$s ज़्यादा</string>
     <string name="sooner_by">%1$s तक, %2$s पहले</string>
-    <string name="move_slider">स्लाइडर खिसकाएँ</string>
-    <string name="choose_goal">लक्ष्य चुनें</string>
     <string name="goal_name">नाम</string>
     <string name="amount_with_symbol">रकम (%1$s)</string>
     <string name="new_challenge">नया चैलेंज</string>
@@ -240,4 +235,20 @@
         <item>श</item>
         <item>र</item>
     </string-array>
+    <string name="could_save">इतना बच सकता है</string>
+    <string name="could_by_now">%1$s तक। अभी %2$s</string>
+    <string name="possible_by">%1$s तक इतना संभव</string>
+    <string name="slide_to_explore">उंगली घुमाएँ</string>
+    <string name="open_first_day">पहला दिन खोलें</string>
+    <string name="open_today">आज का दिन खोलें</string>
+    <string name="save_todays">आज के %1$s बचाएँ</string>
+    <string name="saved_before">पहले से कुछ बचाया है? जोड़ें</string>
+    <string name="dots_colour">बचाते ही बिंदु रंगीन होगा</string>
+    <string name="month_could">इस महीने इतना बच सकता है</string>
+    <string name="count_saved">%1$s बचाए</string>
+    <string name="count_pending">%1$s बाकी</string>
+    <string name="could_up_to">%1$s तक बच सकता है</string>
+    <string name="edit">बदलें</string>
+    <string name="edit_goal">लक्ष्य बदलें</string>
+    <string name="goal_how_much">%1$s के लिए कितना?</string>
 </resources>

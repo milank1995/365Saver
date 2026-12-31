@@ -10,13 +10,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -42,15 +42,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -103,11 +106,11 @@ fun FitText(text: String, size: Int, color: Color, weight: FontWeight, modifier:
  * [maxScale] limits the phone font.
  */
 @Composable
-fun FittedNumber(text: String, widest: String, size: Int, maxScale: Float, modifier: Modifier = Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+fun FittedNumber(text: String, widest: String, size: Int, maxScale: Float, modifier: Modifier = Modifier, color: Color = colors.onSurface) = BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style = LocalTextStyle.current.merge(
-        color = colors.onSurface, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em, fontFeatureSettings = "tnum", lineHeight = 1.1.em,
+        color = color, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em, fontFeatureSettings = "tnum", lineHeight = 1.1.em,
     )
     val largest = with(density) { (size.dp * minOf(fontScale, maxScale)).toSp() }
     val fontSize = remember(widest, largest, constraints.maxWidth, style) {
@@ -119,11 +122,11 @@ fun FittedNumber(text: String, widest: String, size: Int, maxScale: Float, modif
 
 /** Two buttons next to each other, or below each other when it is tight. */
 @Composable
-fun ButtonPair(modifier: Modifier = Modifier, firstWeight: Float = 1f, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+fun ButtonPair(modifier: Modifier = Modifier, firstWeight: Float = 1f, gap: Int = 8, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     if (isTight()) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier); second(Modifier) }
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(gap.dp)) { first(Modifier); second(Modifier) }
     } else {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { first(Modifier.weight(firstWeight)); second(Modifier.weight(1f)) }
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap.dp)) { first(Modifier.weight(firstWeight)); second(Modifier.weight(1f)) }
     }
 }
 
@@ -152,7 +155,7 @@ fun IconTile(@DrawableRes id: Int, accent: Accent) {
 
 /** The one main button of a page or a panel: white on the dark pages, green on a sheet. */
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
     val look = if (LocalGround.current == Ground.PAGE) {
         ButtonDefaults.buttonColors(Color.White, Night, Color.White.copy(alpha = .14f), Color.White.copy(alpha = .5f))
     } else {
@@ -161,8 +164,60 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean 
     Button(
         onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = CircleShape, colors = look,
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+    ) {
+        if (icon != null) {
+            AppIcon(icon, size = 20, tint = LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    }
 }
+
+/** A flat button on a page, for what can be done besides the main thing. */
+@Composable
+fun SoftButton(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else .4f }.clip(CircleShape).background(colors.surfaceVariant)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        AppIcon(icon, size = 20)
+        FitText(text, 15, colors.onSurface, FontWeight.SemiBold, Modifier.weight(1f, fill = false))
+    }
+}
+
+/** The small button in the corner of a card. */
+@Composable
+fun CornerButton(text: String, @DrawableRes icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier.graphicsLayer { alpha = if (enabled) 1f else .4f }.clip(CircleShape).background(colors.surfaceVariant)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AppIcon(icon, size = 16)
+        FitText(text, 13, colors.onSurface, FontWeight.Medium, maxScale = if (isTight()) 1.2f else 1.6f)
+    }
+}
+
+/** What a card is about, in its colour. */
+@Composable
+fun RowScope.HeadLabel(@DrawableRes icon: Int?, text: String, accent: Accent, iconModifier: Modifier = Modifier) {
+    if (icon != null) AppIcon(icon, iconModifier, size = 20, tint = accent.color)
+    FitText(text, 15, accent.color, FontWeight.SemiBold, Modifier.weight(1f))
+}
+
+/** A flat box with a title. */
+@Composable
+fun TitledBox(title: String?, content: @Composable ColumnScope.() -> Unit) = Outlined(Modifier.padding(top = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        if (title != null) Text(title, Modifier.padding(bottom = 10.dp), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        content()
+    }
+}
+
+/** Tall phones get a little more room for the chart and the days of a month. */
+@Composable
+fun isTall(): Boolean = LocalConfiguration.current.screenHeightDp >= 820
 
 /** The second choice is plain text, so that it never competes with the main button. */
 @Composable
@@ -195,11 +250,6 @@ fun OnOff(on: Boolean) {
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) {
     Text(text, modifier, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, textAlign = align)
-}
-
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(top = 24.dp, bottom = 10.dp), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
 }
 
 /** A flat box. It gets an outline when it is chosen; [tinted] gives it a soft background in its colour. */
