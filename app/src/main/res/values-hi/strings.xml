@@ -120,6 +120,8 @@
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>
     <string name="vibration">वाइब्रेशन</string>
+    <string name="usage_data">इस्तेमाल का डेटा भेजें</string>
+    <string name="usage_data_text">गड़बड़ियाँ ठीक करने में मदद करता है। आपकी रकम कभी नहीं जाती।</string>
     <string name="reminder">रिमाइंडर</string>
     <string name="reminder_question">रोज़ कब याद दिलाएँ?</string>
     <string name="reminder_start">याद दिलाएँ</string>

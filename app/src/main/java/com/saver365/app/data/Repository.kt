@@ -1,5 +1,6 @@
 package com.saver365.app.data
 
+import com.saver365.app.growth.marksForNewChallenge
 import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Countries
 import com.saver365.app.logic.Country
@@ -36,7 +37,7 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
 
     suspend fun startNew(start: LocalDate, order: List<Int>, maxUnits: Int) {
         dao.startNew(start.toEpochDay(), order, maxUnits)
-        store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, swapMonth = 0, swapCount = 0) }
+        store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, swapMonth = 0, swapCount = 0, counted = marksForNewChallenge(it.counted), lostStreakOn = -1) }
     }
 
     suspend fun startEarlier(start: LocalDate, order: List<Int>, maxUnits: Int) = dao.startEarlier(start.toEpochDay(), order, maxUnits)
@@ -54,15 +55,18 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
         return c.amountAt(index)
     }
 
-    /** Removes the savings, the goal and the reminder. Country, theme and language stay. */
+    /** Removes the savings, the goal and the reminder. Country, theme, language and the choice about usage data stay. */
     suspend fun deleteAll() {
         dao.clearAll()
-        store.update { Settings(countryCode = it.countryCode, theme = it.theme) }
+        store.update { Settings(countryCode = it.countryCode, theme = it.theme, shareUsage = it.shareUsage) }
     }
 
     suspend fun backup(): Backup? = dao.backup(store.flow.first())
 
-    suspend fun restore(backup: Backup) = dao.restore(backup) { store.update { backup.settings } }
+    /** Usage data that was switched off here stays off, whatever the file says. */
+    suspend fun restore(backup: Backup) = dao.restore(backup) {
+        store.update { now -> if (now.shareUsage == false) backup.settings.copy(shareUsage = false) else backup.settings }
+    }
 
     suspend fun swapDays(a: Int, dayA: Day, b: Int, dayB: Day) =
         dao.putDays(listOf(DayRow(a, dayB.number, dayA.opened, null), DayRow(b, dayA.number, dayB.opened, null)))

@@ -38,6 +38,12 @@ data class Settings(
     val shareAmount: Boolean = false,
     val shareColor: CardColor = CardColor.GREEN,
     val vibration: Boolean = true,
+    /** "Share usage data". Null until the user touched the switch; then the region decides, see sharesUsage. */
+    val shareUsage: Boolean? = null,
+    /** What was already reported as reached for the first time, see Milestones.kt. */
+    val counted: Set<String> = emptySet(),
+    /** The missed day that ended the last reported streak. */
+    val lostStreakOn: Int = -1,
 ) {
     /** Marks in [celebrated] that this goal was reached. */
     val goalKey: String get() = "goal$goalMinor$goalKind"
@@ -67,6 +73,9 @@ class SettingsStore(private val context: Context) {
             p[SHARE_AMOUNT] = s.shareAmount
             p[SHARE_COLOR] = s.shareColor.name
             p[VIBRATION] = s.vibration
+            if (s.shareUsage != null) p[SHARE_USAGE] = s.shareUsage else p.remove(SHARE_USAGE)
+            p[COUNTED] = s.counted
+            p[LOST_STREAK] = s.lostStreakOn
         }
     }
 
@@ -89,6 +98,9 @@ class SettingsStore(private val context: Context) {
             shareAmount = p[SHARE_AMOUNT] ?: d.shareAmount,
             shareColor = CardColor.entries.firstOrNull { it.name == p[SHARE_COLOR] } ?: d.shareColor,
             vibration = p[VIBRATION] ?: d.vibration,
+            shareUsage = p[SHARE_USAGE],
+            counted = p[COUNTED] ?: d.counted,
+            lostStreakOn = p[LOST_STREAK] ?: d.lostStreakOn,
         )
     }
 
@@ -109,5 +121,8 @@ class SettingsStore(private val context: Context) {
         val SHARE_AMOUNT = booleanPreferencesKey("share_amount")
         val SHARE_COLOR = stringPreferencesKey("share_color")
         val VIBRATION = booleanPreferencesKey("vibration")
+        val SHARE_USAGE = booleanPreferencesKey("share_usage")
+        val COUNTED = stringSetPreferencesKey("counted")
+        val LOST_STREAK = intPreferencesKey("lost_streak")
     }
 }

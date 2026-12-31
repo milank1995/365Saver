@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,7 +6,12 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
+
+// Crashlytics needs the mapping file to show readable names. It is sent to Firebase only when asked for: gradlew ... -PuploadMapping
+val uploadMapping = providers.gradleProperty("uploadMapping").isPresent
 
 android {
     namespace = "com.saver365.app"
@@ -15,21 +21,34 @@ android {
         applicationId = "com.saver365.app" // Permanent after the first Play Store release.
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = "1.0.0"
+        buildConfigField("boolean", "SENDS_USAGE", "true")
+        buildConfigField("boolean", "TEST_CRASH", "false")
     }
     buildTypes {
+        // Never sends anything to Firebase.
+        debug { buildConfigField("boolean", "SENDS_USAGE", "false") }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadMapping }
+        }
+        // The release build with the debug key, only to try Firebase on an emulator. It can crash on purpose.
+        create("check") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "TEST_CRASH", "true")
+            configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadMapping }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     // The user picks a language inside the app, so every language must be in each download.
     bundle { language { enableSplit = false } }
 }
@@ -52,6 +71,10 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.datastore)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.config)
     testImplementation(libs.junit)
     testImplementation(libs.json) // Android has org.json built in; the tests on the PC need their own copy.
 }

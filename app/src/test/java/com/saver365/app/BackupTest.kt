@@ -19,11 +19,18 @@ class BackupTest {
             countryCode = "IN", theme = ThemeMode.DARK, reminderOn = true, reminderMinute = 1290, reminderAsked = true, place = Place.UPI,
             goalKind = GoalKind.OTHER, goalName = "माँ का \"gift\" \\ 🎁\n", goalMinor = 12_345_678_901, celebrated = setOf("days30", "goal100PHONE"),
             helpShownOn = 14, swapMonth = 202612, swapCount = 2, shareAmount = true, shareColor = CardColor.WHITE, vibration = false,
+            shareUsage = false, counted = setOf("first_day", "streak_7"), lostStreakOn = 9,
         ),
     )
     private val file = BackupFile.write(full)
 
     private fun changed(change: JSONObject.() -> Unit) = JSONObject(file).apply(change).toString()
+    /** Everything that came with version 5 is missing in an older file. */
+    private fun old(version: Int, vararg missing: String) = changed {
+        put("version", version)
+        (listOf("shareUsage", "counted", "lostStreakOn") + missing).forEach { getJSONObject("settings").remove(it) }
+    }
+    private val before5 = full.settings.copy(shareUsage = null, counted = emptySet(), lostStreakOn = -1)
     private fun JSONObject.first(list: String) = getJSONArray(list).getJSONObject(0)
     private fun assertBad(text: String, what: String) {
         try {
@@ -48,25 +55,19 @@ class BackupTest {
 
     @Test fun fileHasAVersionNumber() = assertEquals(BackupFile.VERSION, JSONObject(file).getInt("version"))
 
-    @Test fun firstVersionCanStillBeRead() {
-        val old = changed {
-            put("version", 1)
-            getJSONObject("settings").remove("shareAmount")
-            getJSONObject("settings").remove("shareColor")
-            getJSONObject("settings").remove("vibration")
-        }
-        assertEquals(full.copy(settings = full.settings.copy(shareAmount = false, shareColor = CardColor.GREEN, vibration = true)), BackupFile.read(old))
-    }
+    @Test fun firstVersionCanStillBeRead() = assertEquals(
+        full.copy(settings = before5.copy(shareAmount = false, shareColor = CardColor.GREEN, vibration = true)),
+        BackupFile.read(old(1, "shareAmount", "shareColor", "vibration")),
+    )
 
-    @Test fun secondVersionCanStillBeRead() {
-        val old = changed {
-            put("version", 2)
-            getJSONObject("settings").remove("vibration")
-        }
-        assertEquals(full.copy(settings = full.settings.copy(vibration = true)), BackupFile.read(old))
-    }
+    @Test fun secondVersionCanStillBeRead() = assertEquals(full.copy(settings = before5.copy(vibration = true)), BackupFile.read(old(2, "vibration")))
 
-    @Test fun thirdVersionCanStillBeRead() = assertEquals(full, BackupFile.read(changed { put("version", 3) }))
+    @Test fun thirdAndFourthVersionCanStillBeRead() = listOf(3, 4).forEach { assertEquals(full.copy(settings = before5), BackupFile.read(old(it))) }
+
+    @Test fun usageDataThatWasNeverTouchedStaysOpen() {
+        val b = full.copy(settings = full.settings.copy(shareUsage = null))
+        assertEquals(b, BackupFile.read(BackupFile.write(b)))
+    }
 
     @Test fun everyCardColourIsKept() = CardColor.entries.forEach {
         val b = full.copy(settings = full.settings.copy(shareColor = it))

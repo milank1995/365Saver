@@ -28,8 +28,8 @@ class NewerBackupException : Exception()
 
 /** Writes and reads the backup file. Reading checks every value, so a wrong file never reaches the saved data. */
 object BackupFile {
-    /** 2 added the choices for the share card, 3 the vibration switch, 4 two more colours of the share card. Raise this when the format changes, and keep [read] able to read the older versions. */
-    const val VERSION = 4
+    /** 2 added the choices for the share card, 3 the vibration switch, 4 two more colours of the share card, 5 the switch for usage data and what was counted. Raise this when the format changes, and keep [read] able to read the older versions. */
+    const val VERSION = 5
     const val MAX_BYTES = 2_000_000
 
     private const val APP = "365Saver"
@@ -65,6 +65,9 @@ object BackupFile {
         .put("shareAmount", s.shareAmount)
         .put("shareColor", s.shareColor.name)
         .put("vibration", s.vibration)
+        .put("shareUsage", s.shareUsage ?: JSONObject.NULL)
+        .put("counted", JSONArray(s.counted.sorted()))
+        .put("lostStreakOn", s.lostStreakOn)
 
     private fun <T> array(items: List<T>, toJson: (T) -> JSONObject) = JSONArray().apply { items.forEach { put(toJson(it)) } }
 
@@ -108,7 +111,6 @@ object BackupFile {
         check(country == null || Countries.all.any { it.code == country }, "country")
         val name = goal.text("name")
         check(name.length <= MAX_NAME, "goal name")
-        val celebrated = s.getJSONArray("celebrated")
         return Settings(
             countryCode = country,
             theme = s.enum("theme"),
@@ -119,13 +121,16 @@ object BackupFile {
             goalKind = goal.enum("kind"),
             goalName = name,
             goalMinor = goal.long("amountMinor", 0..MAX_MINOR),
-            celebrated = (0 until celebrated.length()).map { celebrated.get(it) as? String ?: bad("celebrated") }.toSet(),
+            celebrated = s.texts("celebrated"),
             helpShownOn = s.int("helpShownOn", -100..366),
             swapMonth = s.int("swapMonth", 0..999_999),
             swapCount = s.int("swapCount", 0..SWAPS_PER_MONTH),
             shareAmount = if (version >= 2) s.bool("shareAmount") else false,
             shareColor = if (version >= 2) s.enum("shareColor") else CardColor.GREEN,
             vibration = if (version >= 3) s.bool("vibration") else true,
+            shareUsage = if (version < 5 || (s.has("shareUsage") && s.isNull("shareUsage"))) null else s.bool("shareUsage"),
+            counted = if (version >= 5) s.texts("counted") else emptySet(),
+            lostStreakOn = if (version >= 5) s.int("lostStreakOn", -1..366) else -1,
         )
     }
 
@@ -136,6 +141,7 @@ object BackupFile {
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
     private fun JSONObject.text(key: String): String = get(key) as? String ?: bad(key)
+    private fun JSONObject.texts(key: String): Set<String> = getJSONArray(key).let { list -> (0 until list.length()).map { list.get(it) as? String ?: bad(key) }.toSet() }
     private fun JSONObject.bool(key: String): Boolean = get(key) as? Boolean ?: bad(key)
     private fun JSONObject.long(key: String, allowed: LongRange): Long {
         val value = when (val v = get(key)) { is Int -> v.toLong(); is Long -> v; else -> bad(key) }

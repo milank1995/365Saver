@@ -108,6 +108,7 @@ data class UiState(val settings: Settings, val country: Country, val challenge: 
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = (app as SaverApp).repository
+    val phoneCountry: String get() = repository.phoneCountry
 
     /** Null while the saved data is being read. */
     val state = combine(repository.settings, repository.challenge) { settings, challenge ->
@@ -416,6 +417,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.updateSettings { it.copy(vibration = on) }
         buzz(Buzz.SAVED, s.settings.copy(vibration = on))
     }
+
+    fun setShareUsage(on: Boolean) = write { repository.updateSettings { it.copy(shareUsage = on) } }
 
     fun setShareAmount(show: Boolean) = write { repository.updateSettings { it.copy(shareAmount = show) } }
     fun setShareColor(color: CardColor) = write { repository.updateSettings { it.copy(shareColor = color) } }

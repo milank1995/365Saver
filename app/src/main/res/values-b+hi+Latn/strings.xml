@@ -120,6 +120,8 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="vibration">Vibration</string>
+    <string name="usage_data">Usage data bhejein</string>
+    <string name="usage_data_text">Problems theek karne mein madad karta hai. Aapki amount kabhi nahi jaati.</string>
     <string name="reminder">Reminder</string>
     <string name="reminder_question">Roz kab yaad dilayein?</string>
     <string name="reminder_start">Yaad dilao</string>

@@ -120,6 +120,8 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="vibration">Vibration</string>
+    <string name="usage_data">Share usage data</string>
+    <string name="usage_data_text">Helps fix problems. Never includes your amounts.</string>
     <string name="reminder">Reminder</string>
     <string name="reminder_question">When should we remind you?</string>
     <string name="reminder_start">Remind me</string>

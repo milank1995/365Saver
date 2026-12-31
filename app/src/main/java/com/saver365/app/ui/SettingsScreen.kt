@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.saver365.app.R
+import com.saver365.app.growth.sharesUsage
 import com.saver365.app.logic.BASE_MAX
 import com.saver365.app.logic.DOUBLE_MAX
 import com.saver365.app.logic.LIGHT_MAX
@@ -80,6 +81,11 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         Line()
         ItemRow(R.drawable.ic_vibration, Accent.GREEN, stringResource(R.string.vibration), null, Modifier.toggleable(settings.vibration, role = Role.Switch) { vm.setVibration(it) }) {
             OnOff(settings.vibration)
+        }
+        Line()
+        val shares = sharesUsage(settings, vm.phoneCountry)
+        ItemRow(R.drawable.ic_chart, Accent.TEAL, stringResource(R.string.usage_data), stringResource(R.string.usage_data_text), Modifier.toggleable(shares, role = Role.Switch) { vm.setShareUsage(it) }) {
+            OnOff(shares)
         }
     }
 

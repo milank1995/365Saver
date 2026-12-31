@@ -8,11 +8,25 @@ import androidx.compose.runtime.setValue
 import com.saver365.app.data.Repository
 import com.saver365.app.data.SaverDb
 import com.saver365.app.data.SettingsStore
+import com.saver365.app.growth.DayKind
+import com.saver365.app.growth.Event
+import com.saver365.app.growth.FirebaseGrowth
+import com.saver365.app.growth.Growth
+import com.saver365.app.growth.NoGrowth
+import com.saver365.app.growth.PlaceName
+import com.saver365.app.growth.lostStreakAt
+import com.saver365.app.growth.newMilestones
+import com.saver365.app.growth.sharesUsage
+import com.saver365.app.logic.Challenge
+import com.saver365.app.logic.Stats
 import com.saver365.app.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class SaverApp : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -28,10 +42,40 @@ class SaverApp : Application() {
         )
     }
 
+    val growth: Growth by lazy { runCatching<Growth> { FirebaseGrowth(this) }.getOrElse { NoGrowth() } }
+
     override fun onCreate() {
         super.onCreate()
+        scope.launch {
+            repository.settings.map { sharesUsage(it, repository.phoneCountry) }.distinctUntilChanged().collect { growth.allow(it) }
+        }
         // The widget follows every change to the savings or the country.
         scope.launch { repository.challenge.collect { TodayWidget.refresh(this@SaverApp) } }
+    }
+
+    /** Reports a day that was just saved, in the app or from the reminder. [after] already has it. */
+    suspend fun reportSaved(after: Challenge, index: Int) {
+        val today = after.indexOf(LocalDate.now())
+        val place = after.days[index].place ?: return
+        growth.send(Event.daySaved(if (index == today) DayKind.TODAY else DayKind.LATE, PlaceName.of(place)))
+        // Decided while the settings are being written, so that two saves at once do not report the same thing.
+        var reached = emptyList<Pair<String, Event>>()
+        repository.updateSettings { s ->
+            reached = newMilestones(Stats(after, today), index, s.counted)
+            s.copy(counted = s.counted + reached.map { it.first })
+        }
+        reached.forEach { (_, event) -> growth.send(event) }
+    }
+
+    /** Reports once that a streak of three or more days ended. */
+    suspend fun reportLostStreak(challenge: Challenge) {
+        val missed = lostStreakAt(Stats(challenge, challenge.indexOf(LocalDate.now()))) ?: return
+        var isNew = false
+        repository.updateSettings { s ->
+            isNew = missed > s.lostStreakOn
+            if (isNew) s.copy(lostStreakOn = missed) else s
+        }
+        if (isNew) growth.send(Event.streakLost)
     }
 
     fun refreshWidget() { scope.launch { TodayWidget.refresh(this@SaverApp) } }

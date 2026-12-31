@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "264048780722",
+    "project_id": "saver-d94a3",
+    "storage_bucket": "saver-d94a3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:264048780722:android:0d93a3f5d36897bd9bf0ab",
+        "android_client_info": {
+          "package_name": "com.saver365.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3RRU5iocrZoL0F6vgXgwodjnD7xRsCZk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
