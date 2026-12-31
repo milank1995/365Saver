@@ -32,7 +32,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -271,17 +270,9 @@ fun ThemePanel(vm: AppViewModel, state: UiState) {
 
 private val DarkPanel = Color(0xFF1D3F35)
 
-/** Whether Android saves app data by itself. Null when the phone does not tell. */
-fun Context.googleBackupOn(): Boolean? = try {
-    when (SystemSettings.Secure.getInt(contentResolver, "backup_enabled", -1)) { 1 -> true; 0 -> false; else -> null }
-} catch (_: SecurityException) {
-    null
-}
-
-/** The automatic backup belongs to Android, so the app shows its state and has no switch for it. */
+/** The automatic backup belongs to Android, which tells an app neither how to switch it nor whether it is on. So there is only a note. */
 @Composable
 fun BackupPanel(vm: AppViewModel) {
-    val context = LocalContext.current
     // The panel closes first, because a message at the bottom would be hidden behind it.
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) { vm.panel = null; vm.saveBackup(uri) }
@@ -292,14 +283,8 @@ fun BackupPanel(vm: AppViewModel) {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) { vm.panel = null; vm.export(uri) }
     }
-    val on = remember { context.googleBackupOn() }
     PanelHead(R.drawable.ic_backup, Accent.TEAL, stringResource(R.string.backup_and_data), stringResource(R.string.backup_text))
-    PlainRow(stringResource(R.string.automatic_backup)) {
-        Text(
-            stringResource(when (on) { true -> R.string.on; false -> R.string.off; null -> R.string.backup_by_phone }),
-            color = if (on == true) colors.primary else colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold,
-        )
-    }
+    PlainRow(stringResource(R.string.automatic_backup)) { Muted(stringResource(R.string.backup_by_google)) }
     TileRow(
         3, Modifier.padding(top = 8.dp),
         { Tile(R.drawable.ic_file, Accent.BLUE, stringResource(R.string.save_file), it) { saveFile.launch("365Saver-backup-${vm.today}.json") } },

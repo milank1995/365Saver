@@ -23,7 +23,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,7 +46,6 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
     ChallengeCard(vm, state, stats)
 
-    val backup = remember { context.googleBackupOn() }?.let { stringResource(if (it) R.string.on else R.string.off) }
     Group {
         val label = stringResource(R.string.reminder)
         // Two parts to tap: the row opens the panel, the switch turns it on and off at once.
@@ -70,7 +68,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         Line()
         Item(R.drawable.ic_widget, Accent.BLUE, stringResource(R.string.widget)) { vm.open(Screen.WIDGET) }
         Line()
-        Item(R.drawable.ic_backup, Accent.TEAL, stringResource(R.string.backup_and_data), backup) { vm.panel = Panel.AutomaticBackup }
+        Item(R.drawable.ic_backup, Accent.TEAL, stringResource(R.string.backup_and_data)) { vm.panel = Panel.AutomaticBackup }
     }
 
     Group {

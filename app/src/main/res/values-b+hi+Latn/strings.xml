@@ -235,7 +235,6 @@
     <string name="your_challenge">Aapka challenge</string>
     <string name="backup_and_data">Backup aur data</string>
     <string name="automatic_backup">Apne aap backup</string>
-    <string name="on">Chalu</string>
     <string name="off">Band</string>
     <string name="version">Version %1$s</string>
     <string name="widget">Widget</string>
@@ -252,5 +251,5 @@
     <string name="color_blue">Blue</string>
     <string name="color_plum">Purple</string>
     <string name="how_first_week">Pehle 7 din amount chhote rahenge.</string>
-    <string name="backup_by_phone">Apne aap</string>
+    <string name="backup_by_google">Google se</string>
 </resources>

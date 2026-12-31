@@ -235,7 +235,6 @@
     <string name="your_challenge">आपका चैलेंज</string>
     <string name="backup_and_data">बैकअप और डेटा</string>
     <string name="automatic_backup">अपने आप बैकअप</string>
-    <string name="on">चालू</string>
     <string name="off">बंद</string>
     <string name="version">वर्शन %1$s</string>
     <string name="widget">विजेट</string>
@@ -252,5 +251,5 @@
     <string name="color_blue">नीला</string>
     <string name="color_plum">बैंगनी</string>
     <string name="how_first_week">पहले 7 दिन रकम छोटी रहेगी।</string>
-    <string name="backup_by_phone">अपने आप</string>
+    <string name="backup_by_google">Google से</string>
 </resources>

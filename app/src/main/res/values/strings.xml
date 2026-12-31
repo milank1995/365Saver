@@ -236,7 +236,6 @@
     <string name="your_challenge">Your challenge</string>
     <string name="backup_and_data">Backup and data</string>
     <string name="automatic_backup">Automatic backup</string>
-    <string name="on">On</string>
     <string name="off">Off</string>
     <string name="version">Version %1$s</string>
     <string name="widget">Widget</string>
@@ -253,5 +252,5 @@
     <string name="color_blue">Blue</string>
     <string name="color_plum">Purple</string>
     <string name="how_first_week">The first 7 days stay small.</string>
-    <string name="backup_by_phone">Automatic</string>
+    <string name="backup_by_google">By Google</string>
 </resources>
