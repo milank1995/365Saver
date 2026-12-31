@@ -8,12 +8,13 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Status
 
-- Version 1.0.0 (versionCode 5). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 52 unit tests pass (savings rules, start dates, chart, backup file, money, the six-month test file).
+- Version 1.0.0 (versionCode 6). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
+- Builds without errors; all 61 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, the six-month test file).
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
   small and tall screens, the largest font, Indonesia, no animations, and the release build (R8) signed with the debug key for the test.
 - After that a real light theme and a calmer dark theme came in (stage 6): checked on the emulator in both themes and all three languages.
+- Stage 7 brought the new app icon, Firebase and the switch "Share usage data". What was checked is in `reports/stage7.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -25,6 +26,9 @@ text keys in English. Before a big change to the design or the rules, say what y
   and Gradle 8.13 stops with only "25.0.2" as the message.
 - `test-data/365Saver-test-6-months.json` is a made-up backup to try the app with much data. `SixMonthsFileTest.kt` makes and checks it.
 - `gradlew.bat assembleRelease` builds the release version, unsigned. Run it alone, not together with the tests: once that hung.
+- The build type `check` is the release build with the debug key: `gradlew.bat assembleCheck`. It sends to Firebase, so keep the emulator offline or
+  the switch off unless Firebase itself is tested. Debug builds never send. `am start ... --ez test_crash true` makes a test crash, only in `check`.
+- The R8 mapping file goes to Crashlytics only with `-PuploadMapping`. The release for Google Play needs it, or crashes have unreadable names.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
   on their own phone.
@@ -74,9 +78,13 @@ text keys in English. Before a big change to the design or the rules, say what y
   question or in-app updates is in the app yet.
 
 - Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,
-  goal and settings, but not the language, which Android stores. Version 4 is the newest; older apps cannot read it. The user saves it where they like.
+  goal and settings, but not the language, which Android stores. Version 5 is the newest; older apps cannot read it. The user saves it where they like.
 - Restore replaces everything after a centre dialog, and only when the whole file is valid. If the phone does not allow
   notifications, the reminder comes back switched off.
+- Usage data (`growth/`): off by default when the phone's region or the chosen country is in the EEA, the UK or Switzerland. Off means that nothing
+  at all is sent, so Remote Config is not fetched then either. A choice that was made stays after "Delete all data" and wins over a backup file.
+- A tap on the switch "Share usage data" itself is never reported: before it is on, nothing may be sent.
+- `streak_7` and the like are sent once per phone (`Settings.counted`), `challenge_complete` once per challenge.
 - Share card (`ShareScreen.kt`): a 1080 x 1350 PNG in the cache folder, shared through FileProvider, no permission. The
   amount is hidden by default. Its % counts saved days, like the figures below it, with one decimal so that the first days are
   not 0%; the Today page counts money.
@@ -127,6 +135,10 @@ text keys in English. Before a big change to the design or the rules, say what y
 - New animations go through `Motion.kt`: one `Moment` each, and nothing moves when `LocalMotion` is false.
 - `uiMode` stays in `configChanges` of the manifest and `TellAndroid` in `Theme.kt`, or a theme change restarts the app and the first window has
   the wrong colour.
+- Everything that can be tapped goes through `Taps.kt` (`tappable`, `choosable`, `switchable`, `reported`) with a name from `Tap`; a test looks for others.
+- Names for Firebase stand only in `growth/Names.kt`. Only `growth/` may import Firebase; screens use `Growth`. A choice that shows an amount or a
+  date has one name for all its values.
+- Firebase stays on 34.x until the project moves to Kotlin 2.3 or newer; Analytics from 35 on needs it.
 - Never put the signing key or its password in this folder.
 
 ## Next
