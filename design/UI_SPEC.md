@@ -1,7 +1,7 @@
 # 365Saver UI spec
 
 The approved design. `prototype.html` is the source of truth for look, texts and motion: when this file and the prototype
-disagree, follow the prototype and tell the owner. The `screens-*.png` files show every page and panel in English.
+disagree, follow the prototype and tell the owner. `screens-1` to `screens-4` show every page and panel in the dark theme, `screens-5` the main pages in the light theme.
 
 How to read the prototype: styles are in the `<style>` blocks (later rules win), texts in `const T` as
 `[Hinglish, English, Hindi]`, pages in `const V`, panels in `const SH`, icon paths in `const IC` (viewBox `0 -960 960 960`).
@@ -17,11 +17,33 @@ Sizes in px are dp (sp for text). The phone frame, the side panel, "Phone ka siz
 
 ## 2. Look
 
-Every page is dark, in both themes. The theme setting changes only bottom sheets, dialogs and the menu bar.
+Two full themes: dark, light, and "Same as phone" (default). A change applies at once, without a blink and without restarting.
+In the light theme the page is pale and the boxes are white, but the one main card stays deep green glass. In the prototype
+the light rules start with `.lite`; everything else is the dark theme.
 
-**Page background**: `#0D2A22`, with two soft glows drawn as radial gradients behind the header: left top in the page colour
-(62%), right side about 250 dp down (50%). Both are plain gradients. No blur anywhere (`Modifier.blur`, `RenderEffect`):
-cheap phones must stay fast. Status bar icons are light.
+| | Dark | Light |
+|---|---|---|
+| Page | `#0D2A22`, glows 62% and 50% | `#F0F5F2`, glows 24% and 16% |
+| Text, muted text | `#FFFFFF`, `#C3D8D0` | `#14211C`, `#51605A` |
+| Main card | glass on the page | solid `#12382D` with the two glows (62%, 46%) and a white 14% to 3% gradient on top; inside it all dark-page colours apply |
+| Cards behind the Today card | faint white edges | `#5D8577`, `#A3BDB3` |
+| Flat boxes, tiles, rows | white 8% | `#FFFFFF`, 1 dp line `#DFE8E4`, very soft shadow |
+| Dividers | white 18% | `#DBE5E0` |
+| Main button in the card | white, text `#0D2A22` | the same |
+| Main button outside the card | white, text `#0D2A22` | `#1F6652`, white text |
+| Selected choice in the card | mint `#A9E0CD`, text `#0D2A22` | the same |
+| Selected choice outside the card | mint `#A9E0CD`, text `#0D2A22` | `#1F6652`, white text |
+| Menu | `#17392F`, active mint with dark text | `#FFFFFF`, active `#1F6652` with white text |
+| Saved day in the week | mint, dark tick | `#1F6652`, white tick |
+| Accents outside the card | dark-page column below | light-sheet column below, but orange `#A8520D` |
+| Status and navigation bar icons | light | dark |
+
+White is only for the one main button (dark theme) and never for a selected choice. The celebration, the share card and the
+home screen widget look the same in both themes.
+
+**Page background**: the page colour with two soft glows drawn as radial gradients behind the header: left top in the page colour
+(62%), right side about 250 dp down (50%). Strengths are for dark; light is in the table above. Both are plain gradients. No blur anywhere (`Modifier.blur`, `RenderEffect`):
+cheap phones must stay fast. 
 
 | Token | On dark pages | On light sheets | On dark sheets | Glow |
 |---|---|---|---|---|
@@ -43,19 +65,19 @@ Muted text on dark pages `#C3D8D0`. Sheets: light `#FFFFFF`, dark `#14322A`.
   Start date = chosen month, Language green, everything else teal
 
 **Glass card**: gradient at 140 degrees from white 19% to white 7%, 1 dp border white 22%, radius 20, soft shadow.
-One glass card per page, the main one. Every other box is flat: white 8%, radius 20, no border.
+One glass card per page, the main one. Every other box is flat, radius 20.
 
 **Text**: the phone's font. Main tab titles 24 bold, other titles 20 bold. Big number 52 to 64 bold, tight letter spacing,
 smaller when the currency is long so it never wraps or leaves the card. Body 15, small 13, nothing below 12.
 
 **Spacing**: page sides 16. Between boxes 12. Between groups 20. Inside a card 20.
 
-**Controls**: main button is a full pill, 52 high, white with `#0D2A22` text on dark pages, green on sheets. One main button
+**Controls**: main button is a full pill, 52 high, colours in the table above, green on sheets. One main button
 per page or panel; the second choice is plain text. Touch targets at least 44 where there is room. Switches 50 x 30.
-Selected choice = white fill with dark text.
 
-**Menu**: floating white pill, 16 from the edges, 64 high, four icons (home, calendar, bars, flag). Only the active one has a
-green pill with its label. It shows on Today, Calendar, Progress and Goal.
+
+**Menu**: floating pill, 16 from the edges, 64 high, four icons (home, calendar, bars, flag). Only the active one has a
+coloured pill with its label. It shows on Today, Calendar, Progress and Goal.
 
 **Icons**: Google Material Symbols Rounded. One icon, one meaning: plan `tune`, smaller amount `arrow_downward`, new challenge
 `restart_alt`-like arrow, how it works `help`, "you could save" `trending_up`, starting soon `event_upcoming`.
@@ -138,7 +160,7 @@ confirming, the celebration takes the whole screen.
 - **Goal amount** and **Custom plan**: live line with the date or the year total. Off until the amount is valid.
 - **Backup and data**: status, switch, Save file, Restore, Spreadsheet, and Delete all data as quiet red text. If automatic
   backup cannot be switched off by the app, show its state instead of a fake switch.
-- **Theme**: three small previews.
+- **Theme**: three small previews that show the real look: page, green card, box.
 - **Confirm** (remove, new challenge): red main button, Cancel as text.
 - **Help when heavy**: old and new maximum side by side.
 - **Celebration**: rays, falling confetti behind the text, trophy or goal icon, the total counting up, Share it, Continue.
