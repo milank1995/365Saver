@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
@@ -45,11 +46,16 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
+
+/** The total on the Today page runs for about a second before anything else comes up. */
+private const val CELEBRATE_AFTER_MS = 1700L
 
 enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, EDIT_GOAL, SHARE }
 
@@ -105,6 +111,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     var today: LocalDate by mutableStateOf(LocalDate.now())
         private set
+    /** Until the next day opens. */
+    var hoursLeft by mutableIntStateOf(24 - LocalTime.now().hour)
+        private set
     var panel: Panel? by mutableStateOf(null)
     var monthOffset by mutableIntStateOf(0)
     var draft by mutableStateOf(newDraft())
@@ -159,6 +168,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshDate() {
         val before = today
         today = LocalDate.now()
+        hoursLeft = 24 - LocalTime.now().hour
         // A challenge that is being set up starts today, unless another day was picked.
         if (today != before && draft.start == before) draft = newDraft()
         if (panel != null) return
@@ -201,6 +211,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         state.first { shown -> shown?.challenge?.days?.map { it.number } == order }
         draft = newDraft()
         openTab(Screen.TODAY)
+    }
+
+    /** Only while the challenge has not begun, so that no saving can get lost. */
+    fun canStartToday(c: Challenge): Boolean = c.indexOf(today) < 0 && c.days.none { it.opened || it.saved }
+
+    /** Starts the waiting challenge now, with the same plan. Extras that were already added stay. */
+    fun startToday() = write { s ->
+        val c = s.challenge ?: return@write
+        if (canStartToday(c)) repository.startEarlier(today, newDraft().order, c.planAt(0))
     }
 
     fun setLanguage(tag: String) { getApplication<SaverApp>().pickedLanguage = tag }
@@ -249,12 +268,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveDay(index: Int) = write { s ->
         val c = s.challenge ?: return@write
         val day = c.days[index].copy(opened = true, place = s.settings.place)
+        val isToday = index == c.indexOf(today)
+        // On the Today page the card itself shows what was saved.
+        val onCard = isToday && screen == Screen.TODAY && panel == null
         panel = null
-        if (index == c.indexOf(today)) moments.add(Moment.DAY_SAVED)
+        if (onCard) moments.add(Moment.DAY_SAVED)
         repository.setDay(index, day)
-        if (index == c.indexOf(today)) Reminder.hide(getApplication())
-        say(R.string.amount_saved, s.money.text(c.amountAt(index)))
-        celebrate(s, c.copy(days = c.days.toMutableList().also { it[index] = day }))
+        if (isToday) Reminder.hide(getApplication())
+        val after = c.copy(days = c.days.toMutableList().also { it[index] = day })
+        if (onCard) {
+            buzz(Buzz.SAVED, s.settings)
+            celebrateLater(index, c)
+        } else {
+            say(R.string.amount_saved, s.money.text(c.amountAt(index)))
+            celebrate(s, after)
+        }
     }
 
     fun removeDay(index: Int) = write { s ->
@@ -314,8 +342,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private var later: Job? = null
+
+    /** Lets the total finish first. Nothing comes when the saving was taken back in the meantime. */
+    private fun celebrateLater(index: Int, saved: Challenge) {
+        later?.cancel()
+        later = viewModelScope.launch {
+            delay(CELEBRATE_AFTER_MS)
+            snapshotFlow { panel }.first { it == null }
+            val now = state.value ?: return@launch
+            val c = now.challenge ?: return@launch
+            if (c.start == saved.start && c.days.getOrNull(index)?.saved == true) celebrate(now, c, buzzed = true)
+        }
+    }
+
     /** Shows a milestone, the finished goal or, after the very first save, the reminder question. Also vibrates. */
-    private suspend fun celebrate(s: UiState, c: Challenge, onlyGoal: Boolean = false) {
+    private suspend fun celebrate(s: UiState, c: Challenge, onlyGoal: Boolean = false, buzzed: Boolean = false) {
         val stats = Stats(c, c.indexOf(today))
         val days = stats.savedIndices.size
         val done = s.settings.celebrated
@@ -323,7 +365,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val goalKey = s.settings.goalKey
         val milestone = !onlyGoal && (days == 30 || days == 100 || days == c.length) && dayKey !in done
         val goalReached = s.settings.goalMinor in 1..stats.saved && goalKey !in done
-        buzz(if (milestone || goalReached) Buzz.CELEBRATION else Buzz.SAVED, s.settings)
+        if (milestone || goalReached) buzz(Buzz.CELEBRATION, s.settings) else if (!buzzed) buzz(Buzz.SAVED, s.settings)
         when {
             milestone -> {
                 panel = Panel.DaysReached(days)

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -124,7 +123,7 @@ private fun Item(icon: Int, accent: Accent, title: Int, value: String? = null, l
 
 @Composable
 private fun SwitchItem(icon: Int, accent: Accent, title: Int, on: Boolean, onChange: () -> Unit) {
-    ItemRow(icon, accent, title, Modifier.toggleable(on, role = Role.Switch) { onChange() }) { Switch(on, onCheckedChange = null) }
+    ItemRow(icon, accent, title, Modifier.toggleable(on, role = Role.Switch) { onChange() }) { OnOff(on) }
     HorizontalDivider(Modifier.padding(start = 66.dp), color = colors.outlineVariant)
 }
 

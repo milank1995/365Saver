@@ -37,7 +37,6 @@
     <string name="got_it">Theek hai</string>
     <string name="details">Details</string>
     <string name="smaller">Chhota</string>
-    <string name="smaller_hint">Is mahine %1$s baar aur badal sakte ho.</string>
     <string name="swapped">%1$s ki jagah %2$s mila. Bada amount baad mein aayega.</string>
     <string name="first_week_note">Pehle 7 din amount chhote rahenge.</string>
     <string name="start_challenge">Shuru karo</string>
@@ -53,11 +52,9 @@
     <string name="settings">Settings</string>
     <string name="daily_max">Din ka max %1$s</string>
     <string name="total_saved">Kul bachat</string>
-    <string name="of_total">%1$s mein se</string>
     <string name="todays_day">Aaj ka din</string>
     <string name="tap_to_open">Tap karke kholo</string>
     <string name="day_of_year">Saal ka din %1$s</string>
-    <string name="save_amount">%1$s bachao</string>
     <string name="amount_saved">%1$s bach gaye</string>
     <string name="confirm_saved">%1$s bacha liye</string>
     <string name="undo">Wapas lo</string>
@@ -83,7 +80,6 @@
     <string name="color_dark">Dark</string>
     <string name="color_white">White</string>
     <string name="estimate">%1$s tak %2$s ho jayega</string>
-    <string name="starts_on">%1$s se shuru hoga</string>
     <string name="challenge_over">Challenge khatam</string>
     <string name="challenge_over_text">%1$s mein se %2$s din poore.</string>
     <string name="chart_so_far">Ab tak</string>
@@ -219,4 +215,27 @@
     <string name="notify_plain">Dekho aaj kitna bachana hai.</string>
     <string name="notify_open">Kholo</string>
     <string name="notify_later">1 ghante baad</string>
+    <string name="first_day">Aapka pehla din</string>
+    <string name="how_much_today">Aaj kitna bachana hai?</string>
+    <string name="amount_in_place">%1$s, %2$s mein</string>
+    <string name="next_day_in">Kal ka din %1$s ghante mein</string>
+    <string name="first_week">Pehla hafta: %1$s / 7</string>
+    <string name="last_7_days">Pichle 7 din</string>
+    <string name="goal_ask">Kis cheez ke liye bachana hai?</string>
+    <string name="goal_next_step">%1$s%% ke liye %2$s aur</string>
+    <string name="starting_soon">Shuru hone wala hai</string>
+    <string name="tomorrow">Kal</string>
+    <string name="first_day_on">%1$s ko pehla din khulega</string>
+    <string name="start_today">Aaj hi shuru karo</string>
+    <string name="close">Band karo</string>
+    <!-- Monday first. -->
+    <string-array name="weekdays">
+        <item>So</item>
+        <item>Ma</item>
+        <item>Bu</item>
+        <item>Gu</item>
+        <item>Sh</item>
+        <item>Sa</item>
+        <item>Ra</item>
+    </string-array>
 </resources>

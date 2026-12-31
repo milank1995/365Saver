@@ -48,7 +48,7 @@ import com.saver365.app.logic.Stats
 import kotlin.math.roundToInt
 
 fun goalIcon(kind: GoalKind): Int = when (kind) {
-    GoalKind.PHONE -> R.drawable.ic_phone
+    GoalKind.PHONE -> R.drawable.ic_goal_phone
     GoalKind.TRIP -> R.drawable.ic_flight
     GoalKind.BIKE -> R.drawable.ic_bike
     GoalKind.HOME -> R.drawable.ic_home
@@ -70,7 +70,7 @@ private fun kindName(kind: GoalKind): Int = when (kind) {
 }
 
 @Composable
-private fun goalName(settings: Settings): String =
+fun goalName(settings: Settings): String =
     if (settings.goalKind == GoalKind.OTHER) settings.goalName.ifBlank { stringResource(R.string.goal) } else stringResource(kindName(settings.goalKind))
 
 @Composable

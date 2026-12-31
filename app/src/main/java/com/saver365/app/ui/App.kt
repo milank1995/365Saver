@@ -7,23 +7,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -39,11 +41,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,10 +61,8 @@ import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
 import kotlinx.coroutines.launch
 
-private class Tab(val screen: Screen, val label: Int, val icon: Int, val selectedIcon: Int)
-
 private val Tabs = listOf(
-    Tab(Screen.TODAY, R.string.today, R.drawable.ic_today, R.drawable.ic_today_fill),
+    Tab(Screen.TODAY, R.string.today, R.drawable.ic_home, R.drawable.ic_home_fill),
     Tab(Screen.CALENDAR, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_fill),
     Tab(Screen.PROGRESS, R.string.progress, R.drawable.ic_chart, R.drawable.ic_chart_fill),
     Tab(Screen.GOAL, R.string.goal, R.drawable.ic_flag, R.drawable.ic_flag_fill),
@@ -68,7 +74,7 @@ fun App(vm: AppViewModel) {
     val current = state
     SaverTheme(current?.settings?.theme ?: ThemeMode.SYSTEM) {
         CompositionLocalProvider(LocalMotion provides motionAllowed()) {
-            Box(Modifier.fillMaxSize().background(colors.background)) {
+            Box(Modifier.fillMaxSize().background(Night)) {
                 if (current != null) Content(vm, current)
             }
         }
@@ -87,7 +93,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
     // Before the first challenge there are only two pages: language and plan.
     val screen = if (stats == null && vm.screen !in setOf(Screen.PLAN, Screen.START, Screen.COUNTRY)) Screen.LANGUAGE else vm.screen
     val setup = stats == null
-    val isTab = Tabs.any { it.screen == screen }
+    val isTab = Tabs.any { it.screen == screen } && !setup
 
     LaunchedEffect(Unit) {
         vm.messages.collect { message ->
@@ -107,25 +113,47 @@ private fun Content(vm: AppViewModel, state: UiState) {
         GoalForm(state.settings, if (state.settings.goalMinor > 0) state.money.input(state.settings.goalMinor) else "")
     }
 
-    Scaffold(
-        containerColor = colors.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (isTab && !setup) {
-                Column {
-                    HorizontalDivider(color = colors.outlineVariant)
-                    NavigationBar(containerColor = colors.background) {
-                        Tabs.forEach { tab ->
-                            val on = tab.screen == screen
-                            NavigationBarItem(
-                                selected = on, onClick = { vm.openTab(tab.screen) },
-                                icon = { Icon(painterResource(if (on) tab.selectedIcon else tab.icon), contentDescription = null) },
-                                label = { FitText(stringResource(tab.label), 12, LocalContentColor.current, FontWeight.Medium, maxScale = 1.2f) },
-                            )
+    Box(Modifier.fillMaxSize()) {
+        PageTheme {
+            PageBackground(pageAccent(vm, state, stats, screen), Modifier.matchParentSize())
+            Column(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val height = pageHeight()
+                Column(Modifier.widthIn(max = 560.dp).weight(1f)) {
+                    Header(vm, state, stats, screen, setup, compact = height <= 700.dp)
+                    // A new scroll position for every screen.
+                    key(screen) {
+                        if (screen == Screen.TODAY && stats != null) {
+                            Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP)) { TodayScreen(vm, state, stats, height) }
+                        } else {
+                            // Tabs scroll away below the menu; on the other pages the footer or the button bar comes next.
+                            val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
+                            // The footer moves above the keyboard by itself; the country list has no footer.
+                            val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
+                            Column(
+                                Modifier.fillMaxSize().then(keyboard).verticalScroll(rememberScrollState())
+                                    .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                            ) {
+                                when (screen) {
+                                    Screen.LANGUAGE -> LanguageScreen(state, setup, vm::setLanguage) { vm.open(Screen.COUNTRY) }
+                                    Screen.COUNTRY -> CountryScreen(state, phoneCountry, vm::setCountry)
+                                    Screen.START -> StartDateScreen(vm)
+                                    Screen.PLAN -> PlanScreen(vm, state, changing = false)
+                                    Screen.CHANGE_PLAN -> PlanScreen(vm, state, changing = true)
+                                    Screen.EDIT_GOAL -> EditGoalScreen(goalForm, state)
+                                    Screen.TODAY -> Unit
+                                    Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
+                                    Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
+                                    Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
+                                    Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
+                                    Screen.SETTINGS -> if (stats != null) SettingsScreen(vm, state, stats)
+                                }
+                            }
                         }
                     }
                 }
-            } else {
                 val maxUnits = vm.choice.maxUnits(state.money)
                 when (screen) {
                     Screen.LANGUAGE -> Footer(stringResource(if (setup) R.string.next else R.string.save)) { if (setup) vm.open(Screen.PLAN) else vm.back() }
@@ -148,48 +176,60 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     else -> Unit
                 }
             }
-        },
-    ) { padding ->
-        // The footer moves above the keyboard by itself; the country list has no footer.
-        val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
-        Column(Modifier.fillMaxSize().padding(padding).then(keyboard), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
-                Header(vm, state, stats, screen, setup)
-                // A new scroll position for every screen.
-                key(screen) {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp)) {
-                        when (screen) {
-                            Screen.LANGUAGE -> LanguageScreen(state, setup, vm::setLanguage) { vm.open(Screen.COUNTRY) }
-                            Screen.COUNTRY -> CountryScreen(state, phoneCountry, vm::setCountry)
-                            Screen.START -> StartDateScreen(vm)
-                            Screen.PLAN -> PlanScreen(vm, state, changing = false)
-                            Screen.CHANGE_PLAN -> PlanScreen(vm, state, changing = true)
-                            Screen.EDIT_GOAL -> EditGoalScreen(goalForm, state)
-                            Screen.TODAY -> if (stats != null) TodayScreen(vm, state, stats)
-                            Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
-                            Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
-                            Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
-                            Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
-                            Screen.SETTINGS -> if (stats != null) SettingsScreen(vm, state, stats)
-                        }
-                    }
-                }
-            }
+        }
+        // What scrolls away at the bottom fades out below the menu and the button bar.
+        if (screen != Screen.TODAY && !hasFooter(screen)) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Night.copy(alpha = 0f), .7f to Night))
+                    .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
+            )
+        }
+        if (isTab) {
+            BottomMenu(
+                Tabs, screen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
+                vm::openTab,
+            )
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
+            val shape = RoundedCornerShape(24.dp)
+            Text(
+                data.visuals.message, Modifier.shadow(8.dp, shape).background(Color.White, shape).padding(horizontal = 16.dp, vertical = 13.dp),
+                color = Night, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            )
         }
     }
     PanelHost(vm, state, stats)
 }
 
+private fun hasFooter(screen: Screen) =
+    screen in setOf(Screen.LANGUAGE, Screen.START, Screen.PLAN, Screen.CHANGE_PLAN, Screen.EDIT_GOAL, Screen.SHARE)
+
+/** Every page has its own light: the month, the goal or the plan that it shows. */
+private fun pageAccent(vm: AppViewModel, state: UiState, stats: Stats?, screen: Screen): Accent = when (screen) {
+    Screen.TODAY -> if (stats != null) todayAccent(stats) else Accent.GREEN
+    Screen.CALENDAR -> if (stats != null) accentOf(stats.challenge.start.withDayOfMonth(1).plusMonths(vm.monthOffset.toLong()).month) else Accent.GREEN
+    Screen.GOAL, Screen.EDIT_GOAL -> accentOf(state.settings.goalKind)
+    Screen.PLAN, Screen.CHANGE_PLAN -> accentOfPlan(vm.choice.standard)
+    Screen.START -> accentOf(vm.draft.start.month)
+    Screen.LANGUAGE -> Accent.GREEN
+    else -> Accent.TEAL
+}
+
+/** The height of the screen above the button bar, with a status bar of normal height. */
 @Composable
-private fun Footer(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(colors.background), horizontalAlignment = Alignment.CenterHorizontally) {
-        HorizontalDivider(color = colors.outlineVariant)
-        PrimaryButton(text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp), enabled, onClick)
-    }
+private fun pageHeight(): Dp {
+    val density = LocalDensity.current
+    val window = LocalWindowInfo.current.containerSize.height
+    return with(density) { (window - WindowInsets.navigationBars.getBottom(density) - WindowInsets.statusBars.getTop(density)).toDp() } + 28.dp
 }
 
 @Composable
-private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Screen, setup: Boolean) {
+private fun Footer(text: String, enabled: Boolean = true, onClick: () -> Unit) = PrimaryButton(
+    text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, onClick,
+)
+
+@Composable
+private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Screen, setup: Boolean, compact: Boolean) {
     val title = when (screen) {
         Screen.TODAY -> R.string.today
         Screen.CALENDAR -> R.string.calendar
@@ -205,25 +245,25 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         Screen.SHARE -> R.string.share_progress
     }
     val isTab = Tabs.any { it.screen == screen }
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp)) {
         if (setup && (screen == Screen.LANGUAGE || screen == Screen.PLAN)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(2) { step ->
                     val on = step == 0 || screen == Screen.PLAN
                     Box(Modifier.weight(1f).height(5.dp).background(if (on) colors.primary else colors.outlineVariant, CircleShape))
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!isTab && vm.canGoBack) RoundIcon(R.drawable.ic_back, stringResource(R.string.back)) { vm.back() }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(title), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(title), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
                 if (isTab) Muted(vm.today.long(appLocale()))
                 // The same height in every language, so the list below does not jump.
                 if (screen == Screen.LANGUAGE) Muted(if (currentLanguage() == "en") "भाषा चुनें" else "Choose your language")
             }
             if (isTab && stats != null) {
-                Tag(stats.streak.toString(), R.drawable.ic_fire, Accent.ORANGE)
+                if (stats.streak > 0) Tag(stats.streak.toString(), R.drawable.ic_fire, Accent.ORANGE)
                 RoundIcon(R.drawable.ic_settings, stringResource(R.string.settings)) { vm.open(Screen.SETTINGS) }
             }
         }

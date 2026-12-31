@@ -37,7 +37,6 @@
     <string name="got_it">Got it</string>
     <string name="details">Details</string>
     <string name="smaller">Smaller</string>
-    <string name="smaller_hint">You can do this %1$s more times this month.</string>
     <string name="swapped">%2$s instead of %1$s. The bigger amount comes later.</string>
     <string name="first_week_note">The first 7 days stay small.</string>
     <string name="start_challenge">Start</string>
@@ -53,11 +52,9 @@
     <string name="settings">Settings</string>
     <string name="daily_max">Daily max %1$s</string>
     <string name="total_saved">Total saved</string>
-    <string name="of_total">of %1$s</string>
     <string name="todays_day">Today</string>
     <string name="tap_to_open">Tap to open</string>
     <string name="day_of_year">Day %1$s of the year</string>
-    <string name="save_amount">Save %1$s</string>
     <string name="amount_saved">%1$s saved</string>
     <string name="confirm_saved">Saved %1$s</string>
     <string name="undo">Undo</string>
@@ -83,7 +80,6 @@
     <string name="color_dark">Dark</string>
     <string name="color_white">White</string>
     <string name="estimate">%2$s by %1$s</string>
-    <string name="starts_on">Starts on %1$s</string>
     <string name="challenge_over">Challenge complete</string>
     <string name="challenge_over_text">You finished %2$s of %1$s days.</string>
     <string name="chart_so_far">So far</string>
@@ -220,4 +216,27 @@
     <string name="notify_plain">See how much to save today.</string>
     <string name="notify_open">Open</string>
     <string name="notify_later">In 1 hour</string>
+    <string name="first_day">Your first day</string>
+    <string name="how_much_today">How much today?</string>
+    <string name="amount_in_place">%1$s, %2$s</string>
+    <string name="next_day_in">Next day opens in %1$s h</string>
+    <string name="first_week">First week: %1$s / 7</string>
+    <string name="last_7_days">Last 7 days</string>
+    <string name="goal_ask">What are you saving for?</string>
+    <string name="goal_next_step">%2$s more to reach %1$s%%</string>
+    <string name="starting_soon">Starting soon</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="first_day_on">First day opens on %1$s</string>
+    <string name="start_today">Start today instead</string>
+    <string name="close">Close</string>
+    <!-- Monday first. -->
+    <string-array name="weekdays">
+        <item>Mo</item>
+        <item>Tu</item>
+        <item>We</item>
+        <item>Th</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>Su</item>
+    </string-array>
 </resources>

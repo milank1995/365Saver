@@ -1,12 +1,17 @@
 package com.saver365.app.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,14 +32,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,10 +52,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.logic.Country
 import com.saver365.app.logic.Place
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -88,6 +98,25 @@ fun FitText(text: String, size: Int, color: Color, weight: FontWeight, modifier:
     )
 }
 
+/**
+ * A big amount in one line. The size is made for [widest], so a number that is still running keeps its size.
+ * [maxScale] limits the phone font.
+ */
+@Composable
+fun FittedNumber(text: String, widest: String, size: Int, maxScale: Float, modifier: Modifier = Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.merge(
+        color = colors.onSurface, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em, fontFeatureSettings = "tnum", lineHeight = 1.1.em,
+    )
+    val largest = with(density) { (size.dp * minOf(fontScale, maxScale)).toSp() }
+    val fontSize = remember(widest, largest, constraints.maxWidth, style) {
+        val width = measurer.measure(widest, style.copy(fontSize = largest), maxLines = 1, softWrap = false).size.width
+        if (width <= constraints.maxWidth) largest else largest * (constraints.maxWidth * .99f / width)
+    }
+    BasicText(text, style = style.copy(fontSize = fontSize), maxLines = 1, softWrap = false)
+}
+
 /** Two buttons next to each other, or below each other when it is tight. */
 @Composable
 fun ButtonPair(modifier: Modifier = Modifier, firstWeight: Float = 1f, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
@@ -108,13 +137,9 @@ fun AppIcon(@DrawableRes id: Int, modifier: Modifier = Modifier, size: Int = 24,
 @Composable
 fun RoundIcon(@DrawableRes id: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(44.dp).clip(CircleShape).background(colors.surfaceVariant).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(42.dp).background(colors.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
-            AppIcon(id, label = label, tint = if (enabled) colors.onSurface else colors.outlineVariant)
-        }
-    }
+    ) { AppIcon(id, label = label, tint = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = .3f)) }
 }
 
 /** An icon on a small coloured tile. */
@@ -125,34 +150,51 @@ fun IconTile(@DrawableRes id: Int, accent: Accent) {
     }
 }
 
+/** The one main button of a page or a panel: white on the dark pages, green on a sheet. */
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val look = if (LocalGround.current == Ground.PAGE) {
+        ButtonDefaults.buttonColors(Color.White, Night, Color.White.copy(alpha = .14f), Color.White.copy(alpha = .5f))
+    } else {
+        ButtonDefaults.buttonColors(disabledContainerColor = colors.outlineVariant, disabledContentColor = colors.onSurfaceVariant)
+    }
     Button(
-        onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled,
-        shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+        onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = CircleShape, colors = look,
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+    ) { Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 }
 
+/** The second choice is plain text, so that it never competes with the main button. */
 @Composable
 fun SecondaryButton(
     text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit,
 ) {
-    OutlinedButton(
-        onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled,
-        shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, colors.outlineVariant),
+    val color = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = .5f)
+    TextButton(
+        onClick, modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled, shape = CircleShape,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
     ) {
         if (icon != null) {
-            AppIcon(icon, size = 20)
+            AppIcon(icon, size = 20, tint = color)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = if (enabled) colors.onSurface else colors.onSurfaceVariant, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
+}
+
+/** The app's own switch, 50 x 30. The row around it takes the tap. */
+@Composable
+fun OnOff(on: Boolean) {
+    val place by animateFloatAsState(if (on) 1f else 0f, if (LocalMotion.current) tween(150) else snap(), label = "switch")
+    val knob = if (on && LocalGround.current == Ground.PAGE) Night else Color.White
+    Box(Modifier.size(50.dp, 30.dp).background(if (on) colors.primary else colors.outlineVariant, CircleShape)) {
+        Box(Modifier.offset { IntOffset((3.dp + 20.dp * place).roundToPx(), 3.dp.roundToPx()) }.size(24.dp).background(knob, CircleShape))
     }
 }
 
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) {
-    Text(text, modifier, color = colors.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp, textAlign = align)
+    Text(text, modifier, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, textAlign = align)
 }
 
 @Composable
@@ -160,18 +202,17 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(top = 24.dp, bottom = 10.dp), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
 }
 
-/** A box with a thin outline. The outline gets stronger when it is chosen; [tinted] gives it a soft background. */
+/** A flat box. It gets an outline when it is chosen; [tinted] gives it a soft background in its colour. */
 @Composable
 fun Outlined(
-    modifier: Modifier = Modifier, selected: Boolean = false, corner: Int = 14, accent: Accent = Accent.GREEN, tinted: Boolean = false,
+    modifier: Modifier = Modifier, selected: Boolean = false, corner: Int = 20, accent: Accent = Accent.GREEN, tinted: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(corner.dp)
-    val line = if (selected) accent.color else if (tinted) accent.tint(.28f) else colors.outlineVariant
+    val back = if (tinted) accent.tint(.12f) else if (LocalGround.current == Ground.PAGE) colors.surface else colors.surfaceVariant
     Column(
-        modifier.fillMaxWidth().clip(shape)
-            .then(if (tinted) Modifier.background(accent.tint(.08f)) else Modifier)
-            .border(if (selected) 2.dp else 1.dp, line, shape),
+        modifier.fillMaxWidth().clip(shape).background(back)
+            .then(if (selected) Modifier.border(2.dp, accent.color, shape) else Modifier),
         content = content,
     )
 }
@@ -233,7 +274,7 @@ fun SymbolBadge(symbol: String) {
 @Composable
 fun Tag(text: String, @DrawableRes icon: Int? = null, accent: Accent = Accent.GREEN) {
     Row(
-        Modifier.background(accent.tint(), RoundedCornerShape(7.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
+        Modifier.background(if (LocalGround.current == Ground.PAGE) colors.surfaceVariant else accent.tint(), RoundedCornerShape(7.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         if (icon != null) AppIcon(icon, size = 18, tint = accent.color)
@@ -248,30 +289,28 @@ fun Bar(progress: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Equal boxes in a row where one is chosen. Two in a row when it is tight. */
+/** Choices in one long pill; the chosen one is white with dark text. Two in a row when it is tight. */
 @Composable
 fun <T> Segments(
     items: List<T>, selected: T?, modifier: Modifier = Modifier, icon: ((T) -> Int)? = null, accent: (T) -> Accent = { Accent.GREEN }, label: @Composable (T) -> String, onSelect: (T) -> Unit,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val page = LocalGround.current == Ground.PAGE
+    val chosen = if (page) Color.White else if (LocalGround.current == Ground.DARK_SHEET) colors.surfaceContainerHighest else colors.surface
+    Column(modifier.fillMaxWidth().background(colors.surfaceVariant, RoundedCornerShape(26.dp)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.chunked(if (isTight()) 2 else items.size).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { item ->
                     val on = item == selected
-                    val shape = RoundedCornerShape(10.dp)
-                    val main = accent(item)
+                    val main = if (page && on) Night else accent(item).color
                     Row(
-                        Modifier.weight(1f).clip(shape)
-                            .background(if (on) main.tint(.09f) else colors.surface)
-                            .border(if (on) 2.dp else 1.dp, if (on) main.color else colors.outlineVariant, shape)
+                        Modifier.weight(1f).clip(CircleShape).background(if (on) chosen else Color.Transparent)
                             .selectable(on, role = Role.RadioButton) { onSelect(item) }
-                            .heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                            .heightIn(min = 44.dp).padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     ) {
-                        val tint = if (on) main.color else colors.onSurface
-                        if (icon != null) AppIcon(icon(item), size = 20, tint = main.color)
-                        FitText(label(item), 14, tint, if (on) FontWeight.SemiBold else FontWeight.Medium, Modifier.weight(1f, fill = false))
+                        if (icon != null) AppIcon(icon(item), size = 20, tint = main)
+                        FitText(label(item), 15, if (on) main else colors.onSurface, if (on) FontWeight.SemiBold else FontWeight.Medium, Modifier.weight(1f, fill = false))
                     }
                 }
             }
@@ -296,10 +335,11 @@ fun placeIcon(place: Place): Int = when (place) {
     Place.OTHER -> R.drawable.ic_wallet
 }
 
+fun placesFor(country: Country): List<Place> = listOf(Place.BANK, if (country.code == "IN") Place.UPI else Place.OTHER, Place.CASH)
+
 @Composable
 fun PlacePicker(state: UiState, onSelect: (Place) -> Unit) {
-    val items = listOf(Place.BANK, if (state.country.code == "IN") Place.UPI else Place.OTHER, Place.CASH)
-    Segments(items, state.settings.place, icon = ::placeIcon, accent = { accentOf(it) }, label = { placeName(it) }, onSelect = onSelect)
+    Segments(placesFor(state.country), state.settings.place, icon = ::placeIcon, accent = { accentOf(it) }, label = { placeName(it) }, onSelect = onSelect)
 }
 
 /** Label on the left, value on the right, with a line below. */

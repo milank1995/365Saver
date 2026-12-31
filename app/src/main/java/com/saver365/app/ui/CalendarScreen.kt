@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,130 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
-import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-
-@Composable
-fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats) {
-    val c = stats.challenge
-    val money = state.money
-    val i = stats.today
-    val locale = appLocale()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Outlined(corner = 16, tinted = true) {
-            Column(Modifier.padding(16.dp)) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Muted(stringResource(R.string.total_saved))
-                    Muted(percentText(stats.progress))
-                }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
-                    CountedTotal(stats.saved, money)
-                    Muted(stringResource(R.string.of_total, money.text(stats.total)))
-                }
-                Bar(stats.progress, Modifier.padding(top = 8.dp))
-            }
-        }
-
-        if (i < 0) {
-            CenterNote(stringResource(R.string.starts_on, c.start.long(locale)), null)
-        } else if (i >= c.length) {
-            CenterNote(
-                stringResource(R.string.challenge_over),
-                stringResource(R.string.challenge_over_text, c.length.toString(), stats.savedIndices.size.toString()),
-            )
-            PrimaryButton(stringResource(R.string.new_challenge)) { vm.prepareNewChallenge() }
-        } else {
-            val day = c.days[i]
-            val amount = money.text(c.amountAt(i))
-            if (day.opened || day.saved) {
-                val date = Engine.dateOf(day.number, c.length)
-                PageTurn(vm, cover = { ClosedDay(null) }) {
-                    DayCard(date.monthName(locale), accentOf(date.month)) {
-                        Text(date.dayOfMonth.toString(), fontSize = 60.sp, lineHeight = 66.sp, fontWeight = FontWeight.Bold)
-                        Muted(stringResource(R.string.day_of_year, day.number.toString()))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (day.saved) SavedTick(vm)
-                            Text(
-                                stringResource(if (day.saved) R.string.amount_saved else R.string.save_amount, amount),
-                                Modifier.weight(1f, fill = false),
-                                fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.primary, textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                }
-                if (day.saved) {
-                    SecondaryButton(stringResource(R.string.undo), icon = R.drawable.ic_undo) { vm.removeDay(i) }
-                } else {
-                    PlacePicker(state, vm::setPlace)
-                    val left = vm.swapsLeft(state.settings)
-                    ButtonPair(
-                        firstWeight = 1.6f,
-                        first = { PrimaryButton(stringResource(R.string.confirm_saved, amount), it) { vm.saveDay(i) } },
-                        second = {
-                            SecondaryButton(
-                                stringResource(R.string.smaller) + " ($left)", it,
-                                enabled = left > 0 && c.smallerDays(i).isNotEmpty(),
-                            ) { vm.swapToday() }
-                        },
-                    )
-                    Muted(stringResource(R.string.smaller_hint, left.toString()))
-                }
-            } else {
-                ClosedDay(vm::openToday)
-            }
-        }
-
-        if (stats.pending.isNotEmpty()) {
-            LinkRow(
-                countResource(R.plurals.days_pending, stats.pending.size), value = money.text(stats.pendingAmount),
-                leading = { IconTile(R.drawable.ic_schedule, Accent.ORANGE) },
-            ) { vm.openTab(Screen.CALENDAR) }
-        }
-    }
-}
-
-@Composable
-private fun CenterNote(title: String, text: String?) {
-    Outlined(corner = 16) {
-        Column(
-            Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            if (text != null) Muted(text, align = TextAlign.Center)
-        }
-    }
-}
-
-/** Today before it is opened. */
-@Composable
-private fun ClosedDay(onOpen: (() -> Unit)?) {
-    DayCard(stringResource(R.string.todays_day), Accent.GREEN, onOpen) {
-        AppIcon(R.drawable.ic_tap, Modifier.padding(top = 10.dp), size = 48, tint = colors.primary)
-        Text(stringResource(R.string.tap_to_open), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.primary)
-    }
-}
-
-/** Looks like a page of a tear-off calendar. */
-@Composable
-private fun DayCard(header: String, accent: Accent, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    val tap = if (onClick != null) Modifier.clip(shape).clickable(role = Role.Button, onClick = onClick) else Modifier
-    Outlined(Modifier.background(colors.background, shape).then(tap), corner = 16) {
-        Text(
-            header, Modifier.fillMaxWidth().background(accent.tint(.15f)).padding(8.dp), color = accent.color,
-            textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold,
-        )
-        HorizontalDivider(color = colors.outlineVariant)
-        Column(
-            // The same height open and closed, so nothing jumps when the page turns.
-            Modifier.fillMaxWidth().heightIn(min = 146.dp).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        ) { content() }
-    }
-}
 
 @Composable
 fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {

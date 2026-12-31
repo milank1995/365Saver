@@ -110,6 +110,14 @@ interface SaverDao {
         putChallenge(ChallengeRow(startEpochDay = startEpochDay))
     }
 
+    /** Replaces a challenge that has not begun yet. Extras that were already added stay, on the first day. */
+    @Transaction
+    suspend fun startEarlier(startEpochDay: Long, order: List<Int>, maxUnits: Int) {
+        val extras = entriesNow()
+        startNew(startEpochDay, order, maxUnits)
+        putEntries(extras.map { it.copy(dayIndex = 0) })
+    }
+
     /** Everything at one moment, or null when no challenge has been started. */
     @Transaction
     suspend fun backup(settings: Settings): Backup? =

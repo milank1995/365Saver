@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -101,7 +100,7 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
             // Its own scale, so the phone's font size cannot push texts out of the card.
             CompositionLocalProvider(
                 LocalDensity provides Density(constraints.maxWidth / CARD_WIDTH, fontScale = 1f),
-                LocalDarkTheme provides (settings.shareColor != CardColor.WHITE),
+                LocalGround provides if (settings.shareColor == CardColor.WHITE) Ground.LIGHT_SHEET else Ground.DARK_SHEET,
             ) { ShareCard(vm, state, stats) }
         }
 
@@ -112,7 +111,7 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(stringResource(R.string.share_show_amount), Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                Switch(settings.shareAmount, onCheckedChange = null)
+                OnOff(settings.shareAmount)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

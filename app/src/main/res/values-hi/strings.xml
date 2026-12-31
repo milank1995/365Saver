@@ -37,7 +37,6 @@
     <string name="got_it">ठीक है</string>
     <string name="details">विवरण</string>
     <string name="smaller">छोटी</string>
-    <string name="smaller_hint">इस महीने %1$s बार और बदल सकते हैं।</string>
     <string name="swapped">%1$s की जगह %2$s मिला। बड़ी रकम बाद में आएगी।</string>
     <string name="first_week_note">पहले 7 दिन रकम छोटी रहेगी।</string>
     <string name="start_challenge">शुरू करें</string>
@@ -53,11 +52,9 @@
     <string name="settings">सेटिंग</string>
     <string name="daily_max">दिन का अधिकतम %1$s</string>
     <string name="total_saved">कुल बचत</string>
-    <string name="of_total">%1$s में से</string>
     <string name="todays_day">आज का दिन</string>
     <string name="tap_to_open">टैप करके खोलें</string>
     <string name="day_of_year">साल का दिन %1$s</string>
-    <string name="save_amount">%1$s बचाएँ</string>
     <string name="amount_saved">%1$s बच गए</string>
     <string name="confirm_saved">%1$s बचा लिए</string>
     <string name="undo">वापस लें</string>
@@ -83,7 +80,6 @@
     <string name="color_dark">गहरा</string>
     <string name="color_white">सफ़ेद</string>
     <string name="estimate">%1$s तक %2$s हो जाएगा</string>
-    <string name="starts_on">%1$s से शुरू होगा</string>
     <string name="challenge_over">चैलेंज पूरा</string>
     <string name="challenge_over_text">%1$s में से %2$s दिन पूरे।</string>
     <string name="chart_so_far">अब तक</string>
@@ -219,4 +215,27 @@
     <string name="notify_plain">देखें आज कितना बचाना है।</string>
     <string name="notify_open">खोलें</string>
     <string name="notify_later">1 घंटे बाद</string>
+    <string name="first_day">आपका पहला दिन</string>
+    <string name="how_much_today">आज कितना बचाना है?</string>
+    <string name="amount_in_place">%1$s, %2$s में</string>
+    <string name="next_day_in">अगला दिन %1$s घंटे में</string>
+    <string name="first_week">पहला हफ़्ता: %1$s / 7</string>
+    <string name="last_7_days">पिछले 7 दिन</string>
+    <string name="goal_ask">किस चीज़ के लिए बचाना है?</string>
+    <string name="goal_next_step">%1$s%% के लिए %2$s और</string>
+    <string name="starting_soon">शुरू होने वाला है</string>
+    <string name="tomorrow">कल</string>
+    <string name="first_day_on">%1$s को पहला दिन खुलेगा</string>
+    <string name="start_today">आज ही शुरू करें</string>
+    <string name="close">बंद करें</string>
+    <!-- Monday first. -->
+    <string-array name="weekdays">
+        <item>सो</item>
+        <item>मं</item>
+        <item>बु</item>
+        <item>गु</item>
+        <item>शु</item>
+        <item>श</item>
+        <item>र</item>
+    </string-array>
 </resources>

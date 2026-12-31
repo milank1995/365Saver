@@ -39,6 +39,8 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
         store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, swapMonth = 0, swapCount = 0) }
     }
 
+    suspend fun startEarlier(start: LocalDate, order: List<Int>, maxUnits: Int) = dao.startEarlier(start.toEpochDay(), order, maxUnits)
+
     suspend fun setDay(index: Int, day: Day) =
         dao.putDays(listOf(DayRow(index, day.number, day.opened, day.place?.name)))
 

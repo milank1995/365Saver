@@ -10,6 +10,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -36,16 +39,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -62,6 +69,7 @@ import com.saver365.app.logic.Stats
 import com.saver365.app.reminder.Reminder
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 fun timeText(minuteOfDay: Int): String {
     val hour = minuteOfDay / 60
@@ -73,23 +81,53 @@ fun timeText(minuteOfDay: Int): String {
 fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
     val panel = vm.panel ?: return
     val close = { vm.panel = null }
+    val light = panelAccent(panel, state, stats).color
     when (panel) {
         is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.GoalReached, is Panel.DeleteAll, is Panel.RestoreBackup ->
             Dialog(onDismissRequest = close) {
-                Surface(shape = RoundedCornerShape(20.dp), color = colors.surface) {
+                Surface(shape = RoundedCornerShape(28.dp), color = colors.surface) {
                     // Scrolls when a big font makes the text longer than the screen.
-                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) { CenterPanel(panel, vm, state, stats) }
+                    Column(Modifier.fillMaxWidth().panelGlow(light).verticalScroll(rememberScrollState()).padding(20.dp)) { CenterPanel(panel, vm, state, stats) }
                 }
             }
-        else ->
-            ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+        else -> {
+            val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val scope = rememberCoroutineScope()
+            ModalBottomSheet(
+                onDismissRequest = close, sheetState = sheet, containerColor = colors.surface, dragHandle = null,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = Color(0x9904120E),
+            ) {
                 PlainNavigationBar()
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                ) { SheetPanel(panel, vm, state, stats) }
+                Box(Modifier.fillMaxWidth().panelGlow(light)) {
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
+                            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+                    ) {
+                        Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp).size(36.dp, 4.dp).background(colors.onSurface.copy(alpha = .2f), CircleShape))
+                        SheetPanel(panel, vm, state, stats)
+                    }
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp).size(44.dp).clip(CircleShape)
+                            .clickable(role = Role.Button) { scope.launch { sheet.hide() }.invokeOnCompletion { if (!sheet.isVisible) close() } },
+                        contentAlignment = Alignment.Center,
+                    ) { AppIcon(R.drawable.ic_close, size = 22, tint = colors.onSurfaceVariant, label = stringResource(R.string.close)) }
+                }
             }
+        }
     }
+}
+
+/** The light at the top of a panel says what it is about. */
+private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = when (panel) {
+    is Panel.PlanInfo -> accentOfPlan(panel.maxUnits)
+    is Panel.DayInfo -> stats?.challenge?.let { accentOf(Engine.dateOf(it.days[panel.index].number, it.length).month) } ?: Accent.GREEN
+    is Panel.AddEntry -> if (panel.withdraw) Accent.ORANGE else Accent.GREEN
+    is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached -> Accent.ORANGE
+    is Panel.AutomaticBackup -> Accent.TEAL
+    is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.DeleteAll -> Accent.ROSE
+    is Panel.GoalReached -> accentOf(state.settings.goalKind)
+    is Panel.RestoreBackup -> Accent.VIOLET
+    is Panel.ThemeChoice, is Panel.HowItWorks, is Panel.Privacy -> Accent.GREEN
 }
 
 /** A sheet is its own window. Without this, Android tints its button bar by the phone's theme, not the app's. */
@@ -100,7 +138,8 @@ private fun PlainNavigationBar() {
 }
 
 @Composable
-private fun Title(text: String) = Text(text, Modifier.padding(bottom = 6.dp), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+private fun Title(text: String) =
+    Text(text, Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 4.dp, bottom = 12.dp), fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
 
 @Composable
 private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: Stats?) {
