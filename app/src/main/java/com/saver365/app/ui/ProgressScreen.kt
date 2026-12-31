@@ -60,7 +60,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         TitledBox(stringResource(R.string.dots_colour)) { YearGrid(stats) }
         Entries(vm, state, stats)
         TextButton({ vm.panel = Panel.AddEntry(false) }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(R.string.saved_before), Modifier.padding(vertical = 6.dp), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.saved_before), Modifier.padding(vertical = 6.dp), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
         }
         return
     }
@@ -142,7 +142,7 @@ private fun TotalCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
         val first = if (growth.dayAt(1) == 0) money.text(0) else c.start.dayMonth(locale)
         ChartEnds(vm, first, c.dateAt(growth.dayAt(growth.values.size - 1)).dayMonth(locale))
     }
-    Segments(ChartView.entries, view, Modifier.padding(top = 16.dp), label = { stringResource(it.label) }) { view = it }
+    Segments(ChartView.entries, view, Modifier.padding(top = 16.dp), back = CardGroove, label = { stringResource(it.label) }) { view = it }
 }
 
 @Composable
@@ -213,7 +213,7 @@ private fun Figures(state: UiState, stats: Stats) {
 
 @Composable
 private fun Figure(value: String, label: String, note: String, icon: Int, accent: Accent, modifier: Modifier) = Column(
-    modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
+    modifier.flatBox(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         AppIcon(icon, size = 18, tint = accent.color)
@@ -232,6 +232,7 @@ private fun YearGrid(stats: Stats) {
     val biggest = remember(c) { c.days.indices.maxOf { c.amountAt(it) } }
     val monthColors = c.days.indices.map { c.dateAt(it).month }.distinct().associateWith { accentOf(it).color }
     val empty = colors.outlineVariant
+    val now = colors.onSurface
     val missed = Accent.ORANGE.color
     val nothingYet = stats.nothingYet
     val locale = appLocale()
@@ -266,7 +267,7 @@ private fun YearGrid(stats: Stats) {
             val share = c.amountAt(i).toFloat() / biggest
             when {
                 day.saved -> drawRoundRect(color, place, box, round, alpha = if (share > .66f) 1f else if (share > .33f) .68f else .42f)
-                i == stats.today -> ring(Color.White, place, line * 1.4f)
+                i == stats.today -> ring(now, place, line * 1.4f)
                 i < stats.today -> ring(missed, place, line)
                 nothingYet -> drawRoundRect(color, place, box, round, alpha = .26f)
                 else -> drawRoundRect(empty, place, box, round)

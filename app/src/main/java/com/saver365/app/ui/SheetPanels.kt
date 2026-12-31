@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -202,15 +202,15 @@ fun ReminderPanel(vm: AppViewModel, state: UiState) {
 @Composable
 private fun NotificationPreview(time: String) {
     val shape = RoundedCornerShape(20.dp)
-    val light = LocalGround.current == Ground.LIGHT_SHEET
+    val light = palette.light
     val tight = isTight()
     Row(
         Modifier.fillMaxWidth().padding(bottom = 20.dp).then(if (light) Modifier.shadow(6.dp, shape) else Modifier)
-            .background(if (light) Color.White else colors.surfaceVariant, shape).padding(horizontal = 14.dp, vertical = 12.dp),
+            .background(if (light) colors.surface else colors.surfaceVariant, shape).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(40.dp).background(Color(0xFF1F6652), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            AppIcon(R.drawable.ic_check_circle, tint = Color.White)
+        Box(Modifier.size(40.dp).background(Brand, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            AppIcon(R.drawable.ic_check_circle, tint = OnBrand)
         }
         Column(Modifier.weight(1f)) {
             FitText(stringResource(R.string.app_name), 15, colors.onSurface, FontWeight.SemiBold)
@@ -231,7 +231,7 @@ fun themeName(mode: ThemeMode): Int = when (mode) {
     ThemeMode.DARK -> R.string.theme_dark
 }
 
-/** Three small pictures of the app: the page stays dark green, only the panel below changes. */
+/** Three small pictures of the app: the page, its main card and a flat box. */
 @Composable
 fun ThemePanel(vm: AppViewModel, state: UiState) {
     PanelTitle(stringResource(R.string.theme))
@@ -245,18 +245,17 @@ fun ThemePanel(vm: AppViewModel, state: UiState) {
             ) {
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(.7f).border(3.dp, if (on) colors.primary else Color.Transparent, RoundedCornerShape(24.dp)).padding(6.dp)
-                        .clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(0f to Color(0xFF2F8F70), .55f to Night))
-                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp)).drawBehind {
-                            drawRoundRect(Color(0x2EFFFFFF), Offset(size.width * .12f, size.height * .12f), Size(size.width * .76f, size.height * .3f), CornerRadius(8.dp.toPx()))
-                            val top = size.height * .54f
-                            val corner = CornerRadius(12.dp.toPx())
-                            val left = if (mode == ThemeMode.DARK) DarkPanel else Color.White
-                            val whole = Size(size.width, size.height)
-                            drawRoundRect(left, Offset(0f, top), whole, corner)
-                            if (mode == ThemeMode.SYSTEM) {
-                                drawRoundRect(DarkPanel, Offset(size.width / 2, top), Size(size.width / 2, size.height), corner)
-                                drawRect(DarkPanel, Offset(size.width / 2, top), Size(size.width / 4, size.height))
+                        .clip(RoundedCornerShape(18.dp)).border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp)).drawBehind {
+                            val corner = CornerRadius(8.dp.toPx())
+                            fun half(dark: Boolean) {
+                                drawRect(if (dark) DarkPage.scheme.background else LightPage.scheme.background)
+                                drawRoundRect(if (dark) MiniDarkBox else LightPage.box, Offset(size.width * .12f, size.height * .56f), Size(size.width * .76f, size.height * .3f), corner)
                             }
+                            half(dark = mode == ThemeMode.DARK)
+                            if (mode == ThemeMode.SYSTEM) clipRect(left = size.width / 2) { half(dark = true) }
+                            val card = Offset(size.width * .12f, size.height * .12f)
+                            val large = Size(size.width * .76f, size.height * .36f)
+                            drawRoundRect(Brush.linearGradient(MiniCard, card, card + Offset(large.width, large.height)), card, large, corner)
                         },
                 )
                 Text(
@@ -267,8 +266,6 @@ fun ThemePanel(vm: AppViewModel, state: UiState) {
         }
     }
 }
-
-private val DarkPanel = Color(0xFF1D3F35)
 
 /** The automatic backup belongs to Android, which tells an app neither how to switch it nor whether it is on. So there is only a note. */
 @Composable

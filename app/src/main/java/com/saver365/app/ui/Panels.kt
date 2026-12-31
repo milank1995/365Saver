@@ -1,21 +1,19 @@
 package com.saver365.app.ui
 
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,12 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.saver365.app.R
 import com.saver365.app.logic.CUSTOM_MAX
 import com.saver365.app.logic.CUSTOM_MIN
@@ -72,7 +72,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
             val highest = with(density) { (LocalWindowInfo.current.containerSize.height - bars).toDp() } - 8.dp
             ModalBottomSheet(
                 onDismissRequest = close, sheetState = sheet, containerColor = colors.surface, dragHandle = null,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = Color(0x9904120E),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = Scrim,
             ) {
                 PlainNavigationBar()
                 Box(Modifier.fillMaxWidth().heightIn(max = highest).panelGlow(light)) {
@@ -109,11 +109,18 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.ThemeChoice, is Panel.Privacy -> Accent.GREEN
 }
 
-/** A sheet is its own window. Without this, Android tints its button bar by the phone's theme, not the app's. */
+/** A sheet is its own window. Its bars must follow the app's theme, not that of the phone. */
 @Composable
 private fun PlainNavigationBar() {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    SideEffect { if (Build.VERSION.SDK_INT >= 29) window?.isNavigationBarContrastEnforced = false }
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    val light = palette.light
+    SideEffect {
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = false // The page behind it is dimmed.
+        bars.isAppearanceLightNavigationBars = light
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+    }
 }
 
 @Composable

@@ -45,7 +45,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -135,6 +137,14 @@ fun ButtonPair(modifier: Modifier = Modifier, firstWeight: Float = 1f, gap: Int 
 
 // Building blocks
 
+/** The background of a flat box. On a pale page it also has a fine line and a very soft shadow. */
+@Composable
+fun Modifier.flatBox(shape: Shape, color: Color = palette.box, lined: Boolean = true): Modifier {
+    val line = palette.boxLine ?: return clip(shape).background(color)
+    return shadow(2.dp, shape, ambientColor = Night.copy(alpha = .5f), spotColor = Night.copy(alpha = .5f)).background(color)
+        .then(if (lined) Modifier.border(1.dp, line, shape) else Modifier)
+}
+
 @Composable
 fun AppIcon(@DrawableRes id: Int, modifier: Modifier = Modifier, size: Int = 24, tint: Color = colors.onSurface, label: String? = null) {
     Icon(painterResource(id), contentDescription = label, modifier = modifier.size(size.dp), tint = tint)
@@ -143,7 +153,7 @@ fun AppIcon(@DrawableRes id: Int, modifier: Modifier = Modifier, size: Int = 24,
 @Composable
 fun RoundIcon(@DrawableRes id: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(colors.surfaceVariant).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(44.dp).flatBox(CircleShape, colors.surfaceVariant, lined = false).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { AppIcon(id, label = label, tint = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = .3f)) }
 }
@@ -156,18 +166,13 @@ fun IconTile(@DrawableRes id: Int, accent: Accent) {
     }
 }
 
-/** The one main button of a page or a panel: white on the dark pages, green on a sheet, red when it erases something. */
+/** The one main button of a page or a panel: white on a dark page and in the main card, otherwise green, red when it erases something. */
 @Composable
 fun PrimaryButton(
     text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, erases: Boolean = false, onClick: () -> Unit,
 ) {
-    val look = if (erases) {
-        ButtonDefaults.buttonColors(Accent.ROSE.color, if (LocalGround.current == Ground.DARK_SHEET) Color(0xFF2B0B13) else Color.White)
-    } else if (LocalGround.current == Ground.PAGE) {
-        ButtonDefaults.buttonColors(Color.White, Night, Color.White.copy(alpha = .14f), Color.White.copy(alpha = .5f))
-    } else {
-        ButtonDefaults.buttonColors(disabledContainerColor = colors.outlineVariant, disabledContentColor = colors.onSurfaceVariant)
-    }
+    val look = if (erases) ButtonDefaults.buttonColors(Accent.ROSE.color, palette.onErase)
+    else ButtonDefaults.buttonColors(palette.button, palette.onButton, palette.buttonOff, palette.onButtonOff)
     Button(
         onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = CircleShape, colors = look,
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
@@ -184,7 +189,7 @@ fun PrimaryButton(
 @Composable
 fun SoftButton(text: String, @DrawableRes icon: Int, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else .4f }.clip(CircleShape).background(colors.surfaceVariant)
+        modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else .4f }.flatBox(CircleShape, colors.surfaceVariant)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
@@ -250,7 +255,7 @@ fun SecondaryButton(
 @Composable
 fun Tile(@DrawableRes icon: Int, accent: Accent, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(if (LocalGround.current == Ground.PAGE) colors.surface else colors.surfaceVariant)
+        modifier.flatBox(RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick).heightIn(min = 84.dp).padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
@@ -289,8 +294,8 @@ fun PlainRow(title: String, modifier: Modifier = Modifier, onClick: (() -> Unit)
 @Composable
 fun OnOff(on: Boolean) {
     val place by animateFloatAsState(if (on) 1f else 0f, if (LocalMotion.current) tween(150) else snap(), label = "switch")
-    val knob = if (on && LocalGround.current == Ground.PAGE) Night else Color.White
-    Box(Modifier.size(50.dp, 30.dp).background(if (on) colors.primary else colors.outlineVariant, CircleShape)) {
+    val knob = if (on) palette.knobOn else OnBrand
+    Box(Modifier.size(50.dp, 30.dp).background(if (on) colors.primary else palette.switchOff, CircleShape)) {
         Box(Modifier.offset { IntOffset((3.dp + 20.dp * place).roundToPx(), 3.dp.roundToPx()) }.size(24.dp).background(knob, CircleShape))
     }
 }
@@ -307,9 +312,9 @@ fun Outlined(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(corner.dp)
-    val back = if (tinted) accent.tint(.12f) else if (LocalGround.current == Ground.PAGE) colors.surface else colors.surfaceVariant
+    val back = if (tinted) accent.tint(.12f) else palette.box
     Column(
-        modifier.fillMaxWidth().clip(shape).background(back)
+        modifier.fillMaxWidth().flatBox(shape, back)
             .then(if (selected) Modifier.border(2.dp, accent.color, shape) else Modifier),
         content = content,
     )
@@ -372,7 +377,7 @@ fun SymbolBadge(symbol: String, accent: Accent) {
 @Composable
 fun Tag(text: String, @DrawableRes icon: Int? = null, accent: Accent = Accent.GREEN) {
     Row(
-        Modifier.background(if (LocalGround.current == Ground.PAGE) colors.surfaceVariant else accent.tint(), RoundedCornerShape(7.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
+        Modifier.flatBox(RoundedCornerShape(7.dp), if (palette.page) colors.surfaceVariant else accent.tint(), lined = false).padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         if (icon != null) AppIcon(icon, size = 18, tint = accent.color)
@@ -387,21 +392,21 @@ fun Bar(progress: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Choices in one long pill; the chosen one is white with dark text. Two in a row when it is tight. */
+/** Choices in one long pill. White is only for the main button, so on a page the chosen one is mint or green. Two in a row when it is tight. */
 @Composable
 fun <T> Segments(
-    items: List<T>, selected: T?, modifier: Modifier = Modifier, icon: ((T) -> Int)? = null, accent: (T) -> Accent = { Accent.GREEN }, label: @Composable (T) -> String, onSelect: (T) -> Unit,
+    items: List<T>, selected: T?, modifier: Modifier = Modifier, icon: ((T) -> Int)? = null, accent: (T) -> Accent = { Accent.GREEN }, back: Color = colors.surfaceVariant,
+    label: @Composable (T) -> String, onSelect: (T) -> Unit,
 ) {
-    val page = LocalGround.current == Ground.PAGE
-    val chosen = if (page) Color.White else if (LocalGround.current == Ground.DARK_SHEET) colors.surfaceContainerHighest else colors.surface
-    Column(modifier.fillMaxWidth().background(colors.surfaceVariant, RoundedCornerShape(26.dp)).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val look = palette
+    Column(modifier.fillMaxWidth().flatBox(RoundedCornerShape(26.dp), back).padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.chunked(if (isTight()) 2 else items.size).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { item ->
                     val on = item == selected
-                    val main = if (page && on) Night else accent(item).color
+                    val main = look.onChosen?.takeIf { on } ?: accent(item).color
                     Row(
-                        Modifier.weight(1f).clip(CircleShape).background(if (on) chosen else Color.Transparent)
+                        Modifier.weight(1f).clip(CircleShape).background(if (on) look.chosen else Color.Transparent)
                             .selectable(on, role = Role.RadioButton) { onSelect(item) }
                             .heightIn(min = 44.dp).padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,

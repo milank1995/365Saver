@@ -119,6 +119,7 @@ fun GrowthChart(vm: AppViewModel, growth: Growth, finger: Finger, text: (Long) -
     val fill = rememberFill(vm)
     val pulse = rememberPulse()
     val color = colors.primary
+    val white = colors.onSurface
     val axis = colors.outlineVariant
 
     // The dot of today needs a little room above the line and below it.
@@ -163,20 +164,20 @@ fun GrowthChart(vm: AppViewModel, growth: Growth, finger: Finger, text: (Long) -
             if (fill.value < 1f) return@Canvas
             if (hollowEnd) {
                 val end = place(values.size - 1, size, pad)
-                drawCircle(Color(0xFF1F3F36), 6.dp.toPx(), end)
+                drawCircle(CardWell, 6.dp.toPx(), end)
                 drawCircle(color, 7.dp.toPx(), end, style = Stroke(2.5.dp.toPx()))
             }
             val center = place(at ?: growth.now, size, pad)
-            if (at == null) drawCircle(Color.White, 11.dp.toPx() * (.5f + 1.4f * pulse.value), center, alpha = .5f * (1f - pulse.value))
-            else drawFingerLine(center.x)
-            drawCircle(Color.White, 6.dp.toPx(), center)
+            if (at == null) drawCircle(white, 11.dp.toPx() * (.5f + 1.4f * pulse.value), center, alpha = .5f * (1f - pulse.value))
+            else drawFingerLine(center.x, white)
+            drawCircle(white, 6.dp.toPx(), center)
         }
     }
 }
 
-private fun DrawScope.drawFingerLine(x: Float) {
+private fun DrawScope.drawFingerLine(x: Float, color: Color) {
     val dash = 4.dp.toPx()
-    drawLine(Color.White.copy(alpha = .5f), Offset(x, 0f), Offset(x, size.height * .97f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
+    drawLine(color.copy(alpha = .5f), Offset(x, 0f), Offset(x, size.height * .97f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
 }
 
 /** One bar for each month until today, in the colour of the month. The one being read stands out. */

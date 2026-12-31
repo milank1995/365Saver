@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -155,7 +154,7 @@ private fun GoalCard(vm: AppViewModel, state: UiState, stats: Stats) {
             val following = rememberFollowing(part)
             val fill = rememberFill(vm)
             Box {
-                AppIcon(filledIcon(kind), size = 120, tint = Color.White.copy(alpha = .14f))
+                AppIcon(filledIcon(kind), size = 120, tint = colors.onSurface.copy(alpha = .14f))
                 AppIcon(
                     filledIcon(kind),
                     Modifier.drawWithContent {
@@ -214,11 +213,11 @@ private fun Faster(state: UiState, stats: Stats) {
         var tens by remember { mutableFloatStateOf(0f) }
         val extra = tens.roundToInt() * 10L
         val label = stringResource(R.string.want_sooner)
-        val track = colors.outlineVariant
+        val track = palette.track
         val filled = colors.primary
         Slider(
             tens, { tens = it }, Modifier.semantics { contentDescription = label }, valueRange = 0f..20f, steps = 19,
-            thumb = { Box(Modifier.size(26.dp).background(Color.White, CircleShape).border(4.dp, filled, CircleShape)) },
+            thumb = { Box(Modifier.size(26.dp).background(OnBrand, CircleShape).border(4.dp, filled, CircleShape)) },
             track = {
                 Box(
                     Modifier.fillMaxWidth().height(6.dp).drawBehind {

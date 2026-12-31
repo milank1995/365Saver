@@ -60,8 +60,6 @@ import kotlin.math.sin
 
 private val Pending = Accent.ORANGE
 
-/** Below the colour of a saved day. A small amount lets more of it through. */
-private val Below = Color(0xFF1F4238)
 private val Gap = 4.dp
 
 @Composable
@@ -153,11 +151,13 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
     val pending = stringResource(R.string.status_pending)
     val open = stringResource(R.string.tap_to_open)
     val orange = Pending.color
+    val white = colors.onSurface
+    val dark = colors.onPrimary
 
     fun lookOf(date: LocalDate): Look {
         val i = c.indexOf(date)
         val number = date.dayOfMonth.toString()
-        val day = c.days.getOrNull(i) ?: return Look(number, null, Color.White.copy(alpha = .22f), Color.Transparent, false, false, false, number, null)
+        val day = c.days.getOrNull(i) ?: return Look(number, null, white.copy(alpha = .22f), Color.Transparent, false, false, false, number, null)
         val today = i == stats.today
         val late = i < stats.today && !day.saved
         val known = i < stats.today || day.opened || day.saved
@@ -171,8 +171,8 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
         }
         return Look(
             number, value,
-            color = if (day.saved) (if (strength < .5f) Color.White else Night) else if (late) orange else if (today) Color.White else Color.White.copy(alpha = .65f),
-            back = if (day.saved) color.copy(alpha = strength).compositeOver(Below) else if (late) Color.Transparent else Color.White.copy(alpha = if (today) .11f else .06f),
+            color = if (day.saved) (if (strength < .5f) white else dark) else if (late) orange else if (today) white else white.copy(alpha = .65f),
+            back = if (day.saved) color.copy(alpha = strength).compositeOver(CardWell) else if (late) Color.Transparent else white.copy(alpha = if (today) .11f else .06f),
             pending = late, today = today, closedToday = today && !day.saved, spoken = spoken,
             onTap = if (known) ({ vm.panel = Panel.DayInfo(i) }) else if (today) ({ vm.openTab(Screen.TODAY) }) else null,
         )
@@ -234,7 +234,7 @@ private fun DayCell(look: Look, size: TextUnit, small: TextUnit, modifier: Modif
         modifier.then(if (look.closedToday) Modifier.beating() else Modifier)
             .clip(shape).background(look.back)
             .then(if (look.pending) Modifier.dashed(Pending.color, 10.dp, 1.5.dp) else Modifier)
-            .then(if (look.today) Modifier.border(2.dp, Color.White, shape) else Modifier)
+            .then(if (look.today) Modifier.border(2.dp, colors.onSurface, shape) else Modifier)
             .then(if (look.onTap != null) Modifier.clickable(role = Role.Button, onClick = look.onTap) else Modifier)
             .clearAndSetSemantics { contentDescription = look.spoken },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -248,10 +248,11 @@ private fun DayCell(look: Look, size: TextUnit, small: TextUnit, modifier: Modif
 @Composable
 private fun Modifier.beating(): Modifier {
     val pulse = rememberPulse()
+    val white = colors.onSurface
     return drawBehind {
         val out = 1.5.dp.toPx()
         drawRoundRect(
-            Color.White, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(10.dp.toPx() + out),
+            white, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(10.dp.toPx() + out),
             alpha = .3f * sin(pulse.value * PI.toFloat()), style = Stroke(out * 2),
         )
     }
@@ -273,8 +274,8 @@ private fun MonthStrip(vm: AppViewModel, state: UiState, months: List<MonthSum>,
             ) {
                 Box(
                     Modifier.widthIn(max = 26.dp).fillMaxWidth().height(34.dp)
-                        .then(if (on) Modifier.border(2.dp, Color.White, RoundedCornerShape(10.dp)) else Modifier)
-                        .padding(3.dp).clip(RoundedCornerShape(7.dp)).background(colors.surfaceVariant)
+                        .then(if (on) Modifier.border(2.dp, colors.onSurface, RoundedCornerShape(10.dp)) else Modifier)
+                        .padding(3.dp).clip(RoundedCornerShape(7.dp)).background(palette.emptyMonth)
                         .drawBehind {
                             if (month.saved > 0) {
                                 val high = size.height * maxOf(.12f, month.saved.toFloat() / month.possible)
@@ -284,7 +285,7 @@ private fun MonthStrip(vm: AppViewModel, state: UiState, months: List<MonthSum>,
                 )
                 // Hindi month names have no clear first letter, so the number stands for them.
                 val name = if (locale.language == "hi") month.first.monthValue.toString() else month.first.monthName(locale).take(1)
-                FitText(name, 12, if (on) Color.White else colors.onSurfaceVariant, if (on) FontWeight.Bold else FontWeight.Normal, maxScale = 1.4f)
+                FitText(name, 12, if (on) colors.onSurface else colors.onSurfaceVariant, if (on) FontWeight.Bold else FontWeight.Normal, maxScale = 1.4f)
             }
         }
     }

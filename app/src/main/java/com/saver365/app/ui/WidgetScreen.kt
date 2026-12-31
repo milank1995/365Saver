@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.saver365.app.R
 import com.saver365.app.widget.WidgetTexts
 
-/** The widget in both sizes on a home screen that is only a picture. The texts are the real ones. */
+/** The widget in both sizes on a home screen that is only a picture. The texts are the real ones, and it is the same in both themes. */
 @Composable
-fun WidgetScreen(vm: AppViewModel, state: UiState) {
+fun WidgetScreen(vm: AppViewModel, state: UiState) = PageTheme(dark = true) {
     val resources = LocalTexts.current
     val texts = remember(resources, state, vm.today) { WidgetTexts(resources, state.challenge, state.money, vm.today) }
     val density = LocalDensity.current
@@ -53,12 +53,12 @@ fun WidgetScreen(vm: AppViewModel, state: UiState) {
             Text("9:30", Modifier.fillMaxWidth(), fontSize = 52.sp, lineHeight = 60.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
             Text(
                 "${vm.today.dayOfMonth} ${vm.today.monthName(appLocale())}", Modifier.fillMaxWidth().padding(bottom = 20.dp),
-                color = Color.White.copy(alpha = .85f), fontSize = 13.sp, textAlign = TextAlign.Center,
+                color = colors.onSurface.copy(alpha = .85f), fontSize = 13.sp, textAlign = TextAlign.Center,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 WidgetBox(Modifier.weight(1f).height(132.dp)) {
                     Label(texts.label)
-                    FitText(texts.amount, 34, Color.White, FontWeight.Bold)
+                    FitText(texts.amount, 34, colors.onSurface, FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppIcon(texts.icon, size = 18, tint = Accent.GREEN.color)
@@ -72,7 +72,7 @@ fun WidgetScreen(vm: AppViewModel, state: UiState) {
             }
             WidgetBox(Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 110.dp)) {
                 Label(stringResource(R.string.total_saved))
-                FitText(texts.total, 34, Color.White, FontWeight.Bold)
+                FitText(texts.total, 34, colors.onSurface, FontWeight.Bold)
                 Bar(texts.part, Modifier.padding(top = 8.dp, bottom = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Label(texts.dayLine, Modifier.weight(1f))

@@ -15,9 +15,9 @@ import java.time.Month
  * orange is the streak and pending days. The functions below fix the colour of places, goals, months and plans.
  * [glow] is the light behind the header of a page.
  */
-enum class Accent(private val page: Color, private val light: Color, private val dark: Color, val glow: Color) {
+enum class Accent(private val page: Color, private val light: Color, private val dark: Color, val glow: Color, private val palePage: Color = light) {
     GREEN(Color(0xFFA9E0CD), Color(0xFF1F6652), Color(0xFF86C5B1), Color(0xFF2F8F70)),
-    ORANGE(Color(0xFFFFC78F), Color(0xFFB85C12), Color(0xFFF0A765), Color(0xFFB8622A)),
+    ORANGE(Color(0xFFFFC78F), Color(0xFFB85C12), Color(0xFFF0A765), Color(0xFFB8622A), palePage = Color(0xFFA8520D)),
     BLUE(Color(0xFFA9D2F7), Color(0xFF2868A8), Color(0xFF8DBBE8), Color(0xFF2F74B8)),
     ROSE(Color(0xFFFFB3C4), Color(0xFFB23F5C), Color(0xFFEE9BAE), Color(0xFFA83C5C)),
     VIOLET(Color(0xFFCFC3FF), Color(0xFF6253A3), Color(0xFFB8ABEA), Color(0xFF6654B0)),
@@ -25,16 +25,17 @@ enum class Accent(private val page: Color, private val light: Color, private val
     ;
 
     val color: Color
-        @Composable get() = when (LocalGround.current) {
-            Ground.PAGE -> page
-            Ground.LIGHT_SHEET -> light
-            Ground.DARK_SHEET -> dark
+        @Composable get() = when (palette.tone) {
+            Tone.DARK_PAGE -> page
+            Tone.LIGHT_PAGE -> palePage
+            Tone.LIGHT_SHEET -> light
+            Tone.DARK_SHEET -> dark
         }
 
-    /** A soft background in this colour. On a page the glow shines through it. */
+    /** A soft background in this colour. On a dark page the glow shines through it. */
     @Composable
-    fun tint(strength: Float = if (LocalGround.current == Ground.PAGE) .2f else .13f): Color =
-        if (LocalGround.current == Ground.PAGE) color.copy(alpha = strength) else color.copy(alpha = strength).compositeOver(colors.surface)
+    fun tint(strength: Float = if (palette.tone == Tone.DARK_PAGE) .2f else .13f): Color =
+        if (palette.tone == Tone.DARK_PAGE) color.copy(alpha = strength) else color.copy(alpha = strength).compositeOver(colors.surface)
 }
 
 fun accentOf(place: Place): Accent = when (place) {

@@ -13,6 +13,7 @@ text keys in English. Before a big change to the design or the rules, say what y
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
   small and tall screens, the largest font, Indonesia, no animations, and the release build (R8) signed with the debug key for the test.
+- After that a real light theme and a calmer dark theme came in (stage 6): checked on the emulator in both themes and all three languages.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -36,7 +37,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 2. Choose a plan and start: the Today page opens at once, with no flash of the first page. With a later start it says "Starting soon".
 3. Open today, save it: the reminder question comes up after the very first save.
 4. Settings > Reminder > Try the notification: amount, streak and both buttons work, also with the app closed.
-5. Light and dark theme, all three languages: no cut-off or unreadable text.
+5. Light and dark theme, all three languages: no cut-off or unreadable text, no unreadable icon, also in the status and navigation bar.
+   Change the theme in the app, and in the phone with "Same as phone": it changes at once, without a blink or a restart.
 6. Settings > Widget: it is added, follows changes, and shows the total when it is made wide.
 7. Calendar: a tap opens the details; removing asks first.
 8. Extra saving, withdrawal, goal, export to a spreadsheet, delete all data.
@@ -88,11 +90,15 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 `design/UI_SPEC.md` and `design/prototype.html` are the approved look; `design/screens-*.png` show it. When code and spec differ, ask.
 
-- Pages are always dark green (`PageTheme`, `Night`). Light and dark only change sheets, dialogs and the menu. What a colour looks like
-  depends on `LocalGround`, so take colours from `colors` and `Accent`, never fixed ones.
-- One `GlassCard` per page for the main thing. Everything else is a flat box (`Outlined`, `TitledBox`, `Tile`).
+- Two full themes, "Same as phone" is the default. Dark: dark green page, see-through boxes. Light: pale page, white boxes, dark text.
+- All colours of pages and sheets are in `Palette.kt`: `DarkPage`, `LightPage`, `DarkSheet`, `LightSheet`. A screen takes them from `colors`,
+  `palette` and `Accent`, never fixed ones. Own colours have only the share card, the picture on the widget page and the celebration.
+- The main card is dark green in both themes. `GlassCard` gives its content the dark-page colours (`PageTheme(dark = true)`).
+- White is only for the main button. A selected choice is mint on dark (also in a dark sheet) and green on a pale page.
+- The celebration, the share card and the widget look the same in both themes.
+- One `GlassCard` per page for the main thing. Everything else is a flat box (`Outlined`, `TitledBox`, `Tile`, `flatBox`).
 - No blur. Glow and glass are plain gradients (`Frame.kt`), so that cheap phones stay smooth.
-- One main button per page or panel: white on a page, green on a sheet, red when it erases something. The second choice is plain text.
+- One main button per page or panel: white on a dark page and in the main card, otherwise green, red when it erases something. The second choice is plain text.
 - Every panel has the same frame (`Panels.kt`): `PanelHead` or `PanelTitle`, content, one main button. Sheets for choices, a dialog only
   to confirm, the celebration covers the whole screen (`Celebration.kt`).
 - Today never scrolls at normal font size, and its card never changes size or place when a day is opened or saved.
@@ -113,6 +119,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Text next to text goes through `ButtonPair`, `Segments`, `TileRow` or `FitText` in `Components.kt`, or checks `isTight()`, so that
   it still fits with the largest font. Counted days use `countResource` ("1 day", "2 days").
 - New animations go through `Motion.kt`: one `Moment` each, and nothing moves when `LocalMotion` is false.
+- `uiMode` stays in `configChanges` of the manifest and `TellAndroid` in `Theme.kt`, or a theme change restarts the app and the first window has
+  the wrong colour.
 - Never put the signing key or its password in this folder.
 
 ## Next

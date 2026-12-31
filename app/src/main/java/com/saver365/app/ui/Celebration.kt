@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -43,9 +42,9 @@ import com.saver365.app.logic.Stats
 
 fun isCelebration(panel: Panel?) = panel is Panel.DaysReached || panel is Panel.GoalReached
 
-/** Covers the whole screen, on top of the page. Always dark, like the pages. */
+/** Covers the whole screen, on top of the page. Always dark, in both themes. */
 @Composable
-fun CelebrationPage(vm: AppViewModel, panel: Panel, state: UiState, stats: Stats?) = PageTheme {
+fun CelebrationPage(vm: AppViewModel, panel: Panel, state: UiState, stats: Stats?) = PageTheme(dark = true) {
     val goal = panel is Panel.GoalReached
     val accent = if (goal) accentOf(state.settings.goalKind) else Accent.ORANGE
     val title = if (panel is Panel.DaysReached) stringResource(R.string.days_reached, panel.days.toString()) else stringResource(R.string.goal_done)
@@ -54,7 +53,7 @@ fun CelebrationPage(vm: AppViewModel, panel: Panel, state: UiState, stats: Stats
     val light = accent.color
     Box(
         // Takes every touch, so that nothing below can be tapped.
-        Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title }.background(Night)
+        Modifier.fillMaxSize().pointerInput(Unit) {}.semantics { paneTitle = title }.background(colors.background)
             .drawBehind { glow(light.copy(alpha = .42f), Offset(size.width / 2, size.height * .36f), size.width * .9f, 340.dp.toPx()) },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -65,7 +64,7 @@ fun CelebrationPage(vm: AppViewModel, panel: Panel, state: UiState, stats: Stats
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) { Message(vm, if (goal) filledIcon(state.settings.goalKind) else R.drawable.ic_trophy_fill, accent, title, state, stats?.saved ?: 0L) }
             PrimaryButton(stringResource(R.string.share_it), icon = R.drawable.ic_share) { close(); vm.open(Screen.SHARE) }
-            SecondaryButton(stringResource(R.string.next), Modifier.padding(top = 4.dp), color = Color.White, onClick = close)
+            SecondaryButton(stringResource(R.string.next), Modifier.padding(top = 4.dp), color = colors.onSurface, onClick = close)
         }
     }
 }

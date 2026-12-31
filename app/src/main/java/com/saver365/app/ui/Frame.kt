@@ -24,7 +24,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,16 +66,29 @@ fun DrawScope.glow(color: Color, center: Offset, radiusX: Float, radiusY: Float)
     drawCircle(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), Offset.Zero, 100f), 100f, Offset.Zero)
 }
 
-/** Behind every page: dark green with two lights, the first one in the colour of the page. */
+/** The two lights of a page. They are read only while drawing, so a change of colour lays out nothing again. */
+private class Glow(val first: State<Color>, val second: State<Color>)
+
+private val LocalGlow = staticCompositionLocalOf<Glow?> { null }
+
+/** A page with lights in the colour of [accent]. Its background and, on a pale page, its main card show them. */
 @Composable
-fun PageBackground(accent: Accent, modifier: Modifier = Modifier) {
+fun PageWithGlow(accent: Accent, content: @Composable () -> Unit) {
     val change = if (LocalMotion.current) tween<Color>(PAGE_MS) else snap()
     val first = animateColorAsState(accent.glow, change, label = "glow")
-    val second = animateColorAsState(if (accent == Accent.GREEN) Accent.TEAL.glow else Color(0xFF1F7A60), change, label = "second glow")
+    val second = animateColorAsState(if (accent == Accent.GREEN) Accent.TEAL.glow else SecondGlow, change, label = "second glow")
+    CompositionLocalProvider(LocalGlow provides remember { Glow(first, second) }) { PageTheme(content = content) }
+}
+
+/** Behind every page: the colour of the page with its two lights. */
+@Composable
+fun PageBackground(modifier: Modifier = Modifier) {
+    val light = LocalGlow.current ?: return
+    val look = palette
     Box(
-        modifier.background(Night).drawBehind {
-            glow(second.value.copy(alpha = .5f), Offset(size.width, 250.dp.toPx()), size.width * .6f, 200.dp.toPx())
-            glow(first.value.copy(alpha = .62f), Offset(size.width * .08f, 40.dp.toPx()), size.width * .7f, 210.dp.toPx())
+        modifier.background(colors.background).drawBehind {
+            glow(light.second.value.copy(alpha = look.secondGlow), Offset(size.width, 250.dp.toPx()), size.width * .6f, 200.dp.toPx())
+            glow(light.first.value.copy(alpha = look.firstGlow), Offset(size.width * .08f, 40.dp.toPx()), size.width * .7f, 210.dp.toPx())
         },
     )
 }
@@ -80,7 +97,7 @@ fun PageBackground(accent: Accent, modifier: Modifier = Modifier) {
 val LEAVES: Dp = 17.dp
 
 /** The look of glass without any blur. Everything is drawn once and kept. */
-private fun Modifier.glass(leaves: Boolean): Modifier = drawWithCache {
+private fun Modifier.glass(leaves: Boolean, look: CardColors, light: Glow?): Modifier = drawWithCache {
     val line = 1.dp.toPx()
     val radius = CornerRadius(20.dp.toPx())
     val card = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, radius)) }
@@ -89,7 +106,7 @@ private fun Modifier.glass(leaves: Boolean): Modifier = drawWithCache {
     val direction = Offset(sin(angle).toFloat(), -cos(angle).toFloat())
     val half = (size.width * abs(direction.x) + size.height * abs(direction.y)) / 2
     val center = Offset(size.width / 2, size.height / 2)
-    val fill = Brush.linearGradient(listOf(Color(0x30FFFFFF), Color(0x12FFFFFF)), center - direction * half, center + direction * half)
+    val fill = Brush.linearGradient(listOf(look.from, look.to), center - direction * half, center + direction * half)
 
     fun leaf(inset: Float, top: Float, height: Float) = Path().apply {
         val corner = height - line / 2
@@ -102,40 +119,51 @@ private fun Modifier.glass(leaves: Boolean): Modifier = drawWithCache {
 
     onDrawBehind {
         clipPath(card, ClipOp.Difference) {
-            for (step in 0 until 8) {
-                val grow = (14 - step * 4).dp.toPx()
+            for (step in 0 until 28) {
+                val grow = (14 - step).dp.toPx()
                 drawRoundRect(
-                    Color.Black, Offset(-grow, 12.dp.toPx() - grow), Size(size.width + 2 * grow, size.height + 2 * grow),
-                    CornerRadius(radius.x + grow.coerceAtLeast(-radius.x)), alpha = .03f,
+                    look.shadow, Offset(-grow, 12.dp.toPx() - grow), Size(size.width + 2 * grow, size.height + 2 * grow),
+                    CornerRadius(radius.x + grow.coerceAtLeast(-radius.x)), alpha = .0086f,
                 )
             }
         }
         if (leaves) {
             clipPath(below) {
-                drawPath(near, Color(0x14FFFFFF))
-                drawPath(near, Color(0x30FFFFFF), style = Stroke(line))
+                drawPath(near, look.near)
+                drawPath(near, look.leafLine, style = Stroke(line))
             }
             clipPath(farClip) {
-                drawPath(far, Color(0x0CFFFFFF))
-                drawPath(far, Color(0x30FFFFFF), style = Stroke(line))
+                drawPath(far, look.far)
+                drawPath(far, look.leafLine, style = Stroke(line))
+            }
+        }
+        if (look.base != null) {
+            drawRoundRect(look.base, cornerRadius = radius)
+            if (light != null) clipPath(card) {
+                glow(light.second.value.copy(alpha = look.secondGlow), Offset(size.width, size.height * .55f), size.width * .7f, 260.dp.toPx())
+                glow(light.first.value.copy(alpha = look.firstGlow), Offset.Zero, size.width * .9f, 240.dp.toPx())
             }
         }
         drawRoundRect(fill, cornerRadius = radius)
         drawRoundRect(
-            Color(0x38FFFFFF), Offset(line / 2, line / 2), Size(size.width - line, size.height - line),
+            look.line, Offset(line / 2, line / 2), Size(size.width - line, size.height - line),
             CornerRadius(radius.x - line / 2), style = Stroke(line),
         )
     }
 }
 
-/** The main card of a page. There is only one on each page; every other box is [Outlined]. */
+/**
+ * The main card of a page. There is only one on each page; every other box is [Outlined].
+ * Inside it are the colours of a dark page, in both themes.
+ */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier, leaves: Boolean = false, onClick: (() -> Unit)? = null,
     padding: PaddingValues = PaddingValues(20.dp), content: @Composable ColumnScope.() -> Unit,
 ) {
     val tap = if (onClick != null) Modifier.clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier
-    Column(modifier.fillMaxWidth().glass(leaves).then(tap).padding(padding), content = content)
+    val look = if (LocalDark.current) DarkCard else LightCard
+    Column(modifier.fillMaxWidth().glass(leaves, look, LocalGlow.current).then(tap).padding(padding)) { PageTheme(dark = true) { content() } }
 }
 
 class Tab(val screen: Screen, val label: Int, val icon: Int, val selectedIcon: Int)
@@ -151,8 +179,8 @@ fun BottomMenu(tabs: List<Tab>, open: Screen, modifier: Modifier = Modifier, onO
     val motion = LocalMotion.current
     val pill = RoundedCornerShape(32.dp)
     Row(
-        modifier.fillMaxWidth().height(MENU_HEIGHT).shadow(10.dp, pill).background(colors.surface, pill)
-            .border(1.dp, colors.outlineVariant, pill).padding(8.dp),
+        modifier.fillMaxWidth().height(MENU_HEIGHT).shadow(10.dp, pill).background(palette.menu, pill)
+            .border(1.dp, palette.menuLine, pill).padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { tab ->
@@ -167,7 +195,7 @@ fun BottomMenu(tabs: List<Tab>, open: Screen, modifier: Modifier = Modifier, onO
                     .semantics { contentDescription = label }.padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
-                AppIcon(if (on) tab.selectedIcon else tab.icon, tint = if (on) colors.onPrimary else colors.onSurfaceVariant)
+                AppIcon(if (on) tab.selectedIcon else tab.icon, tint = if (on) colors.onPrimary else palette.menuIcon)
                 if (on) {
                     Spacer(Modifier.width(8.dp))
                     FitText(label, 15, colors.onPrimary, FontWeight.SemiBold, Modifier.weight(1f, fill = false), maxScale = 1.2f)

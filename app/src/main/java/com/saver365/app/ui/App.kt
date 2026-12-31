@@ -1,10 +1,8 @@
 package com.saver365.app.ui
 
-import com.saver365.app.widget.TodayWidget
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.annotation.DrawableRes
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -64,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saver365.app.R
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Stats
+import com.saver365.app.widget.TodayWidget
 import kotlinx.coroutines.launch
 
 private val Tabs = listOf(
@@ -77,11 +77,13 @@ private val Tabs = listOf(
 fun App(vm: AppViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val current = state
-    SaverTheme(current?.settings?.theme ?: ThemeMode.SYSTEM) {
+    val stored = current?.settings?.theme
+    if (stored != null) TellAndroid(stored)
+    LaunchedEffect(stored, vm.pickedTheme) { if (stored == vm.pickedTheme) vm.pickedTheme = null }
+    SaverTheme(vm.pickedTheme ?: stored ?: ThemeMode.SYSTEM, covered = vm.panel != null) {
         CompositionLocalProvider(LocalMotion provides motionAllowed()) {
-            Box(Modifier.fillMaxSize().background(Night)) {
-                if (current != null) Content(vm, current)
-            }
+            // Until the settings are read the window shows its own colour.
+            if (current != null) Content(vm, current)
         }
     }
 }
@@ -117,8 +119,8 @@ private fun Content(vm: AppViewModel, state: UiState) {
 
     // A screen reader must not find the page behind a celebration.
     Box(Modifier.fillMaxSize().then(if (isCelebration(vm.panel)) Modifier.clearAndSetSemantics {} else Modifier)) {
-        PageTheme {
-            PageBackground(pageAccent(vm, state, stats, screen), Modifier.matchParentSize())
+        PageWithGlow(pageAccent(vm, state, stats, screen)) {
+            PageBackground(Modifier.matchParentSize())
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -137,7 +139,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                             val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
                             val scroll = rememberScrollState()
                             Column(
-                                Modifier.fillMaxSize().then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll) else Modifier).verticalScroll(scroll)
+                                Modifier.fillMaxSize().then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
                                     .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                             ) {
                                 when (screen) {
@@ -179,35 +181,37 @@ private fun Content(vm: AppViewModel, state: UiState) {
                 }
             }
         }
-        // What scrolls away at the bottom fades out below the menu and the button bar.
-        if (screen != Screen.TODAY && !hasFooter(screen)) {
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to Night.copy(alpha = 0f), .58f to Night))
-                    .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
-            )
-        }
-        if (isTab) {
-            BottomMenu(
-                Tabs, screen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
-                vm::openTab,
-            )
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
-            val shape = RoundedCornerShape(24.dp)
-            Text(
-                data.visuals.message, Modifier.shadow(8.dp, shape).background(Color.White, shape).padding(horizontal = 16.dp, vertical = 13.dp),
-                color = Night, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            )
+        PageTheme {
+            // What scrolls away at the bottom fades out below the menu and the button bar.
+            if (screen != Screen.TODAY && !hasFooter(screen)) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
+                        .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
+                )
+            }
+            if (isTab) {
+                BottomMenu(
+                    Tabs, screen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
+                    vm::openTab,
+                )
+            }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
+                val shape = RoundedCornerShape(24.dp)
+                Text(
+                    data.visuals.message, Modifier.shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 16.dp, vertical = 13.dp),
+                    color = palette.onMessage, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                )
+            }
         }
     }
     PanelHost(vm, state, stats)
 }
 
 /** What goes on below the button at the bottom fades out there. */
-private fun Modifier.fadeAbove(scroll: ScrollState) = drawWithContent {
+private fun Modifier.fadeAbove(scroll: ScrollState, page: Color) = drawWithContent {
     drawContent()
     val fade = 28.dp.toPx()
-    if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(Night.copy(alpha = 0f), Night), size.height - fade, size.height), Offset(0f, size.height - fade))
+    if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), size.height - fade, size.height), Offset(0f, size.height - fade))
 }
 
 private fun hasFooter(screen: Screen) =

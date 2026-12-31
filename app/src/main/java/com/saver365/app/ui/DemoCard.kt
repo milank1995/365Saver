@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -128,10 +127,10 @@ fun DemoCard(state: UiState, modifier: Modifier = Modifier) {
                 Modifier.background(if (on) Accent.GREEN.color else colors.surfaceVariant, CircleShape).heightIn(min = 28.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                if (saved) AppIcon(R.drawable.ic_check, size = 16, tint = Night)
+                if (saved) AppIcon(R.drawable.ic_check, size = 16, tint = colors.onPrimary)
                 FitText(
                     if (saved) stringResource(R.string.status_saved) else stringResource(R.string.day_short, (if (running) day else demo.index + 1).toString()),
-                    13, if (on) Night else Color.White, FontWeight.SemiBold, maxScale = 1.4f,
+                    13, if (on) colors.onPrimary else colors.onSurface, FontWeight.SemiBold, maxScale = 1.4f,
                 )
             }
         }

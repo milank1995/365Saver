@@ -319,11 +319,12 @@ private fun Sub(text: String, room: Room) = Box(Modifier.fillMaxWidth().height(r
 private fun DotLine(accent: Accent, room: Room, at: () -> Float) {
     val ring = accent.color.copy(alpha = .45f)
     val track = colors.outlineVariant
+    val knob = colors.onSurface
     Canvas(Modifier.fillMaxWidth().padding(top = room.barTop, bottom = room.barBottom).height(6.dp)) {
         drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
         val center = Offset(size.width * at(), size.height / 2)
         drawCircle(ring, 13.dp.toPx(), center)
-        drawCircle(Color.White, 8.dp.toPx(), center)
+        drawCircle(knob, 8.dp.toPx(), center)
     }
 }
 
@@ -348,11 +349,11 @@ private fun Ends(left: String, right: String, room: Room) = Row(Modifier.fillMax
 /** The button at the bottom of the card. Without [onClick] it only tells something. */
 @Composable
 private fun Pill(text: String, icon: Int, room: Room, quiet: Boolean = false, onClick: (() -> Unit)?) {
-    val color = if (quiet) Color.White else Night
+    val color = if (quiet) colors.onSurface else palette.onButton
     val tap = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Row(
         Modifier.fillMaxWidth().padding(top = room.pillTop).height(room.pill).clip(CircleShape)
-            .background(if (quiet) colors.surfaceVariant else Color.White).then(tap).padding(horizontal = 18.dp),
+            .background(if (quiet) colors.surfaceVariant else palette.button).then(tap).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         AppIcon(icon, size = 20, tint = color)
@@ -364,16 +365,17 @@ private fun Pill(text: String, icon: Int, room: Room, quiet: Boolean = false, on
 @Composable
 private fun Places(vm: AppViewModel, state: UiState, accent: Accent, modifier: Modifier) {
     val tight = isTight()
+    val onChosen = palette.onChosen ?: colors.onSurface
     Row(modifier.background(colors.surfaceVariant, CircleShape).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         placesFor(state.country).forEach { place ->
             val on = place == state.settings.place
             Row(
-                Modifier.weight(1f).fillMaxSize().clip(CircleShape).background(if (on) Color.White else Color.Transparent)
+                Modifier.weight(1f).fillMaxSize().clip(CircleShape).background(if (on) palette.chosen else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { vm.setPlace(place) }.padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                if (!tight) AppIcon(placeIcon(place), size = 18, tint = if (on) Night else accent.color)
-                FitText(placeName(place), 15, if (on) Night else Color.White, if (on) FontWeight.SemiBold else FontWeight.Medium, Modifier.weight(1f, fill = false))
+                if (!tight) AppIcon(placeIcon(place), size = 18, tint = if (on) onChosen else accent.color)
+                FitText(placeName(place), 15, if (on) onChosen else colors.onSurface, if (on) FontWeight.SemiBold else FontWeight.Medium, Modifier.weight(1f, fill = false))
             }
         }
     }
@@ -413,22 +415,24 @@ private fun Week(vm: AppViewModel, stats: Stats, room: Room, modifier: Modifier)
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val ring = when {
-                    now -> Modifier.border(2.dp, Color.White, CircleShape)
+                    // On a pale page a white ring would be lost, so today has a gap in its own colour.
+                    now && day.saved && palette.light -> Modifier.innerRing(colors.background)
+                    now -> Modifier.border(2.dp, colors.onSurface, CircleShape)
                     late -> Modifier.dashedRing(Accent.ORANGE.color)
                     else -> Modifier
                 }
-                val back = if (day.saved) Accent.GREEN.color else if (now || late) Color.Transparent else colors.surfaceVariant
+                val back = if (day.saved) Accent.GREEN.color else if (now || late) Color.Transparent else palette.later
                 Box(Modifier.size(room.circle).background(back, CircleShape).then(ring), contentAlignment = Alignment.Center) {
-                    if (day.saved) AppIcon(R.drawable.ic_check, size = 20, tint = Night)
+                    if (day.saved) AppIcon(R.drawable.ic_check, size = 20, tint = colors.onPrimary)
                     else FitText(
-                        date.dayOfMonth.toString(), 13, if (now) Color.White else if (late) Accent.ORANGE.color else Color(0x8AFFFFFF),
+                        date.dayOfMonth.toString(), 13, if (now) colors.onSurface else if (late) Accent.ORANGE.color else palette.onLater,
                         if (now) FontWeight.SemiBold else FontWeight.Normal, maxScale = 1.3f,
                     )
                 }
                 Spacer(Modifier.height(room.circleGap))
                 Box(Modifier.height(room.dayName), contentAlignment = Alignment.Center) {
                     FitText(
-                        names[date.dayOfWeek.value - 1], 13, if (now) Color.White else colors.onSurfaceVariant,
+                        names[date.dayOfWeek.value - 1], 13, if (now) colors.onSurface else colors.onSurfaceVariant,
                         if (now) FontWeight.SemiBold else FontWeight.Normal, maxScale = 1.4f,
                     )
                 }
@@ -436,6 +440,8 @@ private fun Week(vm: AppViewModel, stats: Stats, room: Room, modifier: Modifier)
         }
     }
 }
+
+private fun Modifier.innerRing(color: Color): Modifier = drawBehind { drawCircle(color, size.minDimension / 2 - 3.dp.toPx(), style = Stroke(2.dp.toPx())) }
 
 private fun Modifier.dashedRing(color: Color): Modifier = drawBehind {
     val line = 1.5.dp.toPx()
@@ -445,7 +451,7 @@ private fun Modifier.dashedRing(color: Color): Modifier = drawBehind {
 
 @Composable
 private fun BottomRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) = Row(
-    Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(colors.surface).clickable(role = Role.Button, onClick = onClick)
+    Modifier.fillMaxSize().flatBox(RoundedCornerShape(20.dp)).clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 4.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     content = {

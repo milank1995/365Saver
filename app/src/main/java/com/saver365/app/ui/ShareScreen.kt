@@ -62,7 +62,7 @@ private val Export = IntSize(1080, 1350)
 private const val CARD_WIDTH = 360f
 private const val DOT_COLUMNS = 25
 
-/** Colours of one card: a gradient from [top] to [bottom] with a soft [light]. The dark cards use the pastel accents. */
+/** The picture is the same in both themes, so its colours are its own. A card is a gradient from [top] to [bottom] with a soft [light]. The dark cards use the pastel accents. */
 private class CardLook(val top: Color, val bottom: Color, val light: Color, val name: Int, val dark: Boolean = true) {
     val text = if (dark) Color.White else Color(0xFF1A1D1C)
     val muted = if (dark) Color(0xC4FFFFFF) else Color(0xFF5F6664)
@@ -100,7 +100,7 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
             // Its own scale, so the phone's font size cannot push texts out of the card.
             CompositionLocalProvider(
                 LocalDensity provides Density(constraints.maxWidth / CARD_WIDTH, fontScale = 1f),
-                LocalGround provides if (settings.shareColor == CardColor.WHITE) Ground.LIGHT_SHEET else Ground.PAGE,
+                LocalPalette provides if (settings.shareColor == CardColor.WHITE) LightSheet else DarkPage,
             ) { ShareCard(vm, state, stats) }
         }
 
@@ -114,8 +114,8 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
                 val name = stringResource(look.name)
                 Box(
                     Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { vm.setShareColor(color) }.semantics { contentDescription = name }
-                        .then(if (on) Modifier.padding(3.dp).border(2.dp, Color.White, CircleShape).padding(5.dp) else Modifier.padding(8.dp))
-                        .background(Brush.linearGradient(listOf(look.top, look.bottom)), CircleShape).border(1.dp, Color(0x40FFFFFF), CircleShape),
+                        .then(if (on) Modifier.padding(3.dp).border(2.dp, colors.onSurface, CircleShape).padding(5.dp) else Modifier.padding(8.dp))
+                        .background(Brush.linearGradient(listOf(look.top, look.bottom)), CircleShape).border(1.dp, palette.sampleLine, CircleShape),
                 )
             }
         }

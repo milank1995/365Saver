@@ -402,7 +402,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         panel = null
     }
 
+    /** A theme that was just picked. It shows at once, also while it is still being stored. */
+    var pickedTheme by mutableStateOf<ThemeMode?>(null)
+
     fun setTheme(theme: ThemeMode) = write {
+        pickedTheme = theme
         panel = null
         repository.updateSettings { it.copy(theme = theme) }
     }
