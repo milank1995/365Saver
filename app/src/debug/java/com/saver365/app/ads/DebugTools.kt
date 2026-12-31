@@ -1,8 +1,12 @@
 package com.saver365.app.ads
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,6 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
+import com.google.android.gms.tasks.Task
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.review.ReviewInfo
+import com.google.android.play.core.review.ReviewManager
+import com.google.android.play.core.review.testing.FakeReviewManager
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.UserMessagingPlatform
 import com.saver365.app.growth.Remote
@@ -58,6 +69,30 @@ object DebugTools {
         return ConsentDebugSettings.Builder(context).setDebugGeography(region).build()
     }
 
+    val minVersion: Long? get() = if (choice("store") == "demanded update") Long.MAX_VALUE else null
+
+    /** Google's own stand-in. It shows no window; the log tells that it was called. */
+    fun reviews(context: Context): ReviewManager? = if (choice("store") != "rating") null else object : ReviewManager by FakeReviewManager(context) {
+        private val fake = FakeReviewManager(context)
+        override fun requestReviewFlow() = fake.requestReviewFlow()
+        override fun launchReviewFlow(activity: Activity, info: ReviewInfo): Task<Void> {
+            Log.d("Store", "Rating question")
+            return fake.launchReviewFlow(activity, info)
+        }
+    }
+
+    /** An update that is accepted and loaded by itself after some seconds. */
+    fun updates(context: Context): AppUpdateManager? {
+        val type = when (choice("store")) { "optional update" -> AppUpdateType.FLEXIBLE; "demanded update" -> AppUpdateType.IMMEDIATE; else -> return null }
+        val fake = FakeAppUpdateManager(context)
+        fake.setUpdateAvailable(1_000_000, type)
+        Handler(Looper.getMainLooper()).postDelayed({
+            Log.d("Store", "Offer visible: ${fake.isConfirmationDialogVisible}, demand visible: ${fake.isImmediateFlowVisible}")
+            if (fake.isConfirmationDialogVisible) { fake.userAcceptsUpdate(); fake.downloadStarts(); fake.downloadCompletes() }
+        }, 6000)
+        return fake
+    }
+
     fun entry(modifier: Modifier): Modifier = modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { open = true }) }
 
     private class Line(val key: String, val title: String, vararg val values: String)
@@ -67,6 +102,7 @@ object DebugTools {
         Line("days", "7 saved days first", "needed", "skip"),
         Line("region", "Consent test region", "real", "EEA", "elsewhere"),
         Line("answer", "Answer to a request", "real", "no ad", "error"),
+        Line("store", "Google Play", "real", "rating", "optional update", "demanded update"),
         Line("without", "Page without banner", "none", "today", "calendar", "progress", "goal", "settings"),
     )
 

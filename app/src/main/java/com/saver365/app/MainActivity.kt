@@ -10,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private val viewModel: AppViewModel by viewModels()
     private val app: SaverApp get() = application as SaverApp
+    private val updateScreen = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
     private var configuration by mutableStateOf(Configuration())
 
     /** Midnight, or a new date or time zone, while the app is open. Android sends the tick once a minute. */
@@ -90,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshDate()
+        lifecycleScope.launch { viewModel.checkUpdate(updateScreen) }
     }
 
     /** Android can redraw the whole app when it stores a language, so that waits until the app is out of sight. */

@@ -124,6 +124,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(haptics) { vm.buzzes.collect { haptics.play(it) } }
     LaunchedEffect(challenge != null) { vm.refreshDate() }
+    LaunchedEffect(context) { vm.reviews.collect { context.findActivity()?.let(vm.review::ask) } }
     BackHandler(enabled = vm.canGoBack) { vm.back() }
 
     val banner = rememberBanner(vm)

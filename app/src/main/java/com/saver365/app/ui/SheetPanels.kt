@@ -325,6 +325,16 @@ fun VideoPanel(vm: AppViewModel) {
 }
 
 @Composable
+fun UpdatePanel(vm: AppViewModel) {
+    PanelHead(R.drawable.ic_restart, Accent.GREEN, stringResource(R.string.update_title), stringResource(R.string.update_text))
+    PrimaryButton(Tap.UPDATE_INSTALL, stringResource(R.string.update_restart)) {
+        vm.panel = null
+        vm.updates.install()
+    }
+    SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
+}
+
+@Composable
 fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
     val plan = stats?.let { it.challenge.planAt(it.today) } ?: 365
     PanelHead(R.drawable.ic_help, Accent.BLUE, stringResource(R.string.how_title))

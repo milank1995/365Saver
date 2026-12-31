@@ -131,6 +131,9 @@
     <string name="reminder_question">रोज़ कब याद दिलाएँ?</string>
     <string name="reminder_start">याद दिलाएँ</string>
     <string name="not_now">अभी नहीं</string>
+    <string name="update_title">अपडेट तैयार है</string>
+    <string name="update_text">ऐप थोड़ी देर के लिए फिर से शुरू होगा। आपकी बचत वैसी ही रहेगी।</string>
+    <string name="update_restart">अभी रीस्टार्ट करें</string>
     <string name="turn_off">बंद करें</string>
     <string name="reminder_text">आज का दिन खोलें</string>
     <string name="reminder_set">रिमाइंडर %1$s पर सेट है।</string>

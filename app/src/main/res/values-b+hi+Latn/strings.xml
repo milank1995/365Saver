@@ -131,6 +131,9 @@
     <string name="reminder_question">Roz kab yaad dilayein?</string>
     <string name="reminder_start">Yaad dilao</string>
     <string name="not_now">Abhi nahi</string>
+    <string name="update_title">Update taiyaar hai</string>
+    <string name="update_text">App thodi der ke liye phir se shuru hoga. Aapki saving waisi hi rahegi.</string>
+    <string name="update_restart">Abhi restart karein</string>
     <string name="turn_off">Band karo</string>
     <string name="reminder_text">Aaj ka din kholo</string>
     <string name="reminder_set">Reminder %1$s par set hai.</string>

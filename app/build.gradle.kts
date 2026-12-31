@@ -100,6 +100,8 @@ dependencies {
     implementation(libs.firebase.config)
     implementation(libs.ads)
     implementation(libs.ump)
+    implementation(libs.play.review)
+    implementation(libs.play.update)
     testImplementation(libs.junit)
     testImplementation(libs.json) // Android has org.json built in; the tests on the PC need their own copy.
 }

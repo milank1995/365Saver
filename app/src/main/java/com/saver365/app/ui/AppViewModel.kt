@@ -3,6 +3,8 @@ package com.saver365.app.ui
 import android.app.Activity
 import android.app.Application
 import android.net.Uri
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +53,8 @@ import com.saver365.app.logic.SWAPS_PER_MONTH
 import com.saver365.app.logic.StartRules
 import com.saver365.app.logic.Stats
 import com.saver365.app.reminder.Reminder
+import com.saver365.app.store.Review
+import com.saver365.app.store.Updates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -73,6 +77,9 @@ import kotlin.random.Random
 /** The total on the Today page runs for about a second before anything else comes up. */
 private const val CELEBRATE_AFTER_MS = 1700L
 
+/** A streak of this many days is a good moment for the rating question. */
+private const val REVIEW_STREAK = 7
+
 /** Should reading the phone ever hang, the app opens without ads. */
 private const val VALUES_WITHIN_MS = 1000L
 
@@ -90,6 +97,7 @@ sealed interface Panel {
     data object AutomaticBackup : Panel
     data object LighterPlan : Panel
     data object VideoOffer : Panel
+    data object UpdateReady : Panel
     data class RemoveDay(val index: Int) : Panel
     data class RemoveEntry(val entry: Entry) : Panel
     data object ReplaceChallenge : Panel
@@ -132,6 +140,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val ads = Ads(app, growth)
     val video = Video(app, ads)
     private val notes = PhoneNotes(app)
+    val review = Review(growth, notes)
+    val updates = Updates(app, growth, notes) { updateReady() }
+
+    private val reviewChannel = Channel<Unit>(Channel.CONFLATED)
+    /** The moment for the rating question. */
+    val reviews = reviewChannel.receiveAsFlow()
 
     /** Null while the saved data is being read. */
     val state = combine(repository.settings, repository.challenge) { settings, challenge ->
@@ -174,6 +188,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
         ads.open(activity, s?.challenge?.let { Stats(it, it.indexOf(today)).savedIndices.size })
     }
+
+    suspend fun checkUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
+        val s = state.first { it != null }
+        withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
+        updates.check(launcher, inSetup = s?.challenge == null)
+    }
+
+    private var updateShown = false
+
+    /** Asks once while the app is open, and never on top of something else. */
+    private fun updateReady() {
+        if (updateShown || panel != null) return
+        updateShown = true
+        panel = Panel.UpdateReady
+    }
+
+    override fun onCleared() = updates.close()
 
     // Navigation
 
@@ -323,6 +354,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (isToday) Reminder.hide(getApplication())
         val after = c.copy(days = c.days.toMutableList().also { it[index] = day })
         getApplication<SaverApp>().reportSaved(after, index)
+        val streak = Stats(after, after.indexOf(today)).streak
+        if (streak >= REVIEW_STREAK && Stats(c, c.indexOf(today)).streak < REVIEW_STREAK) reviewLater()
         if (onCard) {
             buzz(Buzz.SAVED, s.settings)
             celebrateLater(index, c)
@@ -420,6 +453,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             say(R.string.remove_withdrawal_first)
         } else {
             repository.deleteEntry(entry.id)
+        }
+    }
+
+    /** After a week without a gap: when the total has finished and everything on top of the page was closed. */
+    private fun reviewLater() {
+        viewModelScope.launch {
+            delay(CELEBRATE_AFTER_MS + 500)
+            snapshotFlow { panel }.first { it == null }
+            delay(500)
+            if (panel == null) reviewChannel.trySend(Unit)
         }
     }
 

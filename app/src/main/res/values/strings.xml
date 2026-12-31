@@ -131,6 +131,9 @@
     <string name="reminder_question">When should we remind you?</string>
     <string name="reminder_start">Remind me</string>
     <string name="not_now">Not now</string>
+    <string name="update_title">The update is ready</string>
+    <string name="update_text">The app restarts for a moment. Your savings stay as they are.</string>
+    <string name="update_restart">Restart now</string>
     <string name="turn_off">Turn off</string>
     <string name="reminder_text">Open today\'s day</string>
     <string name="reminder_set">Reminder set for %1$s.</string>

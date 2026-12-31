@@ -2,6 +2,7 @@ package com.saver365.app.growth
 
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -53,8 +54,10 @@ class FirebaseGrowth(context: Context) : Growth {
         }
     }
 
-    override fun send(event: Event) = whenAllowed {
-        analytics.logEvent(event.name, Bundle().apply { event.params.forEach { (key, value) -> putString(key, value.id) } })
+    override fun send(event: Event) {
+        // Only for tests on an emulator; it shows what would be sent.
+        if (BuildConfig.DEBUG) Log.d("Growth", event.toString())
+        whenAllowed { analytics.logEvent(event.name, Bundle().apply { event.params.forEach { (key, value) -> putString(key, value.id) } }) }
     }
 
     override fun describe(property: UserProperty, value: Name) = whenAllowed { analytics.setUserProperty(property.id, value.id) }
