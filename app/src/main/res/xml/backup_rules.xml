@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 8 to 11: the savings database and the settings go into the phone's Google backup. -->
+<!-- Android 8 to 11: the savings database and the settings go into the phone's Google backup. Databases of Google's own libraries do not. -->
 <full-backup-content>
-    <include domain="database" path="." />
+    <include domain="database" path="saver.db" />
+    <include domain="database" path="saver.db-wal" />
+    <include domain="database" path="saver.db-shm" />
     <include domain="file" path="datastore" />
 </full-backup-content>

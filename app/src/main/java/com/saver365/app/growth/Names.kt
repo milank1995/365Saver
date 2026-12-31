@@ -132,7 +132,7 @@ class Event private constructor(val name: String, vararg params: Pair<String, Na
     }
 }
 
-/** Switches in Firebase Remote Config, with the value that counts until one was fetched. Most of them are for the ads, which come later. */
+/** Switches in Firebase Remote Config, with the value that counts until one was fetched. Most of them are for the ads. */
 enum class Remote(val key: String, val default: Any) {
     ADS_ENABLED("ads_enabled", false),
     ADS_BANNER_TODAY("ads_banner_today", true),
