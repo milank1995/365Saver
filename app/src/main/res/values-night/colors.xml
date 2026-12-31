@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Icons of the status bar and the navigation bar while the first page is not drawn yet. -->
+    <bool name="dark_bar_icons">false</bool>
     <color name="window">#0D2A22</color>
 </resources>

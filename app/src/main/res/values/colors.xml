@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Icons of the status bar and the navigation bar while the first page is not drawn yet. -->
+    <bool name="dark_bar_icons">true</bool>
     <color name="window">#F0F5F2</color>
     <color name="brand">#1F6652</color>
     <color name="widget_accent">#A9E0CD</color>

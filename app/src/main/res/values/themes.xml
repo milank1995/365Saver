@@ -4,5 +4,7 @@
         <item name="android:windowBackground">@color/window</item>
         <item name="colorPrimary">@color/brand</item>
         <item name="colorAccent">@color/brand</item>
+        <item name="android:windowLightStatusBar">@bool/dark_bar_icons</item>
+        <item name="android:statusBarColor">@color/window</item>
     </style>
 </resources>
