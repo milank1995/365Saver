@@ -46,6 +46,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
+/** The title of a panel without a badge. */
+@Composable
+fun PanelTitle(text: String) = Text(
+    text, Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 20.dp),
+    fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+)
+
 /** Every panel opens the same way: a coloured badge, a title and at most one line. [small] leaves room for the keyboard. */
 @Composable
 fun PanelHead(@DrawableRes icon: Int, accent: Accent, title: String, text: String? = null, small: Boolean = false) {
@@ -59,7 +66,7 @@ fun PanelHead(@DrawableRes icon: Int, accent: Accent, title: String, text: Strin
             title, Modifier.padding(horizontal = 32.dp), fontSize = if (small) 17.sp else 22.sp, lineHeight = if (small) 24.sp else 30.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         )
-        if (text != null) Muted(text, Modifier.padding(top = 4.dp), TextAlign.Center)
+        if (text != null) Text(text, Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -88,10 +95,10 @@ fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean =
     }
 }
 
-/** Says what the typed amount leads to. The [strong] part stands out. */
+/** Says what the typed amount leads to. The [strong] part stands out, in red when the amount is [wrong]. */
 @Composable
-fun LiveLine(text: String, strong: String? = null) {
-    val color = colors.primary
+fun LiveLine(text: String, strong: String? = null, wrong: Boolean = false) {
+    val color = if (wrong) Accent.ROSE.color else colors.primary
     val shown = buildAnnotatedString {
         append(text)
         val at = if (strong.isNullOrEmpty()) -1 else text.lastIndexOf(strong)

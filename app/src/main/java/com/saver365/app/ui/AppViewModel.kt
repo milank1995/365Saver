@@ -58,7 +58,7 @@ import kotlin.random.Random
 /** The total on the Today page runs for about a second before anything else comes up. */
 private const val CELEBRATE_AFTER_MS = 1700L
 
-enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, SHARE }
+enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, SHARE, WIDGET }
 
 /** Panels that slide up, and the few dialogs that stop the user in the centre. */
 sealed interface Panel {
@@ -375,6 +375,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val goalKey = s.settings.goalKey
         val milestone = !onlyGoal && (days == 30 || days == 100 || days == c.length) && dayKey !in done
         val goalReached = s.settings.goalMinor in 1..stats.saved && goalKey !in done
+        if (milestone || goalReached) moments.add(Moment.CELEBRATED)
         if (milestone || goalReached) buzz(Buzz.CELEBRATION, s.settings) else if (!buzzed) buzz(Buzz.SAVED, s.settings)
         when {
             milestone -> {
@@ -438,7 +439,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = state.value ?: return
         val c = s.challenge ?: return
         if (c.indexOf(today) in 0 until c.length) Reminder.showToday(getApplication(), c, s.money)
-        else say(R.string.challenge_not_running)
+        else {
+            panel = null // The message would be hidden behind it.
+            say(R.string.challenge_not_running)
+        }
     }
 
     fun deleteAll() = write {

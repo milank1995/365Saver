@@ -28,8 +28,8 @@ class NewerBackupException : Exception()
 
 /** Writes and reads the backup file. Reading checks every value, so a wrong file never reaches the saved data. */
 object BackupFile {
-    /** 2 added the choices for the share card, 3 the vibration switch. Raise this when the format changes, and keep [read] able to read the older versions. */
-    const val VERSION = 3
+    /** 2 added the choices for the share card, 3 the vibration switch, 4 two more colours of the share card. Raise this when the format changes, and keep [read] able to read the older versions. */
+    const val VERSION = 4
     const val MAX_BYTES = 2_000_000
 
     private const val APP = "365Saver"

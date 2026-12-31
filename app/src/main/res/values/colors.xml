@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window">#0D2A22</color>
-    <color name="widget_back">#FFFFFF</color>
     <color name="brand">#1F6652</color>
-    <color name="widget_accent">#1F6652</color>
-    <color name="widget_text">#1A1D1C</color>
-    <color name="widget_muted">#5F6664</color>
-    <color name="widget_track">#E1E4E3</color>
+    <color name="widget_accent">#A9E0CD</color>
+    <color name="widget_text">#FFFFFF</color>
+    <color name="widget_muted">#C3D8D0</color>
+    <color name="widget_track">#2EFFFFFF</color>
 </resources>

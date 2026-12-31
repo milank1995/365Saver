@@ -1,5 +1,8 @@
 package com.saver365.app.ui
 
+import com.saver365.app.widget.TodayWidget
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.annotation.DrawableRes
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -112,7 +115,8 @@ private fun Content(vm: AppViewModel, state: UiState) {
     val cardLayer = rememberGraphicsLayer()
     var sharing by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize()) {
+    // A screen reader must not find the page behind a celebration.
+    Box(Modifier.fillMaxSize().then(if (isCelebration(vm.panel)) Modifier.clearAndSetSemantics {} else Modifier)) {
         PageTheme {
             PageBackground(pageAccent(vm, state, stats, screen), Modifier.matchParentSize())
             Column(
@@ -147,6 +151,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                                     Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
                                     Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
                                     Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
+                                    Screen.WIDGET -> WidgetScreen(vm, state)
                                     Screen.SETTINGS -> if (stats != null) SettingsScreen(vm, state, stats)
                                 }
                             }
@@ -159,7 +164,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     Screen.START -> Footer(stringResource(R.string.save)) { vm.back() }
                     Screen.PLAN -> Footer(stringResource(R.string.start_challenge), maxUnits != null) { vm.requestStart() }
                     Screen.CHANGE_PLAN -> Footer(stringResource(R.string.apply_tomorrow), maxUnits != null) { vm.changePlan(maxUnits) }
-                    Screen.SHARE -> Footer(stringResource(R.string.share), !sharing) {
+                    Screen.SHARE -> Footer(stringResource(R.string.share), !sharing, R.drawable.ic_share) {
                         sharing = true
                         scope.launch {
                             try {
@@ -169,6 +174,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                             }
                         }
                     }
+                    Screen.WIDGET -> Footer(stringResource(R.string.add_to_home), icon = R.drawable.ic_add) { if (!TodayWidget.requestPin(context)) vm.say(R.string.widget_manual) }
                     else -> Unit
                 }
             }
@@ -205,7 +211,7 @@ private fun Modifier.fadeAbove(scroll: ScrollState) = drawWithContent {
 }
 
 private fun hasFooter(screen: Screen) =
-    screen in setOf(Screen.LANGUAGE, Screen.START, Screen.PLAN, Screen.CHANGE_PLAN, Screen.SHARE)
+    screen in setOf(Screen.LANGUAGE, Screen.START, Screen.PLAN, Screen.CHANGE_PLAN, Screen.SHARE, Screen.WIDGET)
 
 /** Every page has its own light: the month, the goal or the plan that it shows. */
 private fun pageAccent(vm: AppViewModel, state: UiState, stats: Stats?, screen: Screen): Accent = when (screen) {
@@ -227,8 +233,8 @@ private fun pageHeight(): Dp {
 }
 
 @Composable
-private fun Footer(text: String, enabled: Boolean = true, onClick: () -> Unit) = PrimaryButton(
-    text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, onClick = onClick,
+private fun Footer(text: String, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit) = PrimaryButton(
+    text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, icon, onClick = onClick,
 )
 
 @Composable
@@ -245,6 +251,7 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         Screen.PLAN -> R.string.choose_plan
         Screen.CHANGE_PLAN -> R.string.change_plan
         Screen.SHARE -> R.string.share_progress
+        Screen.WIDGET -> R.string.widget
     }
     val isTab = Tabs.any { it.screen == screen }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp)) {

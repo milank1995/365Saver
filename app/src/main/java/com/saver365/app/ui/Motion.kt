@@ -1,5 +1,7 @@
 package com.saver365.app.ui
 
+import androidx.compose.runtime.produceState
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
@@ -58,7 +60,7 @@ fun motionAllowed(): Boolean {
  * Something that just happened and may be animated once. The view model keeps it until a screen takes it,
  * so coming back to a page or changing the language never plays an animation again.
  */
-enum class Moment { PAGE_OPENED, DAY_OPENED, DAY_SAVED }
+enum class Moment { PAGE_OPENED, DAY_OPENED, DAY_SAVED, CELEBRATED }
 
 /** Runs from 0 to 1 when the [moment] has just happened, and is 1 from the start otherwise. */
 @Composable
@@ -182,6 +184,25 @@ fun rememberPop(vm: AppViewModel, shown: Any): State<Float> {
 fun rememberPulse(): State<Float> =
     if (!LocalMotion.current) remember { mutableFloatStateOf(.4f) }
     else rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing = EaseOut)), label = "pulse")
+
+/** Milliseconds since the celebration came up. Runs only while it is on screen; read it only while drawing. */
+@Composable
+fun rememberClock(): State<Long> {
+    val motion = LocalMotion.current
+    return produceState(0L, motion) {
+        if (!motion) return@produceState
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (true) withInfiniteAnimationFrameMillis { value = it - start }
+    }
+}
+
+/** The big icon jumps up and goes a little too far before it stands still. */
+@Composable
+fun rememberGrow(happened: Boolean): State<Float> {
+    val size = remember { Animatable(if (happened) .4f else 1f) }
+    LaunchedEffect(Unit) { if (size.value < 1f) size.animateTo(1f, tween(800, easing = CubicBezierEasing(.2f, 1.8f, .4f, 1f))) }
+    return size.asState()
+}
 
 enum class Buzz { SAVED, CELEBRATION }
 

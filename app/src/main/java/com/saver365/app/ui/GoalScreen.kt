@@ -62,7 +62,7 @@ fun goalIcon(kind: GoalKind): Int = when (kind) {
     GoalKind.OTHER -> R.drawable.ic_star
 }
 
-private fun filledIcon(kind: GoalKind): Int = when (kind) {
+fun filledIcon(kind: GoalKind): Int = when (kind) {
     GoalKind.PHONE -> R.drawable.ic_goal_phone_fill
     GoalKind.TRIP -> R.drawable.ic_flight_fill
     GoalKind.BIKE -> R.drawable.ic_bike_fill

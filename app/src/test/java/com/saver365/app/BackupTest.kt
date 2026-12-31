@@ -66,6 +66,13 @@ class BackupTest {
         assertEquals(full.copy(settings = full.settings.copy(vibration = true)), BackupFile.read(old))
     }
 
+    @Test fun thirdVersionCanStillBeRead() = assertEquals(full, BackupFile.read(changed { put("version", 3) }))
+
+    @Test fun everyCardColourIsKept() = CardColor.entries.forEach {
+        val b = full.copy(settings = full.settings.copy(shareColor = it))
+        assertEquals(b, BackupFile.read(BackupFile.write(b)))
+    }
+
     @Test fun newerVersionIsRefused() {
         assertThrows(NewerBackupException::class.java) { BackupFile.read(changed { put("version", BackupFile.VERSION + 1) }) }
     }

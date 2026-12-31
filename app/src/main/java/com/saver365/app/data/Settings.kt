@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.map
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Background of the progress card that the user shares. */
-enum class CardColor { GREEN, DARK, WHITE }
+/** The looks of the share card. The names are stored, so they stay as they are. */
+enum class CardColor { GREEN, BLUE, PLUM, DARK, WHITE }
 
 enum class GoalKind { PHONE, TRIP, BIKE, HOME, STUDY, WEDDING, SAFE, OTHER }
 

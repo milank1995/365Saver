@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +15,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,19 +27,21 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -52,9 +51,9 @@ import com.saver365.app.R
 import com.saver365.app.data.CardColor
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Size of the shared picture. */
 private val Export = IntSize(1080, 1350)
@@ -63,29 +62,30 @@ private val Export = IntSize(1080, 1350)
 private const val CARD_WIDTH = 360f
 private const val DOT_COLUMNS = 25
 
-/** Colours of one card. The dark and the green card use the light pastel accents. */
-private class CardLook(val background: Color, val text: Color, val muted: Color, val strong: Color)
-
-private fun look(color: CardColor): CardLook = when (color) {
-    CardColor.GREEN -> CardLook(Color(0xFF1F6652), Color.White, Color(0xFFCFE3DB), Color.White)
-    CardColor.DARK -> CardLook(Color(0xFF17201D), Color(0xFFECEEED), Color(0xFFA9B4B0), Color(0xFF86C5B1))
-    CardColor.WHITE -> CardLook(Color.White, Color(0xFF1A1D1C), Color(0xFF5F6664), Color(0xFF1F6652))
+/** Colours of one card: a gradient from [top] to [bottom] with a soft [light]. The dark cards use the pastel accents. */
+private class CardLook(val top: Color, val bottom: Color, val light: Color, val name: Int, val dark: Boolean = true) {
+    val text = if (dark) Color.White else Color(0xFF1A1D1C)
+    val muted = if (dark) Color(0xC4FFFFFF) else Color(0xFF5F6664)
+    val later = if (dark) Color(0x26FFFFFF) else Color(0xFFDFE5E3)
+    val missed = if (dark) Color(0x70FFFFFF) else Color(0xFFAEB5B3)
 }
 
-private fun colorName(color: CardColor): Int = when (color) {
-    CardColor.GREEN -> R.string.color_green
-    CardColor.DARK -> R.string.color_dark
-    CardColor.WHITE -> R.string.color_white
+private fun look(color: CardColor): CardLook = when (color) {
+    CardColor.GREEN -> CardLook(Color(0xFF2A8468), Color(0xFF0D2A22), Color(0xFF4FC09A), R.string.color_green)
+    CardColor.BLUE -> CardLook(Color(0xFF2F6FAE), Color(0xFF0E2140), Color(0xFF5AA8EE), R.string.color_blue)
+    CardColor.PLUM -> CardLook(Color(0xFF7A4B9C), Color(0xFF28143C), Color(0xFFE07FB0), R.string.color_plum)
+    CardColor.DARK -> CardLook(Color(0xFF26302C), Color(0xFF0B100E), Color(0xFF3F5A50), R.string.color_dark)
+    CardColor.WHITE -> CardLook(Color.White, Color(0xFFEEF3F1), Color(0xFFBFE5D8), R.string.color_white, dark = false)
 }
 
 @Composable
 fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsLayer) {
     val settings = state.settings
-    val corner = RoundedCornerShape(16.dp)
+    val corner = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BoxWithConstraints(
-            Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(Export.width.toFloat() / Export.height)
-                .border(1.dp, colors.outlineVariant, corner).clip(corner)
+            Modifier.padding(bottom = 4.dp).fillMaxWidth(.86f).widthIn(max = 340.dp).aspectRatio(Export.width.toFloat() / Export.height)
+                .shadow(16.dp, corner).clip(corner)
                 // The same drawing also goes into the layer, scaled to the size of the picture.
                 .drawWithContent {
                     val card = size // Read before recording, which changes size to that of the picture.
@@ -100,35 +100,23 @@ fun ShareScreen(vm: AppViewModel, state: UiState, stats: Stats, layer: GraphicsL
             // Its own scale, so the phone's font size cannot push texts out of the card.
             CompositionLocalProvider(
                 LocalDensity provides Density(constraints.maxWidth / CARD_WIDTH, fontScale = 1f),
-                LocalGround provides if (settings.shareColor == CardColor.WHITE) Ground.LIGHT_SHEET else Ground.DARK_SHEET,
+                LocalGround provides if (settings.shareColor == CardColor.WHITE) Ground.LIGHT_SHEET else Ground.PAGE,
             ) { ShareCard(vm, state, stats) }
         }
 
-        Outlined {
-            Row(
-                Modifier.fillMaxWidth().toggleable(settings.shareAmount, role = Role.Switch) { vm.setShareAmount(it) }
-                    .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(stringResource(R.string.share_show_amount), Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                OnOff(settings.shareAmount)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val percent = stringResource(R.string.share_percent)
+        val amount = stringResource(R.string.amount)
+        Segments(listOf(false, true), settings.shareAmount, label = { if (it) amount else percent }) { vm.setShareAmount(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             CardColor.entries.forEach { color ->
                 val on = color == settings.shareColor
                 val look = look(color)
-                val shape = RoundedCornerShape(12.dp)
-                // The gap keeps the chosen outline visible around a swatch of the same colour.
+                val name = stringResource(look.name)
                 Box(
-                    Modifier.weight(1f).border(if (on) 2.dp else 1.dp, if (on) colors.primary else colors.outlineVariant, shape).clip(shape)
-                        .selectable(on, role = Role.RadioButton) { vm.setShareColor(color) }.padding(5.dp)
-                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp)).background(look.background, RoundedCornerShape(8.dp))
-                        .heightIn(min = 44.dp).padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    FitText(stringResource(colorName(color)), 14, look.text, FontWeight.Medium)
-                }
+                    Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { vm.setShareColor(color) }.semantics { contentDescription = name }
+                        .then(if (on) Modifier.padding(3.dp).border(2.dp, Color.White, CircleShape).padding(5.dp) else Modifier.padding(8.dp))
+                        .background(Brush.linearGradient(listOf(look.top, look.bottom)), CircleShape).border(1.dp, Color(0x40FFFFFF), CircleShape),
+                )
             }
         }
     }
@@ -140,35 +128,40 @@ private fun ShareCard(vm: AppViewModel, state: UiState, stats: Stats) {
     // Counted in days like the figures below it. Money would show 100% too early after a big extra saving.
     val percent = percentText(stats.savedIndices.size.toFloat() / stats.challenge.length).replace(".0%", "%")
     val withAmount = state.settings.shareAmount
-    Column(Modifier.fillMaxSize().background(look.background).padding(24.dp), verticalArrangement = Arrangement.SpaceBetween) {
+    val big = if (withAmount) state.money.headline(stats.saved) else percent
+    Column(
+        Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.linearGradient(0f to look.top, .75f to look.bottom, end = Offset(size.width * .6f, size.height)))
+            glow(look.light.copy(alpha = .55f), Offset(size.width * .92f, size.height * .2f), size.width * .53f, size.width * .53f)
+        }.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(colorResource(R.color.brand)), contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.requiredSize(58.dp))
-            }
-            Text(stringResource(R.string.app_name), Modifier.weight(1f), color = look.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            AppIcon(R.drawable.ic_logo, tint = look.text)
+            Text(stringResource(R.string.app_name), Modifier.weight(1f), color = look.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(vm.today.long(appLocale()), color = look.muted, fontSize = 13.sp, maxLines = 1)
         }
         Column {
-            FitText(if (withAmount) state.money.text(stats.saved) else percent, 56, look.strong, FontWeight.Bold)
+            FittedNumber(big, big, 64, 1f, color = look.text)
             FitText(
                 if (withAmount) stringResource(R.string.share_saved_and_done, percent) else stringResource(R.string.share_done),
-                16, look.muted, FontWeight.Medium,
+                16, look.muted, FontWeight.Normal,
             )
         }
         Dots(stats, look)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardStat("${stats.savedIndices.size}/${stats.challenge.length}", stringResource(R.string.share_days), look, Modifier.weight(1f))
-            CardStat(stats.bestStreak.toString(), stringResource(R.string.share_best_streak), look, Modifier.weight(1f))
-            CardStat("${stats.consistency}%", stringResource(R.string.consistency), look, Modifier.weight(1f))
+            CardStat("${stats.savedIndices.size} / ${stats.challenge.length}", stringResource(R.string.share_days), Accent.ORANGE, look, Modifier.weight(1.1f))
+            CardStat(countResource(R.plurals.days_count, stats.bestStreak), stringResource(R.string.share_best_streak), Accent.ROSE, look, Modifier.weight(1.1f))
+            CardStat("${stats.consistency}%", stringResource(R.string.consistency), Accent.BLUE, look, Modifier.weight(.9f))
         }
-        FitText(stringResource(R.string.share_motto), 13, look.muted, FontWeight.Medium, Modifier.fillMaxWidth(), TextAlign.Center)
+        FitText(stringResource(R.string.share_motto), 13, look.text, FontWeight.SemiBold, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun CardStat(value: String, label: String, look: CardLook, modifier: Modifier) {
+private fun CardStat(value: String, label: String, accent: Accent, look: CardLook, modifier: Modifier) {
     Column(modifier) {
-        FitText(value, 20, look.text, FontWeight.Bold)
+        FitText(value, 19, accent.color, FontWeight.Bold)
         FitText(label, 12, look.muted, FontWeight.Normal)
     }
 }
@@ -181,14 +174,14 @@ private fun Dots(stats: Stats, look: CardLook) {
     val monthColors = Accent.entries.associateWith { it.color }
     Canvas(Modifier.fillMaxWidth().aspectRatio(DOT_COLUMNS.toFloat() / rows)) {
         val step = size.width / DOT_COLUMNS
-        val radius = step * .36f
+        val radius = step * .38f
         val line = step * .09f
         c.days.forEachIndexed { i, day ->
             val center = Offset((i % DOT_COLUMNS + .5f) * step, (i / DOT_COLUMNS + .5f) * step)
             when {
                 day.saved -> drawCircle(monthColors.getValue(accentOf(Engine.dateOf(day.number, c.length).month)), radius, center)
-                i < stats.today -> drawCircle(look.muted, radius - line / 2, center, style = Stroke(line))
-                else -> drawCircle(look.text, radius, center, alpha = .14f)
+                i < stats.today -> drawCircle(look.missed, radius - line / 2, center, style = Stroke(line))
+                else -> drawCircle(look.later, radius, center)
             }
         }
     }

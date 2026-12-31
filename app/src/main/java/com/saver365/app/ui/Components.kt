@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -72,10 +73,10 @@ val colors @Composable get() = MaterialTheme.colorScheme
 // Dates. Hinglish uses English month names.
 
 @Composable
-fun appLocale(): Locale {
-    val locale = textLocale()
-    return if (locale.language == "hi" && locale.script != "Latn") Locale.forLanguageTag("hi-IN") else Locale.ENGLISH
-}
+fun appLocale(): Locale = dateLocale(textLocale())
+
+fun dateLocale(locale: Locale): Locale =
+    if (locale.language == "hi" && locale.script != "Latn") Locale.forLanguageTag("hi-IN") else Locale.ENGLISH
 
 fun LocalDate.long(locale: Locale): String = format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
 fun LocalDate.dayMonth(locale: Locale): String = format(DateTimeFormatter.ofPattern("d MMM", locale))
@@ -109,13 +110,17 @@ fun FitText(text: String, size: Int, color: Color, weight: FontWeight, modifier:
 fun FittedNumber(text: String, widest: String, size: Int, maxScale: Float, modifier: Modifier = Modifier, color: Color = colors.onSurface) = BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
+    // Hindi letters hang together. Pulled closer they are measured too narrow, and the line breaks.
+    val hindi = widest.any { it in '\u0900'..'\u097F' }
     val style = LocalTextStyle.current.merge(
-        color = color, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em, fontFeatureSettings = "tnum", lineHeight = 1.1.em,
+        color = color, fontWeight = FontWeight.Bold, letterSpacing = if (hindi) 0.em else (-.03).em, fontFeatureSettings = "tnum", lineHeight = 1.1.em,
     )
-    val largest = with(density) { (size.dp * minOf(fontScale, maxScale)).toSp() }
-    val fontSize = remember(widest, largest, constraints.maxWidth, style) {
-        val width = measurer.measure(widest, style.copy(fontSize = largest), maxLines = 1, softWrap = false).size.width
-        if (width <= constraints.maxWidth) largest else largest * (constraints.maxWidth * .99f / width)
+    val largest = size.dp * minOf(density.fontScale, maxScale)
+    val fontSize = remember(widest, largest, constraints.maxWidth, style, density) {
+        val width = measurer.measure(widest, style.copy(fontSize = with(density) { largest.toSp() }), maxLines = 1, softWrap = false).size.width
+        val fit = if (width <= constraints.maxWidth) largest else largest * (constraints.maxWidth * .99f / width)
+        // Turned into sp last: with a big phone font, half as many sp are not half as wide.
+        with(density) { fit.toSp() }
     }
     BasicText(text, style = style.copy(fontSize = fontSize), maxLines = 1, softWrap = false)
 }
@@ -153,10 +158,14 @@ fun IconTile(@DrawableRes id: Int, accent: Accent) {
     }
 }
 
-/** The one main button of a page or a panel: white on the dark pages, green on a sheet. */
+/** The one main button of a page or a panel: white on the dark pages, green on a sheet, red when it erases something. */
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
-    val look = if (LocalGround.current == Ground.PAGE) {
+fun PrimaryButton(
+    text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, erases: Boolean = false, onClick: () -> Unit,
+) {
+    val look = if (erases) {
+        ButtonDefaults.buttonColors(Accent.ROSE.color, if (LocalGround.current == Ground.DARK_SHEET) Color(0xFF2B0B13) else Color.White)
+    } else if (LocalGround.current == Ground.PAGE) {
         ButtonDefaults.buttonColors(Color.White, Night, Color.White.copy(alpha = .14f), Color.White.copy(alpha = .5f))
     } else {
         ButtonDefaults.buttonColors(disabledContainerColor = colors.outlineVariant, disabledContentColor = colors.onSurfaceVariant)
@@ -222,9 +231,8 @@ fun isTall(): Boolean = LocalConfiguration.current.screenHeightDp >= 820
 /** The second choice is plain text, so that it never competes with the main button. */
 @Composable
 fun SecondaryButton(
-    text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit,
+    text: String, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes icon: Int? = null, color: Color = colors.onSurfaceVariant, onClick: () -> Unit,
 ) {
-    val color = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = .5f)
     TextButton(
         onClick, modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled, shape = CircleShape,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -234,6 +242,45 @@ fun SecondaryButton(
             Spacer(Modifier.width(8.dp))
         }
         Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
+}
+
+/** A small square button with an icon above its name. */
+@Composable
+fun Tile(@DrawableRes icon: Int, accent: Accent, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp)).background(if (LocalGround.current == Ground.PAGE) colors.surface else colors.surfaceVariant)
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 84.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        AppIcon(icon, size = 26, tint = accent.color)
+        Text(text, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
+}
+
+/** Tiles of the same size, [perRow] next to each other or fewer when it is tight. */
+@Composable
+fun TileRow(perRow: Int, modifier: Modifier = Modifier, vararg tiles: @Composable (Modifier) -> Unit) {
+    val fit = if (!isTight()) perRow else if (perRow == 4) 2 else 1
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tiles.toList().chunked(fit).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
+    }
+}
+
+/** A flat row on a panel. */
+@Composable
+fun PlainRow(title: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, end: @Composable RowScope.() -> Unit) = Outlined(modifier) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(title, Modifier.weight(1f), fontWeight = FontWeight.Medium)
+        end()
     }
 }
 
