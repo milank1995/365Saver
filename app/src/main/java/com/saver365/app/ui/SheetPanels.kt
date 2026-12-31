@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
+import com.saver365.app.growth.Remote
 import com.saver365.app.growth.Tap
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Engine
@@ -332,6 +333,7 @@ fun PrivacyPanel(vm: AppViewModel) {
     PanelHead(R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy))
     Point(R.drawable.ic_phone, Accent.BLUE, stringResource(R.string.privacy_phone))
     Point(R.drawable.ic_chart, Accent.TEAL, stringResource(R.string.privacy_usage))
+    if (vm.ads.isOn(Remote.ADS_ENABLED)) Point(R.drawable.ic_public, Accent.ORANGE, stringResource(R.string.privacy_ads))
     Point(R.drawable.ic_bank, Accent.VIOLET, stringResource(R.string.privacy_no_bank))
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
 }

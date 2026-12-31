@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.saver365.app.ads.DebugTools
 import com.saver365.app.data.Repository
 import com.saver365.app.data.SaverDb
 import com.saver365.app.data.SettingsStore
@@ -46,6 +47,7 @@ class SaverApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DebugTools.load(this)
         scope.launch {
             repository.settings.map { sharesUsage(it, repository.phoneCountry) }.distinctUntilChanged().collect { growth.allow(it) }
         }

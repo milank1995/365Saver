@@ -24,6 +24,8 @@ import com.saver365.app.ui.App
 import com.saver365.app.ui.AppViewModel
 import com.saver365.app.ui.ProvideTexts
 import java.time.LocalDate
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /** AppCompatActivity is needed to store the language on Android 12 and older. */
 class MainActivity : AppCompatActivity() {
@@ -47,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) cameFrom(intent)
         show(resources.configuration)
+        lifecycleScope.launch { viewModel.openAds(this@MainActivity) }
         setContent { ProvideTexts(configuration, app.pickedLanguage) { App(viewModel) } }
     }
 

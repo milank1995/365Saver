@@ -185,6 +185,8 @@
     <string name="privacy">प्राइवेसी</string>
     <string name="privacy_phone">आपकी रकम, लक्ष्य और तारीखें इसी फ़ोन में रहती हैं। Google बैकअप चालू हो तो आपके अपने Google खाते में भी। हमारे पास कभी नहीं आतीं।</string>
     <string name="privacy_usage">“इस्तेमाल का डेटा भेजें” चालू हो तो Google Firebase को यह जाता है: कौन से पेज, बटन और विकल्प इस्तेमाल हुए, क्रैश की रिपोर्ट, फ़ोन का मॉडल और देश। इसे सेटिंग में बंद कर सकते हैं।</string>
+    <string name="privacy_ads">विज्ञापन Google AdMob से आते हैं। इसके लिए Google फ़ोन की विज्ञापन ID और मोटे तौर पर उसकी जगह इस्तेमाल करता है। आपकी बचत की जानकारी इसमें कभी नहीं जाती।</string>
+    <string name="privacy_choices">प्राइवेसी के विकल्प</string>
     <string name="privacy_no_bank">ऐप आपके बैंक से नहीं जुड़ता और पैसा नहीं रखता।</string>
     <string name="share_app">ऐप शेयर</string>
     <string name="share_app_text">365 दिन, रोज़ थोड़ी बचत। 365Saver आज़माएँ:</string>

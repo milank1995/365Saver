@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saver365.app.R
+import com.saver365.app.ads.DebugTools
 import com.saver365.app.growth.Event
 import com.saver365.app.growth.LanguageName
 import com.saver365.app.growth.PlanName
@@ -90,7 +91,8 @@ fun App(vm: AppViewModel) {
     SaverTheme(vm.pickedTheme ?: stored ?: ThemeMode.SYSTEM, covered = vm.panel != null) {
         CompositionLocalProvider(LocalMotion provides motionAllowed()) {
             // Until the settings are read the window shows its own colour.
-            if (current != null) Content(vm, current)
+            if (current != null && vm.ads.hasSlot != null) Content(vm, current)
+            DebugTools.Menu()
         }
     }
 }

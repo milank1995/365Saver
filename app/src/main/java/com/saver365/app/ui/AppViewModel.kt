@@ -1,5 +1,6 @@
 package com.saver365.app.ui
 
+import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -12,6 +13,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
 import com.saver365.app.SaverApp
+import com.saver365.app.ads.Ads
 import com.saver365.app.data.BadBackupException
 import com.saver365.app.data.Backup
 import com.saver365.app.data.BackupFile
@@ -56,6 +58,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -66,6 +69,9 @@ import kotlin.random.Random
 
 /** The total on the Today page runs for about a second before anything else comes up. */
 private const val CELEBRATE_AFTER_MS = 1700L
+
+/** Should reading the phone ever hang, the app opens without ads. */
+private const val VALUES_WITHIN_MS = 1000L
 
 enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY, START, PLAN, CHANGE_PLAN, SHARE, WIDGET }
 
@@ -119,6 +125,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = (app as SaverApp).repository
     val growth: Growth = (app as SaverApp).growth
     val phoneCountry: String get() = repository.phoneCountry
+    val ads = Ads(app, growth)
 
     /** Null while the saved data is being read. */
     val state = combine(repository.settings, repository.challenge) { settings, challenge ->
@@ -154,6 +161,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** True once after the [moment] happened. */
     fun take(moment: Moment): Boolean = moments.remove(moment)
+
+    /** Waits for what is stored on the phone. The first page is shown after it. */
+    suspend fun openAds(activity: Activity) {
+        val s = state.first { it != null }
+        withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
+        ads.open(activity, s?.challenge?.let { Stats(it, it.indexOf(today)).savedIndices.size })
+    }
 
     // Navigation
 

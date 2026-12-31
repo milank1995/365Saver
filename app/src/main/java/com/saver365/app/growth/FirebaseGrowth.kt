@@ -6,6 +6,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.saver365.app.BuildConfig
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 
@@ -20,6 +21,7 @@ class FirebaseGrowth(context: Context) : Growth {
     /** What happened while the settings were still being read. */
     private val waiting = mutableListOf<() -> Unit>()
 
+    private val known = CompletableDeferred<Unit>()
     @Volatile private var values: Map<Remote, Any> = emptyMap()
 
     @Synchronized
@@ -37,6 +39,7 @@ class FirebaseGrowth(context: Context) : Growth {
             // What was kept for later must not go out when the switch comes back on.
             crashes.deleteUnsentReports()
             if (before == true) analytics.resetAnalyticsData()
+            known.complete(Unit)
         }
         waiting.clear()
     }
@@ -56,21 +59,25 @@ class FirebaseGrowth(context: Context) : Growth {
 
     override fun describe(property: UserProperty, value: Name) = whenAllowed { analytics.setUserProperty(property.id, value.id) }
 
-    /** What was fetched last time counts now. What is fetched now counts from the next start, so nothing changes while the app is open. */
+    /** What the phone has from last time counts now. What is fetched now counts from the next start, so nothing changes while the app is open. */
     private fun loadValues() {
-        config.activate().addOnCompleteListener(Dispatchers.IO.asExecutor()) {
+        Dispatchers.IO.asExecutor().execute {
             runCatching {
-                values = Remote.entries.mapNotNull { key ->
-                    val value = config.getValue(key.key)
-                    if (value.source != FirebaseRemoteConfig.VALUE_SOURCE_REMOTE) return@mapNotNull null
-                    // A value of the wrong kind is ignored.
-                    runCatching { key to if (key.default is Boolean) value.asBoolean() else value.asLong() }.getOrNull()
-                }.toMap()
+                if (!known.isCompleted) {
+                    values = Remote.entries.mapNotNull { key ->
+                        val value = config.getValue(key.key)
+                        if (value.source != FirebaseRemoteConfig.VALUE_SOURCE_REMOTE) return@mapNotNull null
+                        // A value of the wrong kind is ignored.
+                        runCatching { key to if (key.default is Boolean) value.asBoolean() else value.asLong() }.getOrNull()
+                    }.toMap()
+                }
             }
-            config.fetch()
+            known.complete(Unit)
+            runCatching { config.fetchAndActivate() }
         }
     }
 
+    override suspend fun ready() = known.await()
     override fun isOn(key: Remote): Boolean = (values[key] ?: key.default) as Boolean
     override fun number(key: Remote): Long = (values[key] ?: key.default) as Long
 }

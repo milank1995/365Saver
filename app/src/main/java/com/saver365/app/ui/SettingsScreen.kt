@@ -1,7 +1,9 @@
 package com.saver365.app.ui
 
 import android.content.ActivityNotFoundException
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.saver365.app.R
+import com.saver365.app.ads.DebugTools
 import com.saver365.app.growth.Tap
 import com.saver365.app.growth.sharesUsage
 import com.saver365.app.logic.BASE_MAX
@@ -85,6 +88,11 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         ItemRow(R.drawable.ic_chart, Accent.TEAL, stringResource(R.string.usage_data), stringResource(R.string.usage_data_text), Modifier.switchable(Tap.USAGE_DATA, shares) { vm.setShareUsage(it) }) {
             OnOff(shares)
         }
+        // Google says where the consent question must stay in reach.
+        if (vm.ads.needsChoices) {
+            Line()
+            Item(Tap.PRIVACY_CHOICES, R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy_choices)) { context.findActivity()?.let(vm.ads::showChoices) }
+        }
     }
 
     val shareText = stringResource(R.string.share_app_text) + " https://play.google.com/store/apps/details?id=" + context.packageName
@@ -97,7 +105,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
     )
 
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    Muted(stringResource(R.string.version, version), Modifier.fillMaxWidth().padding(top = 16.dp), TextAlign.Center)
+    Muted(stringResource(R.string.version, version), DebugTools.entry(Modifier).fillMaxWidth().padding(top = 16.dp), TextAlign.Center)
 }
 
 /** Where the challenge stands, and the two ways to change it. */
@@ -172,6 +180,8 @@ private fun ItemRow(icon: Int, accent: Accent, title: String, below: String?, mo
         end()
     }
 }
+
+tailrec fun Context.findActivity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.findActivity(); else -> null }
 
 private fun Context.shareText(text: String) {
     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))

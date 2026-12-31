@@ -1,4 +1,5 @@
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+import com.android.build.api.dsl.ApplicationVariantDimension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -13,6 +14,20 @@ plugins {
 // Crashlytics needs the mapping file to show readable names. It is sent to Firebase only when asked for: gradlew ... -PuploadMapping
 val uploadMapping = providers.gradleProperty("uploadMapping").isPresent
 
+// AdMob: the three IDs of the owner go here, and nowhere else. While one of them is empty, every build uses Google's official test IDs.
+// The debug and check builds always do.
+val adMobApp = ""      // ca-app-pub-...~...
+val adMobBanner = ""   // ca-app-pub-.../...
+val adMobRewarded = "" // ca-app-pub-.../...
+val testAds = listOf("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/9214589741", "ca-app-pub-3940256099942544/5224354917")
+val realAds = listOf(adMobApp, adMobBanner, adMobRewarded).takeIf { ids -> ids.none { it.isBlank() } } ?: testAds
+
+fun ApplicationVariantDimension.adIds(ids: List<String>) {
+    manifestPlaceholders["adMobApp"] = ids[0]
+    buildConfigField("String", "AD_BANNER", "\"${ids[1]}\"")
+    buildConfigField("String", "AD_REWARDED", "\"${ids[2]}\"")
+}
+
 android {
     namespace = "com.saver365.app"
     compileSdk = 36
@@ -21,15 +36,17 @@ android {
         applicationId = "com.saver365.app" // Permanent after the first Play Store release.
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
+        versionCode = 7
         versionName = "1.0.0"
         buildConfigField("boolean", "SENDS_USAGE", "true")
         buildConfigField("boolean", "TEST_CRASH", "false")
+        adIds(testAds)
     }
     buildTypes {
         // Never sends anything to Firebase.
         debug { buildConfigField("boolean", "SENDS_USAGE", "false") }
         release {
+            adIds(realAds)
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -41,8 +58,14 @@ android {
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "TEST_CRASH", "true")
+            adIds(testAds)
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadMapping }
         }
+    }
+    // The debug menu is only in the debug build. The others get an empty one.
+    sourceSets {
+        getByName("release").java.srcDir("src/noMenu/java")
+        getByName("check").java.srcDir("src/noMenu/java")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -75,6 +98,8 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.config)
+    implementation(libs.ads)
+    implementation(libs.ump)
     testImplementation(libs.junit)
     testImplementation(libs.json) // Android has org.json built in; the tests on the PC need their own copy.
 }

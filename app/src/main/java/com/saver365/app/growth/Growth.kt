@@ -6,6 +6,8 @@ interface Growth {
     fun allow(on: Boolean)
     fun send(event: Event)
     fun describe(property: UserProperty, value: Name)
+    /** Returns when the values of Remote Config that this phone has are known. Reads only the phone, never waits for the internet. */
+    suspend fun ready()
     fun isOn(key: Remote): Boolean
     fun number(key: Remote): Long
 }
@@ -15,6 +17,7 @@ open class NoGrowth : Growth {
     override fun allow(on: Boolean) = Unit
     override fun send(event: Event) = Unit
     override fun describe(property: UserProperty, value: Name) = Unit
+    override suspend fun ready() = Unit
     override fun isOn(key: Remote): Boolean = key.default as Boolean
     override fun number(key: Remote): Long = key.default as Long
 }

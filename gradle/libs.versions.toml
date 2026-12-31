@@ -14,6 +14,10 @@ json = "20250517"
 firebaseBom = "34.19.0" # From 35 on Analytics needs Kotlin 2.3 or newer.
 googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
+ads = "25.5.0" # 25.6 needs Kotlin 2.3 or newer.
+ump = "4.0.0"
+review = "2.0.2"
+appUpdate = "2.1.0"
 
 [libraries]
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -35,6 +39,10 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-config = { module = "com.google.firebase:firebase-config" }
+ads = { module = "com.google.android.gms:play-services-ads", version.ref = "ads" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
+play-review = { module = "com.google.android.play:review", version.ref = "review" }
+play-update = { module = "com.google.android.play:app-update", version.ref = "appUpdate" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
