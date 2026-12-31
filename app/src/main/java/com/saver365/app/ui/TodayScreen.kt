@@ -84,7 +84,7 @@ private fun dayOf(stats: Stats): LocalDate = Engine.dateOf(stats.challenge.days[
  * All heights of the page. They are fixed for a phone and its font, whatever the day looks like, so nothing can jump.
  * Only the card grows into the room that is left. [height] is the height of the phone, see [TodayScreen].
  *
- * An ad below the page takes room away. Then first the gaps between the blocks get smaller ([outer] up to 1), after that the gaps
+ * An ad below the page or a large font takes room away. Then first the gaps between the blocks get smaller ([outer] up to 1), after that the gaps
  * in the card ([inner] up to 1). Texts and buttons keep their size.
  */
 private class Room(height: Dp, private val font: Float, private val outer: Float = 0f, private val inner: Float = 0f) {
@@ -145,22 +145,24 @@ private class Division(val room: Room, val card: Dp?, val banner: Boolean)
 private fun divide(height: Dp, font: Float, space: Dp, slot: Dp, firstWeek: Boolean): Division {
     val room = Room(height, font)
     fun rest(r: Room, space: Dp) = space - TOP.dp - BOTTOM.dp - r.below(firstWeek && r.captions)
-    val free = rest(room, space)
-    val normal = Division(room, if (free >= room.card) min(free, room.tallestCard) else null, banner = false)
-    val card = normal.card ?: return normal
-    if (slot <= 0.dp) return normal
 
-    val left = space - slot
-    val smaller = Room(height, font, outer = 1f)
-    val saved = rest(smaller, left) - rest(room, left)
-    val outer = if (saved > 0.dp) ((card - rest(room, left)) / saved).coerceIn(0f, 1f) else 0f
-    val between = Room(height, font, outer)
-    val lower = min(card, rest(between, left))
-    val smallest = Room(height, font, outer, 1f)
+    /** The gaps give way, first the outer ones. Null when that is not enough. */
+    fun squeezed(card: Dp, left: Dp, lowest: Dp, banner: Boolean): Division? {
+        val saved = rest(Room(height, font, outer = 1f), left) - rest(room, left)
+        val outer = if (saved > 0.dp) ((card - rest(room, left)) / saved).coerceIn(0f, 1f) else 0f
+        val lower = min(card, rest(Room(height, font, outer), left))
+        val smallest = Room(height, font, outer, 1f).card
+        if (lower < maxOf(lowest, smallest)) return null
+        val inner = if (lower >= room.card) 0f else ((room.card - lower) / (room.card - smallest)).coerceIn(0f, 1f)
+        return Division(Room(height, font, outer, inner), lower, banner)
+    }
+
+    val free = rest(room, space)
+    // With a large font the gaps may be needed even without an ad. Then there is no room for one.
+    if (free < room.card) return squeezed(room.card, space, 0.dp, banner = false) ?: Division(room, null, banner = false)
+    val card = min(free, room.tallestCard)
     // A small phone or a large font: the page wins, not the ad.
-    if (lower < maxOf(LOWEST_CARD, smallest.card)) return normal
-    val inner = if (lower >= room.card) 0f else ((room.card - lower) / (room.card - smallest.card)).coerceIn(0f, 1f)
-    return Division(Room(height, font, outer, inner), lower, banner = true)
+    return (if (slot > 0.dp) squeezed(card, space - slot, LOWEST_CARD, banner = true) else null) ?: Division(room, card, banner = false)
 }
 
 /** If the page of today can give up the room for an ad without scrolling. */
