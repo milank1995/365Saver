@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,7 +32,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -227,6 +225,9 @@ fun TitledBox(title: String?, content: @Composable ColumnScope.() -> Unit) = Out
 /** Tall phones get a little more room for the chart and the days of a month. */
 @Composable
 fun isTall(): Boolean = LocalConfiguration.current.screenHeightDp >= 820
+
+@Composable
+fun isShort(): Boolean = LocalConfiguration.current.screenHeightDp < 700
 
 /** The second choice is plain text, so that it never competes with the main button. */
 @Composable
@@ -437,21 +438,4 @@ fun placesFor(country: Country): List<Place> = listOf(Place.BANK, if (country.co
 @Composable
 fun PlacePicker(state: UiState, onSelect: (Place) -> Unit) {
     Segments(placesFor(state.country), state.settings.place, icon = ::placeIcon, accent = { accentOf(it) }, label = { placeName(it) }, onSelect = onSelect)
-}
-
-/** Label on the left, value on the right, with a line below. */
-@Composable
-fun InfoRow(label: String, value: String) {
-    if (isTight()) {
-        FlowRow(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = colors.onSurfaceVariant)
-            Text(value, fontWeight = FontWeight.SemiBold)
-        }
-    } else {
-        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, Modifier.weight(1f), color = colors.onSurfaceVariant)
-            Text(value, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
-        }
-    }
-    HorizontalDivider(color = colors.outlineVariant)
 }

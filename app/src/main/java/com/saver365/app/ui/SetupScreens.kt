@@ -359,7 +359,8 @@ fun PlanScreen(vm: AppViewModel, state: UiState, changing: Boolean) {
 private fun PlanCurve(maxUnits: Int, color: Color) {
     val top = maxOf(DOUBLE_MAX, maxUnits).toFloat()
     val end = rememberFollowing(maxUnits / top)
-    Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(132.dp)) {
+    // Lower on a short screen, so that the plans below stay in sight.
+    Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(if (isShort()) 84.dp else 132.dp)) {
         val bottom = size.height - 2.dp.toPx()
         val width = size.width - 4.dp.toPx()
         fun curve(part: Float) = Path().apply {

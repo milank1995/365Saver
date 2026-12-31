@@ -8,13 +8,12 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Status
 
-- Version 1.0.3 (versionCode 4). Not on Google Play yet.
-- Builds without errors; all 34 unit tests pass (savings rules, backup file, dates and money, the six-month test file). The code is in git, branch `main`.
-- On 30 December 2026 the checklist below passed on an Android 16 emulator. On the owner's phone only the first pages,
-  the language change, backup with restore and the share card up to WhatsApp were checked,
-  and the vibration switch. Opening and saving a day with the new animations was checked only on the emulator.
-- The release build (R8 shrinks the code) was checked on the emulator, signed with the debug key for the test only: dates, restart,
-  backup, totals, notification, widget, and the pages on a small screen with the largest font. On the phone it was only looked at.
+- Version 1.0.0 (versionCode 5). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
+- Builds without errors; all 51 unit tests pass (savings rules, start dates, chart, backup file, money, the six-month test file).
+  The code is in git, branch `main`.
+- In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
+  small and tall screens, the largest font, Indonesia, no animations, and the release build (R8) signed with the debug key for the test.
+- On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
 ## Build and run (Windows)
@@ -34,16 +33,16 @@ text keys in English. Before a big change to the design or the rules, say what y
 1. Fresh start, change the language on the first page: nothing may blink. The owner reported a blink on the first
    change after a fresh install; with 1.0.3 no blink was found on the emulator. The phone was
    checked too, but not right after a fresh install.
-2. Choose a plan and start: the Today page opens at once, with no flash of the first page.
+2. Choose a plan and start: the Today page opens at once, with no flash of the first page. With a later start it says "Starting soon".
 3. Open today, save it: the reminder question comes up after the very first save.
-4. Settings > Try the notification: amount, streak and both buttons work, also with the app closed.
+4. Settings > Reminder > Try the notification: amount, streak and both buttons work, also with the app closed.
 5. Light and dark theme, all three languages: no cut-off or unreadable text.
-6. Settings > Home screen widget: it is added and follows changes.
+6. Settings > Widget: it is added, follows changes, and shows the total when it is made wide.
 7. Calendar: a tap opens the details; removing asks first.
 8. Extra saving, withdrawal, goal, export to a spreadsheet, delete all data.
-9. Settings > Save backup file, change something, Restore from file: everything is as before. A cut-off or wrong file
+9. Settings > Backup and data > Save file, change something, Restore: everything is as before. A cut-off or wrong file
    shows a message and changes nothing.
-10. Progress > Share your progress, also from a celebration: three colours, amount on and off, a small screen with large
+10. Progress > Share your progress, also from a celebration: five colours, "Challenge %" and "Amount", a small screen with large
     font. Look at the shared picture itself, not only the preview: the card must fill all of it.
 11. Open and save a day: the page turns, the tick is drawn, the total counts up, the phone vibrates. With "Remove
     animations" on in the phone settings everything shows at once. Coming back from Settings plays nothing again.
@@ -63,24 +62,44 @@ text keys in English. Before a big change to the design or the rules, say what y
 - A missed day becomes pending and can be filled later. A smaller amount can be taken 3 times a month.
 - Only two pages before the app starts: language with country, then plan with start date.
 - Bottom sheets for choices and details. Centre dialogs only for confirming a deletion and for celebrations.
-- Calm colours with fixed meanings, see `Accent.kt`. Main buttons stay green.
+- Calm colours with fixed meanings, see `Accent.kt`. The look is described under "Design" below.
 - The app only tracks. It never holds money, has no server, login, ads or internet permission.
 
 - Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,
-  goal and settings, but not the language, which Android stores. The user saves it where they like.
+  goal and settings, but not the language, which Android stores. Version 4 is the newest; older apps cannot read it. The user saves it where they like.
 - Restore replaces everything after a centre dialog, and only when the whole file is valid. If the phone does not allow
   notifications, the reminder comes back switched off.
 - Share card (`ShareScreen.kt`): a 1080 x 1350 PNG in the cache folder, shared through FileProvider, no permission. The
-  amount is hidden by default. Its % counts saved days, like the figures below it; the Today page counts money.
-- Motion (`Motion.kt`): page turn 340 ms, tick 300, total 500, ring and chart 600. Each plays once, because the view model
-  hands out a `Moment` only once. Vibration goes through Compose haptics, with no permission; the phone's own touch
-  feedback setting must also be on. Saving uses Confirm, a celebration LongPress.
+  amount is hidden by default. Its % counts saved days, like the figures below it, with one decimal so that the first days are
+  not 0%; the Today page counts money.
+- Motion (`Motion.kt`): most changes 300 ms, numbers 900, the chart 600. Each plays once, because the view model
+  hands out a `Moment` only once. Loops run only on the first page, the closed card, the chart dot and the celebration. Vibration goes
+  through Compose haptics, with no permission; the phone's own touch feedback setting must also be on.
+- Start date: never in the past. The estimate is what is saved plus the coming days times the part saved until now (`Engine.kt`).
+- Android does not tell an app whether Google backup is on, so the backup panel shows no state for it.
 - Dates: the open app follows midnight, a new date and a new time zone (`MainActivity`). When the date is set back, days already
   saved still count and keep their amounts; a new plan starts after them (`lastFixed`).
 - A new country keeps the units and rounds the extras to whole units, so that the total is right (`rescaleAll`). Paise that a
   country does not have are lost for good, also after changing back.
 - Known limits: a reminder is skipped when the phone is off at that time, a snoozed one is lost on a restart, and with the app
   closed the widget can be up to 30 minutes late after midnight.
+
+## Design
+
+`design/UI_SPEC.md` and `design/prototype.html` are the approved look; `design/screens-*.png` show it. When code and spec differ, ask.
+
+- Pages are always dark green (`PageTheme`, `Night`). Light and dark only change sheets, dialogs and the menu. What a colour looks like
+  depends on `LocalGround`, so take colours from `colors` and `Accent`, never fixed ones.
+- One `GlassCard` per page for the main thing. Everything else is a flat box (`Outlined`, `TitledBox`, `Tile`).
+- No blur. Glow and glass are plain gradients (`Frame.kt`), so that cheap phones stay smooth.
+- One main button per page or panel: white on a page, green on a sheet, red when it erases something. The second choice is plain text.
+- Every panel has the same frame (`Panels.kt`): `PanelHead` or `PanelTitle`, content, one main button. Sheets for choices, a dialog only
+  to confirm, the celebration covers the whole screen (`Celebration.kt`).
+- Today never scrolls at normal font size, and its card never changes size or place when a day is opened or saved.
+- Sliding on the Progress chart redraws only the number, the line and the chart (`Charts.kt`).
+- Big amounts go through `FittedNumber`. It shrinks to fit, and must not pull Hindi letters closer together.
+- The widget is always dark green. `WidgetTexts` makes its texts for the real widget and for the preview on the widget page.
+- Icons come from the prototype as 960 x 960 vectors; `_fill` is the filled one.
 
 ## Rules to keep
 
@@ -91,14 +110,14 @@ text keys in English. Before a big change to the design or the rules, say what y
   `BackupFile.VERSION` and keep reading the older versions.
 - Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`.
 - In `ui/`, use the app's own `stringResource` from `Texts.kt`, not the Compose one, or the language change breaks.
-- Text next to text goes through `ButtonPair`, `Segments`, `InfoRow` or `FitText` in `Components.kt`, or checks `isTight()`, so that
+- Text next to text goes through `ButtonPair`, `Segments`, `TileRow` or `FitText` in `Components.kt`, or checks `isTight()`, so that
   it still fits with the largest font. Counted days use `countResource` ("1 day", "2 days").
 - New animations go through `Motion.kt`: one `Moment` each, and nothing moves when `LocalMotion` is false.
 - Never put the signing key or its password in this folder.
 
 ## Next
 
-1. The rest of the checklist on the phone, also the reminder after a restart (Xiaomi may block it until autostart is allowed).
+1. The rest of the checklist on the phone, with opening and saving a real day, also the reminder after a restart (Xiaomi may block it until autostart is allowed).
 2. Signed release bundle for Google Play, targeting API 36.
 3. Store text, screenshots, and a privacy policy page with a public link.
 4. Closed test. New personal developer accounts need 12 testers for 14 days in a row before release.
