@@ -224,6 +224,12 @@
     <string name="start_today">Start today instead</string>
     <string name="close">Close</string>
     <!-- Monday first. -->
+    <string-array name="saving_tips">
+        <item>Move the money the same day. Then it does not get spent.</item>
+        <item>A small amount every day adds up to a big one in a year.</item>
+        <item>A separate account keeps your savings out of sight.</item>
+        <item>Missed a day? You can fill it any time in the calendar.</item>
+    </string-array>
     <string-array name="weekdays">
         <item>Mo</item>
         <item>Tu</item>

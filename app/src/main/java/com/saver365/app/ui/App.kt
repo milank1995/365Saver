@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -49,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -57,6 +60,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -122,6 +126,15 @@ private fun Content(vm: AppViewModel, state: UiState) {
     LaunchedEffect(challenge != null) { vm.refreshDate() }
     BackHandler(enabled = vm.canGoBack) { vm.back() }
 
+    val banner = rememberBanner(vm)
+    // The part of the page that the ad takes; nothing without an ad or on a page that has none.
+    val slot = if (banner != null && !setup && bannerKey(screen)?.let(vm.ads::isOn) == true) slotHeight(banner) else 0.dp
+    // Today finds out while it is measured if it has room for an ad. The menu and the slot are placed after that, in the same frame.
+    val todayFits = remember { mutableStateOf(false) }
+    val font = LocalDensity.current.fontScale
+    val slotShown = { slot > 0.dp && (screen != Screen.TODAY || todayFits.value) }
+    val aboveSlot = Modifier.offset { IntOffset(0, if (slotShown()) -slot.roundToPx() else 0) }
+
     val scope = rememberCoroutineScope()
     val cardLayer = rememberGraphicsLayer()
     var sharing by remember { mutableStateOf(false) }
@@ -156,7 +169,13 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         // A new scroll position for every screen.
                         key(screen) {
                             if (screen == Screen.TODAY && stats != null) {
-                                Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP)) { TodayScreen(vm, state, stats, height) }
+                                Box(
+                                    Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP).layout { measurable, constraints ->
+                                        todayFits.value = todayHasRoom(stats, height, font, constraints.maxHeight.toDp(), slot)
+                                        val content = measurable.measure(constraints)
+                                        layout(content.width, content.height) { content.place(0, 0) }
+                                    },
+                                ) { TodayScreen(vm, state, stats, height, slot) }
                             } else {
                                 // Tabs scroll away below the menu; on the other pages the footer or the button bar comes next.
                                 val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
@@ -164,7 +183,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                                 val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
                                 val scroll = rememberScrollState()
                                 Column(
-                                    Modifier.fillMaxSize().then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
+                                    Modifier.fillMaxSize().then(if (slot > 0.dp) Modifier.navigationBarsPadding().padding(bottom = slot) else Modifier).then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
                                         .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                                 ) {
                                     when (screen) {
@@ -210,17 +229,21 @@ private fun Content(vm: AppViewModel, state: UiState) {
                 // What scrolls away at the bottom fades out below the menu and the button bar.
                 if (screen != Screen.TODAY && !hasFooter(screen)) {
                     Box(
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
+                        Modifier.align(Alignment.BottomCenter).then(aboveSlot).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
                             .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
                     )
                 }
                 if (isTab) {
                     BottomMenu(
-                        Tabs, screen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
+                        Tabs, screen, Modifier.align(Alignment.BottomCenter).then(aboveSlot).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
                         vm::openTab,
                     )
                 }
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
+                if (banner != null) {
+                    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                    BannerSlot(banner, covered = keyboard || isCelebration(vm.panel), Modifier.align(Alignment.BottomCenter), slotShown)
+                }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).then(aboveSlot).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
                     val shape = RoundedCornerShape(24.dp)
                     Text(
                         data.visuals.message, Modifier.shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 16.dp, vertical = 13.dp),

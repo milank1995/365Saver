@@ -1,0 +1,97 @@
+package com.saver365.app.ads
+
+import android.app.Activity
+import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
+import com.saver365.app.BuildConfig
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** What an ad request brought. The names are also the results of the event `banner_result`. */
+enum class Answer { SHOWN, EMPTY, ERROR }
+
+/** What the slot shows. */
+enum class BannerState { LOADING, SHOWN, TIP }
+
+/** After this time without an answer the shimmer ends. */
+const val SHIMMER_AT_MOST_MS = 10_000L
+const val FIRST_RETRY_MS = 60_000L
+private const val LONGEST_RETRY_MS = 960_000L
+
+/** One minute, then twice as long each time, up to 16 minutes. */
+fun nextWait(before: Long): Long = (before * 2).coerceAtMost(LONGEST_RETRY_MS)
+
+fun answerOf(code: Int): Answer = if (code == AdRequest.ERROR_CODE_NO_FILL || code == AdRequest.ERROR_CODE_MEDIATION_NO_FILL) Answer.EMPTY else Answer.ERROR
+
+/** The one banner that all pages share. Changing the page does not touch it. */
+class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int) {
+    // The large kind is newer, but takes up to a fifth of the screen. The spec asks for the standard one.
+    @Suppress("DEPRECATION")
+    private val size = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
+
+    /** Known before anything is loaded, so the place for it never changes. */
+    val heightPx: Int = size.getHeightInPixels(activity)
+
+    var state by mutableStateOf(BannerState.LOADING)
+        private set
+    var view: AdView? by mutableStateOf(null)
+        private set
+
+    private var answer = CompletableDeferred<Answer>()
+
+    /** Asks until there is an ad; after that AdMob itself changes the ad. [inFront] waits until the app can be seen. */
+    suspend fun run(inFront: suspend () -> Unit) = coroutineScope {
+        launch {
+            delay(SHIMMER_AT_MOST_MS)
+            if (state == BannerState.LOADING) state = BannerState.TIP
+        }
+        ads.awaitStart()
+        var wait = FIRST_RETRY_MS
+        while (true) {
+            inFront()
+            val result = ask()
+            if (result == Answer.SHOWN) {
+                state = BannerState.SHOWN
+                break
+            }
+            state = BannerState.TIP
+            delay(wait)
+            wait = nextWait(wait)
+        }
+    }
+
+    private suspend fun ask(): Answer {
+        DebugTools.forced?.let {
+            delay(1500)
+            return if (it == Forced.NO_AD) Answer.EMPTY else Answer.ERROR
+        }
+        answer = CompletableDeferred()
+        val banner = view ?: AdView(activity).also {
+            it.setAdSize(size)
+            it.adUnitId = BuildConfig.AD_BANNER
+            it.adListener = object : AdListener() {
+                override fun onAdLoaded() { answer.complete(Answer.SHOWN) }
+                override fun onAdFailedToLoad(error: LoadAdError) { answer.complete(answerOf(error.code)) }
+            }
+            view = it
+        }
+        banner.loadAd(AdRequest.Builder().build())
+        return answer.await()
+    }
+
+    /** Behind a celebration or the keyboard there must be nothing to tap. */
+    fun hide(hidden: Boolean) { view?.visibility = if (hidden) View.INVISIBLE else View.VISIBLE }
+
+    fun resume() { view?.resume() }
+    fun pause() { view?.pause() }
+    fun close() { view?.destroy(); view = null }
+}

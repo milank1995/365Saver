@@ -223,6 +223,12 @@
     <string name="start_today">Aaj hi shuru karo</string>
     <string name="close">Band karo</string>
     <!-- Monday first. -->
+    <string-array name="saving_tips">
+        <item>Paisa usi din alag rakh dein, to kharch nahi hota.</item>
+        <item>Roz ki chhoti amount saal bhar mein badi ban jaati hai.</item>
+        <item>Alag account mein rakhi saving par nazar kam jaati hai.</item>
+        <item>Koi din chhoot gaya? Use calendar mein kabhi bhi bharein.</item>
+    </string-array>
     <string-array name="weekdays">
         <item>So</item>
         <item>Ma</item>

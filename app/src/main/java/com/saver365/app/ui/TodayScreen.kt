@@ -82,26 +82,30 @@ private fun dayOf(stats: Stats): LocalDate = Engine.dateOf(stats.challenge.days[
 /**
  * All heights of the page. They are fixed for a phone and its font, whatever the day looks like, so nothing can jump.
  * Only the card grows into the room that is left. [height] is the height of the phone, see [TodayScreen].
+ *
+ * An ad below the page takes room away. Then first the gaps between the blocks get smaller ([outer] up to 1), after that the gaps
+ * in the card ([inner] up to 1). Texts and buttons keep their size.
  */
-private class Room(height: Dp, private val font: Float) {
+private class Room(height: Dp, private val font: Float, private val outer: Float = 0f, private val inner: Float = 0f) {
     /** 0 for a tall phone, 3 for the shortest one. */
     private val level = if (height >= 770.dp) 0 else if (height >= 700.dp) 1 else if (height > 640.dp) 2 else 3
     private fun pick(vararg sizes: Int): Int = sizes[level]
     private fun line(size: Int): Dp = (size * font).dp
+    private fun gap(normal: Int, least: Int, part: Float): Dp = (normal - (normal - least).coerceAtLeast(0) * part).dp
 
-    val padTop = pick(24, 18, 14, 12).dp
-    val padBottom = pick(20, 20, 16, 14).dp
+    val padTop = gap(pick(24, 18, 14, 12), 14, inner)
+    val padBottom = gap(pick(20, 20, 16, 14), 16, inner)
     val head = maxOf(36.dp, line(22) + 8.dp)
-    val numberTop = pick(16, 6, 4, 0).dp
+    val numberTop = gap(pick(16, 6, 4, 0), 4, inner)
     val numberSize = pick(76, 58, 48, 42)
     val longNumberSize = pick(56, 46, 38, 36)
     val number = (pick(84, 66, 54, 48) * font.coerceAtMost(NUMBER_SCALE)).dp
     val sub = line(22)
-    val barTop = pick(26, 14, 12, 9).dp
-    val barBottom = pick(10, 8, 4, 4).dp
+    val barTop = gap(pick(26, 14, 12, 9), 12, inner)
+    val barBottom = gap(pick(10, 8, 4, 4), 4, inner)
     val ends = line(18)
     val slot = maxOf(pick(52, 52, 48, 44).dp, line(22) + 20.dp)
-    val pillTop = pick(12, 12, 8, 8).dp
+    val pillTop = gap(pick(12, 12, 8, 8), 8, inner)
     val pill = maxOf(pick(52, 52, 46, 44).dp, line(22) + 20.dp)
     val card = padTop + padBottom + head + numberTop + number + sub + barTop + 6.dp + barBottom + ends + 6.dp + slot + pillTop + pill
 
@@ -111,12 +115,12 @@ private class Room(height: Dp, private val font: Float) {
     /** Short phones leave out "First week: 1 / 7". */
     val captions = level < 2
     val caption = line(18)
-    val captionTop = pick(36, 26, 0, 0).dp
-    fun weekTop(captioned: Boolean) = (if (captioned) pick(12, 8, 0, 0) else pick(44, 36, 28, 24)).dp
+    val captionTop = gap(pick(36, 26, 0, 0), BELOW_CARD, outer)
+    fun weekTop(captioned: Boolean) = if (captioned) pick(12, 8, 0, 0).dp else gap(pick(44, 36, 28, 24), BELOW_CARD, outer)
     val circle = pick(40, 36, 32, 32).dp
     val circleGap = pick(8, 6, 3, 2).dp
     val dayName = line(18)
-    val rowTop = pick(20, 20, 8, 6).dp
+    val rowTop = gap(pick(20, 20, 8, 6), 12, outer)
     val row = maxOf(pick(62, 62, 54, 50).dp, line(if (font > 1.3f) 62 else 48))
 
     fun below(captioned: Boolean): Dp =
@@ -125,23 +129,61 @@ private class Room(height: Dp, private val font: Float) {
 
 private const val NUMBER_SCALE = 1.2f
 private const val TOP = 8
+private const val BOTTOM = 12
 
-/** [height] is what the phone has between its button bar and its top edge, without what a taller status bar takes. */
+/** The two leaves below the card are 17 high, and 12 stay free. */
+private const val BELOW_CARD = 29
+
+/** With an ad the card never gets lower than this. */
+private val LOWEST_CARD = 294.dp
+
+/** How the page is divided. [card] is null when the page has to scroll. */
+private class Division(val room: Room, val card: Dp?, val banner: Boolean)
+
+/** [space] is what the page has without an ad, [slot] what an ad would take of it. It is the same for a closed, an open and a saved day. */
+private fun divide(height: Dp, font: Float, space: Dp, slot: Dp, firstWeek: Boolean): Division {
+    val room = Room(height, font)
+    fun rest(r: Room, space: Dp) = space - TOP.dp - BOTTOM.dp - r.below(firstWeek && r.captions)
+    val free = rest(room, space)
+    val normal = Division(room, if (free >= room.card) min(free, room.tallestCard) else null, banner = false)
+    val card = normal.card ?: return normal
+    if (slot <= 0.dp) return normal
+
+    val left = space - slot
+    val smaller = Room(height, font, outer = 1f)
+    val saved = rest(smaller, left) - rest(room, left)
+    val outer = if (saved > 0.dp) ((card - rest(room, left)) / saved).coerceIn(0f, 1f) else 0f
+    val between = Room(height, font, outer)
+    val lower = min(card, rest(between, left))
+    val smallest = Room(height, font, outer, 1f)
+    // A small phone or a large font: the page wins, not the ad.
+    if (lower < maxOf(LOWEST_CARD, smallest.card)) return normal
+    val inner = if (lower >= room.card) 0f else ((room.card - lower) / (room.card - smallest.card)).coerceIn(0f, 1f)
+    return Division(Room(height, font, outer, inner), lower, banner = true)
+}
+
+/** If the page of today can give up the room for an ad without scrolling. */
+fun todayHasRoom(stats: Stats, height: Dp, font: Float, space: Dp, slot: Dp): Boolean = divide(height, font, space, slot, stats.today < 7).banner
+
+/**
+ * [height] is what the phone has between its button bar and its top edge, without what a taller status bar takes.
+ * [slot] is what an ad would take, see [todayHasRoom].
+ */
 @Composable
-fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats, height: Dp) {
+fun TodayScreen(vm: AppViewModel, state: UiState, stats: Stats, height: Dp, slot: Dp) {
     val step = stepOf(stats)
-    val room = Room(height, LocalDensity.current.fontScale)
+    val font = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val parts = divide(height, font, maxHeight, slot, stats.today < 7)
+        val room = parts.room
         val firstWeek = stats.today < 7 && room.captions
-        val below = room.below(firstWeek)
-        val free = maxHeight - TOP.dp - below - 12.dp
         // Scrolls only when a very large font leaves no other way.
-        val fits = free >= room.card
+        val fits = parts.card != null
         Column(
-            Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                .padding(start = 16.dp, end = 16.dp, top = TOP.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().height(if (parts.banner) maxHeight - slot else maxHeight).then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .padding(start = 16.dp, end = 16.dp, top = TOP.dp, bottom = BOTTOM.dp),
         ) {
-            Hero(vm, state, stats, step, room, Modifier.height(if (fits) min(free, room.tallestCard) else room.card))
+            Hero(vm, state, stats, step, room, Modifier.height(parts.card ?: room.card))
             if (firstWeek) {
                 val done = stats.savedIndices.count { it < 7 }
                 FitText(
