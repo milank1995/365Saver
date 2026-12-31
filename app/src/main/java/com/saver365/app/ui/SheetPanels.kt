@@ -331,7 +331,7 @@ fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
 fun PrivacyPanel(vm: AppViewModel) {
     PanelHead(R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy))
     Point(R.drawable.ic_phone, Accent.BLUE, stringResource(R.string.privacy_phone))
-    Point(R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy_no_tracking))
+    Point(R.drawable.ic_chart, Accent.TEAL, stringResource(R.string.privacy_usage))
     Point(R.drawable.ic_bank, Accent.VIOLET, stringResource(R.string.privacy_no_bank))
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
 }

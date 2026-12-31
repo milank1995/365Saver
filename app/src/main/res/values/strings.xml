@@ -184,8 +184,8 @@
     <string name="how_missed">Missed a day? Fill it later in the calendar.</string>
     <string name="how_smaller">Short on money? Take a smaller amount up to 3 times a month.</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_phone">Your record stays on this phone, and in your own Google account if Google backup is on.</string>
-    <string name="privacy_no_tracking">No login, no ads, no tracking. The app does not use the internet.</string>
+    <string name="privacy_phone">Your amounts, goals and dates stay on this phone, and in your own Google account if Google backup is on. They are never sent to us.</string>
+    <string name="privacy_usage">With \"Share usage data\" on, Google Firebase receives which pages, buttons and options are used, crash reports, the phone model and the country. You can switch it off in Settings.</string>
     <string name="privacy_no_bank">The app is not linked to your bank and never holds money.</string>
     <string name="share_app">Share app</string>
     <string name="share_app_text">365 days, a little saved every day. Try 365Saver:</string>
