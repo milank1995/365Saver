@@ -1,5 +1,7 @@
-<!-- The sign of the app on the share card: a calendar page with a tick. -->
+<!-- The sign of the app on the share card. Made from design/app-icon/ic_launcher_monochrome.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M6,4h12a4,4 0 0 1 4,4v11a4,4 0 0 1 -4,4h-12a4,4 0 0 1 -4,-4v-11a4,4 0 0 1 4,-4zM7,2v4M17,2v4M7.5,14l3,3 6,-6" />
+    <group android:scaleX="0.0679" android:scaleY="0.0679" android:translateX="-5.383" android:translateY="-4.975">
+        <path android:fillColor="#FF000000" android:pathData="M169,176a88,88 0 0 1 174,0z" />
+        <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M158,196h196a52,52 0 0 1 52,52v112a52,52 0 0 1 -52,52h-196a52,52 0 0 1 -52,-52v-112a52,52 0 0 1 52,-52zM163,254h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM219,254h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM275,254h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM331,254h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM163,312h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM219,312h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM275,312h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM331,312h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13z" />
+    </group>
 </vector>
