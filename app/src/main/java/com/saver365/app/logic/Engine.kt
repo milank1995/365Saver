@@ -202,12 +202,12 @@ class Stats(val challenge: Challenge, val today: Int) {
     }
     val progress: Float = if (total == 0L) 0f else min(1f, saved.toFloat() / total)
 
-    /** Running total for each day up to today. */
+    /** Running total for each day up to today. An early saving that was undone later can leave a withdrawal without cover for some days; that shows as 0. */
     val cumulative: List<Long> = run {
         var sum = 0L
         (0..lastSeen).map { i ->
-            sum = max(0L, sum + (if (c.days[i].saved) c.amountAt(i) else 0L) + c.entriesOn(i))
-            sum
+            sum += (if (c.days[i].saved) c.amountAt(i) else 0L) + c.entriesOn(i)
+            max(0L, sum)
         }
     }
 
