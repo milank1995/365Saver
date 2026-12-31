@@ -113,7 +113,7 @@ private fun ChallengeCard(vm: AppViewModel, state: UiState, stats: Stats) {
                 FitText("/ ${c.length}", 20, colors.onSurfaceVariant, FontWeight.Medium, Modifier.alignByBaseline(), maxScale = 1.3f)
             }
         }
-        Bar((stats.today + 1f) / c.length, Modifier.padding(top = 12.dp, bottom = 8.dp))
+        Bar((stats.today + 1f) / c.length, Modifier.padding(top = 12.dp, bottom = 8.dp), dot = true)
         FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Muted(c.start.long(locale), Modifier.padding(end = 12.dp))
             Muted(c.end.long(locale))

@@ -119,7 +119,7 @@ private fun MonthLine(state: UiState, month: MonthSum, accent: Accent, modifier:
             val square = RoundedCornerShape(3.dp)
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(10.dp).background(color, square))
-                FitText(stringResource(R.string.count_saved, month.savedDays.toString()), 13, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f, fill = false), maxScale = 1.3f)
+                FitText(countResource(R.plurals.count_saved, month.savedDays), 13, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f, fill = false), maxScale = 1.3f)
                 if (month.pendingDays > 0) {
                     Box(Modifier.padding(start = 8.dp).size(10.dp).dashed(Pending.color, 3.dp, 1.5.dp))
                     FitText(stringResource(R.string.count_pending, month.pendingDays.toString()), 13, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f, fill = false), maxScale = 1.3f)

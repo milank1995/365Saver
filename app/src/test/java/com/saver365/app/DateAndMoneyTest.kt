@@ -1,6 +1,7 @@
 package com.saver365.app
 
 import com.saver365.app.logic.*
+import com.saver365.app.ui.percentText
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
@@ -102,5 +103,13 @@ class DateAndMoneyTest {
         assertEquals("$3.65", Money(Countries.byCode("US")).headline(365))
         assertEquals("¥3,650", Money(Countries.byCode("JP")).headline(3_650))
         assertEquals("Rp\u00A0500.000", Money(Countries.byCode("ID")).headline(500_000))
+    }
+
+    @Test fun aSmallShareIsNotShownAsNothing() {
+        assertEquals("0.0%", percentText(0f))
+        assertEquals("<0.1%", percentText(.0001f))
+        assertEquals("<0.1%", percentText(.00099f))
+        assertEquals("0.1%", percentText(.001f))
+        assertEquals("15.3%", percentText(.153f))
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -71,7 +72,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         second = { SoftButton(stringResource(R.string.withdrawal), R.drawable.ic_remove, it, stats.saved > 0) { vm.panel = Panel.AddEntry(true) } },
     )
     Figures(state, stats)
-    TitledBox(stringResource(R.string.your_days, c.length.toString())) { YearGrid(stats) }
+    TitledBox(countResource(R.plurals.your_days, c.length)) { YearGrid(stats) }
     KeptIn(state, stats)
     Entries(vm, state, stats)
 }
@@ -118,7 +119,7 @@ private fun TotalCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
     }
     val rest = when {
         stats.today >= c.length || c.days.last().saved ->
-            stringResource(R.string.challenge_over) + ", " + stringResource(R.string.consistency_text, c.length.toString(), stats.savedIndices.size.toString())
+            stringResource(R.string.challenge_over) + ", " + countResource(R.plurals.consistency_text, c.length, c.length.toString(), stats.savedIndices.size.toString())
         stats.daysSoFar > 0 -> stringResource(R.string.estimate, c.end.long(locale), money.headline(stats.estimate))
         else -> ""
     }
@@ -200,7 +201,7 @@ private fun Figures(state: UiState, stats: Stats) {
     val big = stats.biggestIndex
     val figures: List<@Composable (Modifier) -> Unit> = listOf(
         { Figure(countResource(R.plurals.days_count, stats.streak), stringResource(R.string.streak), countResource(R.plurals.streak_best, stats.bestStreak), R.drawable.ic_fire, Accent.ORANGE, it) },
-        { Figure("${stats.consistency}%", stringResource(R.string.consistency), stringResource(R.string.consistency_text, stats.daysSoFar.toString(), stats.savedIndices.size.toString()), R.drawable.ic_check_circle, Accent.GREEN, it) },
+        { Figure("${stats.consistency}%", stringResource(R.string.consistency), countResource(R.plurals.consistency_text, stats.daysSoFar, stats.daysSoFar.toString(), stats.savedIndices.size.toString()), R.drawable.ic_check_circle, Accent.GREEN, it) },
         { Figure(state.money.text(if (big == null) 0 else c.amountAt(big)), stringResource(R.string.biggest_saved), if (big == null) "" else c.dateAt(big).long(appLocale()), R.drawable.ic_trophy, Accent.VIOLET, it) },
         { Figure(state.money.headline(stats.average), stringResource(R.string.daily_average), stringResource(R.string.on_saved_days), R.drawable.ic_chart, Accent.BLUE, it) },
     )
@@ -223,6 +224,24 @@ private fun Figure(value: String, label: String, note: String, icon: Int, accent
     Muted(note)
 }
 
+/** The name of a month at the column in which the month begins. */
+private class MonthLabel(val text: TextLayoutResult, val x: Float) {
+    val end: Float get() = x + text.size.width
+}
+
+/** Every second month from the first one. Very large letters need wider steps, but they stay even. */
+private fun evenLabels(all: List<MonthLabel>, width: Float, gap: Float): List<MonthLabel> {
+    var every = 2
+    while (true) {
+        val some = all.filterIndexed { i, _ -> i % every == 0 }.toMutableList()
+        // A challenge that starts at the end of a month has no room for the name of that month.
+        if (some.size > 1 && some[0].end + gap > some[1].x) some.removeAt(0)
+        some.removeAll { it.end > width }
+        if ((1 until some.size).all { some[it - 1].end + gap <= some[it].x }) return some
+        every += 2
+    }
+}
+
 /** Every day of the challenge as one square in the colour of its month. Stronger means a bigger amount was saved. */
 @Composable
 private fun YearGrid(stats: Stats) {
@@ -239,19 +258,12 @@ private fun YearGrid(stats: Stats) {
     val measurer = rememberTextMeasurer(16)
     val soft = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp)
     val starts = remember(c, locale) { stats.calendar.map { it.first.shortMonth(locale) to maxOf(0, c.indexOf(it.first)) } }
-    val description = stringResource(R.string.consistency_text, c.length.toString(), stats.savedIndices.size.toString())
+    val description = countResource(R.plurals.consistency_text, c.length, c.length.toString(), stats.savedIndices.size.toString())
 
     Canvas(Modifier.fillMaxWidth().height((18 * LocalDensity.current.fontScale).dp)) {
         val step = size.width / columns
-        var free = 0f
-        starts.forEach { (name, day) ->
-            val text = measurer.measure(name, soft)
-            val x = (day + offset) / 7 * step
-            if (x >= free && x + text.size.width <= size.width) {
-                drawText(text, topLeft = Offset(x, 0f))
-                free = x + text.size.width + 10.dp.toPx()
-            }
-        }
+        val labels = starts.map { (name, day) -> MonthLabel(measurer.measure(name, soft), (day + offset) / 7 * step) }
+        evenLabels(labels, size.width, 6.dp.toPx()).forEach { drawText(it.text, topLeft = Offset(it.x, 0f)) }
     }
     // Its own layer: 365 squares are not drawn again when something else on the page moves.
     Canvas(Modifier.fillMaxWidth().aspectRatio(columns / 7f).graphicsLayer {}.semantics { contentDescription = description }) {
@@ -266,12 +278,14 @@ private fun YearGrid(stats: Stats) {
             val color = monthColors.getValue(c.dateAt(i).month)
             val share = c.amountAt(i).toFloat() / biggest
             when {
-                day.saved -> drawRoundRect(color, place, box, round, alpha = if (share > .66f) 1f else if (share > .33f) .68f else .42f)
+                day.saved -> drawRoundRect(color, place, box, round, alpha = if (share > .66f) 1f else if (share > .33f) .8f else .6f)
                 i == stats.today -> ring(now, place, line * 1.4f)
                 i < stats.today -> ring(missed, place, line)
                 nothingYet -> drawRoundRect(color, place, box, round, alpha = .26f)
                 else -> drawRoundRect(empty, place, box, round)
             }
+            // Around the dot, so that its colour stays whole.
+            if (day.saved && i == stats.today) drawRoundRect(now, place - Offset(line / 2, line / 2), Size(box.width + line, box.height + line), round, style = Stroke(line))
         }
     }
 }

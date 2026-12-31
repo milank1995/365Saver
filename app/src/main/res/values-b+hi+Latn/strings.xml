@@ -67,12 +67,18 @@
     <string name="color_white">White</string>
     <string name="estimate">%1$s tak %2$s ho jayega</string>
     <string name="challenge_over">Challenge khatam</string>
-    <string name="challenge_over_text">%1$s mein se %2$s din poore.</string>
+    <plurals name="challenge_over_text">
+        <item quantity="one">%1$s mein se %2$s din poora.</item>
+        <item quantity="other">%1$s mein se %2$s din poore.</item>
+    </plurals>
     <string name="chart_so_far">Ab tak</string>
     <string name="chart_year">Poora saal</string>
     <string name="chart_months">Mahine</string>
     <string name="consistency">Niyamit</string>
-    <string name="consistency_text">%1$s mein se %2$s din</string>
+    <plurals name="consistency_text">
+        <item quantity="one">%1$s mein se %2$s din</item>
+        <item quantity="other">%1$s mein se %2$s din</item>
+    </plurals>
     <string name="streak">Streak</string>
     <plurals name="streak_best">
         <item quantity="one">Best %1$s din</item>
@@ -81,7 +87,10 @@
     <string name="biggest_saved">Sabse bada din</string>
     <string name="daily_average">Roz ka average</string>
     <string name="on_saved_days">Bachaye hue din</string>
-    <string name="your_days">Aapke %1$s din</string>
+    <plurals name="your_days">
+        <item quantity="one">Aapka %1$s din</item>
+        <item quantity="other">Aapke %1$s din</item>
+    </plurals>
     <string name="goal_phone">Naya phone</string>
     <string name="goal_trip">Trip</string>
     <string name="goal_bike">Bike</string>
@@ -135,7 +144,10 @@
     <string name="lighter_text">7 din se bachat nahi hui. Kal se halka plan kar dein?</string>
     <string name="lighter_yes">Halka plan karo</string>
     <string name="lighter_no">Aise hi chalne do</string>
-    <string name="days_reached">%1$s din poore!</string>
+    <plurals name="days_reached">
+        <item quantity="one">%1$s din poora!</item>
+        <item quantity="other">%1$s din poore!</item>
+    </plurals>
     <string name="place_bank">Bank</string>
     <string name="place_upi">UPI</string>
     <string name="place_cash">Cash</string>
@@ -226,7 +238,10 @@
     <string name="saved_before">Pehle se kuch bachaya hai? Jodo</string>
     <string name="dots_colour">Save karte hi dot rangeen hoga</string>
     <string name="month_could">Is mahine itna ban sakta hai</string>
-    <string name="count_saved">%1$s saved</string>
+    <plurals name="count_saved">
+        <item quantity="one">%1$s saved</item>
+        <item quantity="other">%1$s saved</item>
+    </plurals>
     <string name="count_pending">%1$s pending</string>
     <string name="could_up_to">%1$s tak ban sakta hai</string>
     <string name="edit">Badlo</string>

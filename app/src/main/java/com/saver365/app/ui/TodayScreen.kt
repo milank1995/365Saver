@@ -179,7 +179,7 @@ private fun Hero(vm: AppViewModel, state: UiState, stats: Stats, step: Step, roo
             Step.SAVED -> Saved(vm, state, stats, room)
             Step.OVER -> Total(state, stats, room, just = false, label = {
                 HeadLabel(R.drawable.ic_trophy, stringResource(R.string.challenge_over), Accent.GREEN)
-            }, sub = stringResource(R.string.challenge_over_text, c.length.toString(), stats.savedIndices.size.toString())) {
+            }, sub = countResource(R.plurals.challenge_over_text, c.length, c.length.toString(), stats.savedIndices.size.toString())) {
                 Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, onClick = vm::prepareNewChallenge)
             }
         }

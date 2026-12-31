@@ -67,12 +67,18 @@
     <string name="color_white">White</string>
     <string name="estimate">%2$s by %1$s</string>
     <string name="challenge_over">Challenge complete</string>
-    <string name="challenge_over_text">You finished %2$s of %1$s days.</string>
+    <plurals name="challenge_over_text">
+        <item quantity="one">You finished %2$s of %1$s day.</item>
+        <item quantity="other">You finished %2$s of %1$s days.</item>
+    </plurals>
     <string name="chart_so_far">So far</string>
     <string name="chart_year">Full year</string>
     <string name="chart_months">Months</string>
     <string name="consistency">Consistency</string>
-    <string name="consistency_text">%2$s of %1$s days</string>
+    <plurals name="consistency_text">
+        <item quantity="one">%2$s of %1$s day</item>
+        <item quantity="other">%2$s of %1$s days</item>
+    </plurals>
     <string name="streak">Streak</string>
     <plurals name="streak_best">
         <item quantity="one">Best %1$s day</item>
@@ -81,7 +87,10 @@
     <string name="biggest_saved">Biggest day</string>
     <string name="daily_average">Daily average</string>
     <string name="on_saved_days">On saved days</string>
-    <string name="your_days">Your %1$s days</string>
+    <plurals name="your_days">
+        <item quantity="one">Your %1$s day</item>
+        <item quantity="other">Your %1$s days</item>
+    </plurals>
     <string name="goal_phone">New phone</string>
     <string name="goal_trip">Trip</string>
     <string name="goal_bike">Bike</string>
@@ -135,7 +144,10 @@
     <string name="lighter_text">No savings for 7 days. Switch to a lighter plan from tomorrow?</string>
     <string name="lighter_yes">Use the light plan</string>
     <string name="lighter_no">Keep my plan</string>
-    <string name="days_reached">%1$s days done!</string>
+    <plurals name="days_reached">
+        <item quantity="one">%1$s day done!</item>
+        <item quantity="other">%1$s days done!</item>
+    </plurals>
     <string name="place_bank">Bank</string>
     <string name="place_upi">UPI</string>
     <string name="place_cash">Cash</string>
@@ -227,7 +239,10 @@
     <string name="saved_before">Already saved some? Add it</string>
     <string name="dots_colour">A dot gets its colour when you save</string>
     <string name="month_could">You could save this much this month</string>
-    <string name="count_saved">%1$s saved</string>
+    <plurals name="count_saved">
+        <item quantity="one">%1$s saved</item>
+        <item quantity="other">%1$s saved</item>
+    </plurals>
     <string name="count_pending">%1$s pending</string>
     <string name="could_up_to">You could save up to %1$s</string>
     <string name="edit">Edit</string>

@@ -9,7 +9,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.0 (versionCode 5). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 51 unit tests pass (savings rules, start dates, chart, backup file, money, the six-month test file).
+- Builds without errors; all 52 unit tests pass (savings rules, start dates, chart, backup file, money, the six-month test file).
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
   small and tall screens, the largest font, Indonesia, no animations, and the release build (R8) signed with the debug key for the test.
@@ -114,7 +114,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - After a database change, raise the version in `Db.kt` and add a migration.
 - A new column or setting also goes into `Backup.kt` and `BackupTest.kt`. When the file format changes, raise
   `BackupFile.VERSION` and keep reading the older versions.
-- Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`.
+- Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`. With a counted noun it is a plural, used through `countResource`.
 - In `ui/`, use the app's own `stringResource` from `Texts.kt`, not the Compose one, or the language change breaks.
 - Text next to text goes through `ButtonPair`, `Segments`, `TileRow` or `FitText` in `Components.kt`, or checks `isTight()`, so that
   it still fits with the largest font. Counted days use `countResource` ("1 day", "2 days").

@@ -67,12 +67,18 @@
     <string name="color_white">सफ़ेद</string>
     <string name="estimate">%1$s तक %2$s हो जाएगा</string>
     <string name="challenge_over">चैलेंज पूरा</string>
-    <string name="challenge_over_text">%1$s में से %2$s दिन पूरे।</string>
+    <plurals name="challenge_over_text">
+        <item quantity="one">%1$s में से %2$s दिन पूरा।</item>
+        <item quantity="other">%1$s में से %2$s दिन पूरे।</item>
+    </plurals>
     <string name="chart_so_far">अब तक</string>
     <string name="chart_year">पूरा साल</string>
     <string name="chart_months">महीने</string>
     <string name="consistency">नियमितता</string>
-    <string name="consistency_text">%1$s में से %2$s दिन</string>
+    <plurals name="consistency_text">
+        <item quantity="one">%1$s में से %2$s दिन</item>
+        <item quantity="other">%1$s में से %2$s दिन</item>
+    </plurals>
     <string name="streak">स्ट्रीक</string>
     <plurals name="streak_best">
         <item quantity="one">सबसे लंबी %1$s दिन</item>
@@ -81,7 +87,10 @@
     <string name="biggest_saved">सबसे बड़ा दिन</string>
     <string name="daily_average">रोज़ का औसत</string>
     <string name="on_saved_days">बचाए हुए दिन</string>
-    <string name="your_days">आपके %1$s दिन</string>
+    <plurals name="your_days">
+        <item quantity="one">आपका %1$s दिन</item>
+        <item quantity="other">आपके %1$s दिन</item>
+    </plurals>
     <string name="goal_phone">नया फ़ोन</string>
     <string name="goal_trip">यात्रा</string>
     <string name="goal_bike">बाइक</string>
@@ -135,7 +144,10 @@
     <string name="lighter_text">7 दिन से बचत नहीं हुई। कल से हल्का प्लान कर दें?</string>
     <string name="lighter_yes">हल्का प्लान करें</string>
     <string name="lighter_no">ऐसे ही चलने दें</string>
-    <string name="days_reached">%1$s दिन पूरे!</string>
+    <plurals name="days_reached">
+        <item quantity="one">%1$s दिन पूरा!</item>
+        <item quantity="other">%1$s दिन पूरे!</item>
+    </plurals>
     <string name="place_bank">बैंक</string>
     <string name="place_upi">UPI</string>
     <string name="place_cash">कैश</string>
@@ -226,7 +238,10 @@
     <string name="saved_before">पहले से कुछ बचाया है? जोड़ें</string>
     <string name="dots_colour">बचाते ही बिंदु रंगीन होगा</string>
     <string name="month_could">इस महीने इतना बच सकता है</string>
-    <string name="count_saved">%1$s बचाए</string>
+    <plurals name="count_saved">
+        <item quantity="one">%1$s बचाया</item>
+        <item quantity="other">%1$s बचाए</item>
+    </plurals>
     <string name="count_pending">%1$s बाकी</string>
     <string name="could_up_to">%1$s तक बच सकता है</string>
     <string name="edit">बदलें</string>

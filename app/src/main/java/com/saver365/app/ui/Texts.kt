@@ -38,7 +38,11 @@ fun stringResource(@StringRes id: Int, vararg args: Any): String = LocalTexts.cu
 
 /** For texts that say "1 day" but "2 days". */
 @Composable
-fun countResource(@PluralsRes id: Int, count: Int): String = LocalTexts.current.getQuantityString(id, count, count.toString())
+fun countResource(@PluralsRes id: Int, count: Int): String = countResource(id, count, count.toString())
+
+/** [count] is the number next to the noun, [args] is everything that the text shows. */
+@Composable
+fun countResource(@PluralsRes id: Int, count: Int, vararg args: Any): String = LocalTexts.current.getQuantityString(id, count, *args)
 
 @Composable
 fun textLocale(): Locale = LocalTexts.current.configuration.locales[0]

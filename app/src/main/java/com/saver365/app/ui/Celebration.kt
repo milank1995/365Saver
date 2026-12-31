@@ -47,7 +47,7 @@ fun isCelebration(panel: Panel?) = panel is Panel.DaysReached || panel is Panel.
 fun CelebrationPage(vm: AppViewModel, panel: Panel, state: UiState, stats: Stats?) = PageTheme(dark = true) {
     val goal = panel is Panel.GoalReached
     val accent = if (goal) accentOf(state.settings.goalKind) else Accent.ORANGE
-    val title = if (panel is Panel.DaysReached) stringResource(R.string.days_reached, panel.days.toString()) else stringResource(R.string.goal_done)
+    val title = if (panel is Panel.DaysReached) countResource(R.plurals.days_reached, panel.days) else stringResource(R.string.goal_done)
     val close = { vm.panel = null }
     BackHandler(onBack = close)
     val light = accent.color

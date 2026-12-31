@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,8 +85,9 @@ fun LocalDate.dayMonth(locale: Locale): String = format(DateTimeFormatter.ofPatt
 fun LocalDate.monthName(locale: Locale): String = month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
 fun LocalDate.shortMonth(locale: Locale): String = month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
 
-/** For example 15.3%. */
-fun percentText(part: Float): String = String.format(Locale.ENGLISH, "%.1f%%", part * 100)
+/** For example 15.3%. A small part never looks like nothing. */
+fun percentText(part: Float): String =
+    if (part > 0f && part < .001f) "<0.1%" else String.format(Locale.ENGLISH, "%.1f%%", part * 100)
 
 // Room for text
 
@@ -385,10 +388,13 @@ fun Tag(text: String, @DrawableRes icon: Int? = null, accent: Accent = Accent.GR
     }
 }
 
+/** With [dot] the filled part is round, and at the start it is a dot instead of a cut sliver. */
 @Composable
-fun Bar(progress: Float, modifier: Modifier = Modifier) {
+fun Bar(progress: Float, modifier: Modifier = Modifier, dot: Boolean = false) {
+    val part = progress.coerceIn(0f, 1f)
     Box(modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.outlineVariant)) {
-        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.primary))
+        val least = if (dot && part > 0f) 6.dp else 0.dp
+        Box(Modifier.widthIn(min = least).fillMaxWidth(part).fillMaxHeight().background(colors.primary, if (dot) CircleShape else RectangleShape))
     }
 }
 
