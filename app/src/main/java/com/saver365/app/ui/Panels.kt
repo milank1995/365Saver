@@ -160,7 +160,8 @@ private fun CustomPlanPanel(vm: AppViewModel, state: UiState) {
     var typed by rememberSaveable { mutableStateOf(vm.choice.typed) }
     val units = PlanChoice(null, typed).customUnits(money)
     val title = stringResource(R.string.custom_title)
-    PanelHead(R.drawable.ic_tune, Accent.VIOLET, title, small = true)
+    // On a short phone the button must still stand above the keyboard.
+    if (isShort()) PanelTitle(title) else PanelHead(R.drawable.ic_tune, Accent.VIOLET, title, small = true)
     AmountInput(state.money, typed, title) { typed = it }
     // The daily maximum sounds harmless. What it means for a month must be seen before it is saved.
     val font = LocalDensity.current.fontScale

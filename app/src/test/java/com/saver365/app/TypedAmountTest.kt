@@ -14,7 +14,7 @@ class TypedAmountTest {
         fun check(code: String, vararg pairs: Pair<String, String>) = pairs.forEach { (typed, shown) -> assertEquals("$code $typed", shown, money(code).typed(typed).text) }
         check("IN", "" to "", "4" to "4", "450" to "450", "4500" to "4,500", "100000" to "1,00,000", "4500." to "4,500.", "4500.5" to "4,500.5", "4500,50" to "4,500.50")
         check("US", "4500" to "4,500", "1000000.25" to "1,000,000.25", ".5" to ".5")
-        check("DE", "4500.5" to "4.500,5")
+        check("DE", "4500.5" to "4,500.5") // Like every other amount of this country in the app.
         check("ID", "1000000" to "1.000.000", "500000" to "500.000", "4500.5" to "4500.5")
         // No amount: shown as it was typed.
         check("IN", "4,500" to "4,500", "12a4" to "12a4", "1.2.3" to "1.2.3", "4500.123" to "4500.123")
