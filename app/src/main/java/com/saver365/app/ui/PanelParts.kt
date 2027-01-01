@@ -41,7 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.saver365.app.growth.Tap
@@ -52,6 +55,10 @@ fun PanelTitle(text: String) = Text(
     text, Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 20.dp),
     fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
 )
+
+/** The title of a panel that begins on the left. The cross to close it stands beside it. */
+@Composable
+fun SheetTitle(text: String) = Text(text, Modifier.padding(end = 40.dp, bottom = 16.dp), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
 
 /** Every panel opens the same way: a coloured badge, a title and at most one line. [small] leaves room for the keyboard. */
 @Composable
@@ -70,16 +77,16 @@ fun PanelHead(@DrawableRes icon: Int, accent: Accent, title: String, text: Strin
     }
 }
 
-/** One big amount in the middle. The keyboard comes up at once when it is the only thing to do ([typeNow]). */
+/** One big amount in the middle. The keyboard comes up at once when it is the only thing to do ([typeNow]). With little [room] the figures get smaller. */
 @Composable
-fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean = true, onType: (String) -> Unit) {
+fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean = true, room: Dp = Dp.Unspecified, onType: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (typeNow) focus.requestFocus() }
     var field by remember { mutableStateOf(TextFieldValue(typed, TextRange(typed.length))) }
     // A quick amount was tapped.
     if (field.text != typed) field = TextFieldValue(typed, TextRange(typed.length))
     val size = when { typed.length > 9 -> 30; typed.length > 6 -> 40; else -> 52 }
-    val style = LocalTextStyle.current.merge(color = colors.onSurface, fontSize = size.sp, lineHeight = 1.15.em, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em)
+    val style = LocalTextStyle.current.merge(color = colors.onSurface, fontSize = if (room == Dp.Unspecified) size.sp else with(LocalDensity.current) { min(size.dp, (room - 14.dp * symbol.length - 6.dp) / (.62f * typed.length.coerceAtLeast(2))).toSp() }, lineHeight = 1.15.em, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),

@@ -107,9 +107,6 @@ class Ads(private val context: Context, private val growth: Growth, private val 
         open(here, savedDays = 0, OpenedFrom.BACK)
     }
 
-    /** One more smaller amount for a video. */
-    fun mayShowVideo(): Boolean = allowed && plan?.video == true && cap != Cap.HARD && notes.videos.on(today()) < config.smallerAmount.maxPerDay
-
     /** Whether this start may show an ad before the first page. The consent must be known from last time. Without internet nobody waits. */
     fun maySplashAd(): Boolean = allowed && online && plan?.splash == true
 

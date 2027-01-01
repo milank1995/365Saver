@@ -25,21 +25,10 @@
         <item quantity="other">%1$s days</item>
     </plurals>
     <string name="got_it">Got it</string>
-    <string name="smaller">Smaller</string>
-    <string name="swapped">%2$s instead of %1$s. The bigger amount comes later.</string>
-    <string name="smaller_video">Smaller: video</string>
-    <string name="video_title">One more smaller amount?</string>
-    <string name="video_text">Your 3 smaller amounts of this month are used up. Watch a video ad to the end, and today gets one more.</string>
-    <plurals name="video_per_day">
-        <item quantity="one">This works once a day.</item>
-        <item quantity="other">This works %s times a day.</item>
-    </plurals>
     <string name="offline_title">Internet is needed</string>
     <string name="offline_text">Your savings are safe on this phone.</string>
     <string name="try_again">Try again</string>
     <string name="wifi_settings">Open Wi-Fi settings</string>
-    <string name="video_watch">Watch the video</string>
-    <string name="video_failed">The video could not be shown. Please try again later.</string>
     <string name="start_challenge">Start</string>
     <string name="change_plan">Change plan</string>
     <string name="apply_tomorrow">Apply from tomorrow</string>
@@ -296,4 +285,13 @@
     <string name="color_plum">Purple</string>
     <string name="how_first_week">The first 7 days stay small.</string>
     <string name="backup_by_google">By Google</string>
+    <string name="change_amount">Change</string>
+    <string name="saved_how_much_today">How much did you save today?</string>
+    <string name="saved_how_much">How much did you save?</string>
+    <string name="card_said">The card said %1$s</string>
+    <string name="amount_right">%1$s, is that right?</string>
+    <string name="less">Less</string>
+    <string name="more">More</string>
+    <string name="lighter_own">You often save less than the card says. Switch to a lighter plan from tomorrow?</string>
+    <string name="remove_saving">Remove this saving?</string>
 </resources>

@@ -7,6 +7,7 @@ import com.saver365.app.data.DayRow
 import com.saver365.app.data.EntryRow
 import com.saver365.app.data.PlanRow
 import com.saver365.app.data.Settings
+import com.saver365.app.data.moveAmounts
 import com.saver365.app.logic.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,7 +54,7 @@ class LedgerTest {
     @Test fun everyFigureAgreesAfterAnyMixOfActions() {
         repeat(60) { round ->
             val random = Random(round)
-            val country = Countries.all[round % Countries.all.size]
+            var country = Countries.all[round % Countries.all.size]
             val length = if (round % 4 == 0) random.nextInt(30, 367) else 365
             val start = LocalDate.of(2027, 1, 1).plusDays(random.nextLong(0, 800))
             var c = Challenge(start, Engine.buildOrder(length, round.toLong()).map { Day(it) }, listOf(PlanChange(0, plans[round % plans.size])), emptyList(), country.unitMinor)
@@ -65,7 +66,7 @@ class LedgerTest {
                 repeat(random.nextInt(0, 4)) {
                     val before = Stats(c, today)
                     val place = Place.entries.random(random)
-                    when (random.nextInt(9)) {
+                    when (random.nextInt(11)) {
                         0, 1, 2 -> if (!c.days[today].saved) {
                             change(today, c.days[today].copy(opened = true, place = place))
                             assertEquals(before.saved + c.amountAt(today), Stats(c, today).saved)
@@ -77,18 +78,35 @@ class LedgerTest {
                         }
                         4 -> before.savedIndices.randomOrNull(random)?.let { undo ->
                             // The app refuses this when the money was already taken out again.
-                            if (c.balances().getValue(c.days[undo].place!!) >= c.amountAt(undo)) {
-                                change(undo, c.days[undo].copy(place = null))
-                                assertEquals(before.saved - c.amountAt(undo), Stats(c, today).saved)
+                            val amount = c.amountAt(undo)
+                            if (c.balances().getValue(c.days[undo].place!!) >= amount) {
+                                change(undo, c.days[undo].copy(place = null, ownMinor = null))
+                                assertEquals(before.saved - amount, Stats(c, today).saved)
+                                assertEquals("The card is back", c.cardAt(undo), c.amountAt(undo))
                             }
                         }
-                        5 -> if (!c.days[today].saved) c.smallerDays(today).randomOrNull(random)?.let { other ->
-                            val was = c.amountAt(today)
-                            val a = c.days[today]; val b = c.days[other]
-                            change(today, Day(b.number, a.opened)); change(other, Day(a.number, b.opened))
-                            assertTrue(c.amountAt(today) < was)
-                            assertEquals(before.saved, Stats(c, today).saved)
-                            if (c.plans.none { it.fromIndex > today }) assertEquals(before.total, Stats(c, today).total)
+                        // An own amount, less or more than the card, today or on a pending day.
+                        5, 9 -> (before.pending + today).filter { !c.days[it].saved }.randomOrNull(random)?.let { i ->
+                            val card = c.cardAt(i)
+                            val own = random.nextLong(c.unitMinor, card * 4 + c.unitMinor + 1)
+                            val others = c.days.indices.filter { it != i }.map(c::amountAt)
+                            change(i, c.days[i].copy(opened = true, place = place, ownMinor = own))
+                            assertEquals(before.saved + own, Stats(c, today).saved)
+                            assertEquals("Only the difference", before.total + own - card, Stats(c, today).total)
+                            assertEquals("No other day changes", others, c.days.indices.filter { it != i }.map(c::amountAt))
+                        }
+                        10 -> if (random.nextInt(8) == 0) {
+                            val to = Countries.all.random(random)
+                            val (days, entries) = moveAmounts(rows(c), entryRows(c), country, to)
+                            val old = c
+                            val own = days.associate { it.dayIndex to it.ownMinor }
+                            c = c.copy(
+                                days = c.days.mapIndexed { i, d -> d.copy(ownMinor = own[i]) }, unitMinor = to.unitMinor,
+                                entries = entries.sortedBy { it.id }.map { Entry(it.id, it.dayIndex, it.amountMinor, Place.valueOf(it.place)) },
+                            )
+                            for ((where, sum) in old.balances()) assertEquals("moved within half a unit", sum.toDouble() * to.unitMinor / country.unitMinor, c.balances().getValue(where).toDouble(), .5)
+                            assertTrue(c.days.all { it.ownMinor == null || it.ownMinor!! > 0 })
+                            country = to
                         }
                         6 -> c = c.copy(entries = c.entries + Entry(id++, today, random.nextLong(1, 90_000), place))
                         7 -> c.balances()[place]?.takeIf { it > 0 }?.let { c = c.copy(entries = c.entries + Entry(id++, today, -random.nextLong(1, it + 1), place)) }
@@ -106,6 +124,9 @@ class LedgerTest {
             for (later in listOf(length - 1, length, length + 40)) check(c, later, country)
         }
     }
+
+    private fun rows(c: Challenge) = c.days.mapIndexed { n, d -> DayRow(n, d.number, d.opened, d.place?.name, d.ownMinor) }
+    private fun entryRows(c: Challenge) = c.entries.map { EntryRow(it.id, it.dayIndex, it.amountMinor, it.place.name) }
 
     private fun check(c: Challenge, today: Int, country: Country) {
         val s = Stats(c, today)
@@ -135,8 +156,7 @@ class LedgerTest {
         assertEquals(0, sum.compareTo(saved.toBigDecimal()))
         // Backup, delete all, restore.
         val file = Backup(
-            ChallengeRow(startEpochDay = c.start.toEpochDay()), c.days.mapIndexed { n, d -> DayRow(n, d.number, d.opened, d.place?.name) },
-            c.plans.map { PlanRow(it.fromIndex, it.maxUnits) }, c.entries.map { EntryRow(it.id, it.dayIndex, it.amountMinor, it.place.name) }, Settings(countryCode = country.code),
+            ChallengeRow(startEpochDay = c.start.toEpochDay()), rows(c), c.plans.map { PlanRow(it.fromIndex, it.maxUnits) }, entryRows(c), Settings(countryCode = country.code),
         )
         if (today % 7 == 0) assertEquals(file, BackupFile.read(BackupFile.write(file)))
     }

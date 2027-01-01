@@ -14,19 +14,17 @@ data class ClickCap(val enabled: Boolean = true, val softLimit: Int = 2, val har
 /** The banner of one page. Pages with the same [unitId] share one banner. [hideWhenEmpty]: without an ad the page gets the space. */
 data class BannerPlace(val enabled: Boolean = true, val unitId: String = MAIN_BANNER, val shimmer: Boolean = true, val hideWhenEmpty: Boolean = true)
 
-data class RewardedPlace(val enabled: Boolean = true, val unitId: String = OWN_UNITS + "8815620282", val maxPerDay: Int = 1)
-
 data class AppOpenPlace(
     val enabled: Boolean = false, val unitId: String = OWN_UNITS + "1361946723", val minSavedDays: Int = 14, val maxPerDay: Int = 1,
     val loadTimeoutMs: Int = 3000, val skipFromReminder: Boolean = true, val skipFromWidget: Boolean = true,
 )
 
 data class AdsConfig(
-    val adsEnabled: Boolean = false, val bannersEnabled: Boolean = true, val rewardedEnabled: Boolean = true, val appOpenEnabled: Boolean = false,
+    val adsEnabled: Boolean = false, val bannersEnabled: Boolean = true, val appOpenEnabled: Boolean = false,
     val minSavedDays: Int = 7, val clickCap: ClickCap = ClickCap(),
     val today: BannerPlace = BannerPlace(enabled = false), val calendar: BannerPlace = BannerPlace(), val progress: BannerPlace = BannerPlace(),
     val goal: BannerPlace = BannerPlace(), val settings: BannerPlace = BannerPlace(),
-    val smallerAmount: RewardedPlace = RewardedPlace(), val splash: AppOpenPlace = AppOpenPlace(),
+    val splash: AppOpenPlace = AppOpenPlace(),
 )
 
 data class AppConfig(
@@ -81,15 +79,13 @@ private fun adsOf(p: Part): AdsConfig {
         BannerPlace(it.flag("enabled", default.enabled), it.unit(default.unitId), it.flag("shimmer", default.shimmer), it.flag("hide_when_empty", default.hideWhenEmpty))
     }
     val cap = p.part("click_cap")
-    val video = p.part("smaller_amount_rewarded")
     val splash = p.part("splash_appopen")
     return AdsConfig(
-        p.flag("ads_enabled", d.adsEnabled), p.flag("banner_ads_enabled", d.bannersEnabled), p.flag("rewarded_ads_enabled", d.rewardedEnabled),
+        p.flag("ads_enabled", d.adsEnabled), p.flag("banner_ads_enabled", d.bannersEnabled),
         p.flag("app_open_ads_enabled", d.appOpenEnabled), p.number("min_saved_days", d.minSavedDays, Days),
         ClickCap(cap.flag("enabled", d.clickCap.enabled), cap.number("soft_limit", d.clickCap.softLimit, 1..100), cap.number("hard_limit", d.clickCap.hardLimit, 1..100)),
         banner("today_bottom_banner", d.today), banner("calendar_bottom_banner", d.calendar), banner("progress_bottom_banner", d.progress),
         banner("goal_bottom_banner", d.goal), banner("setting_bottom_banner", d.settings),
-        RewardedPlace(video.flag("enabled", d.smallerAmount.enabled), video.unit(d.smallerAmount.unitId), video.number("max_per_day", d.smallerAmount.maxPerDay, PerDay)),
         AppOpenPlace(
             splash.flag("enabled", d.splash.enabled), splash.unit(d.splash.unitId), splash.number("min_saved_days", d.splash.minSavedDays, Days),
             splash.number("max_per_day", d.splash.maxPerDay, PerDay), splash.number("load_timeout_ms", d.splash.loadTimeoutMs, 0..10_000),

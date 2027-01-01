@@ -114,8 +114,9 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?, aboveAd: Dp) {
 private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = when (panel) {
     is Panel.CustomPlan -> Accent.VIOLET
     is Panel.DayInfo -> stats?.challenge?.let { accentOf(Engine.dateOf(it.days[panel.index].number, it.length).month) } ?: Accent.GREEN
+    is Panel.ChangeAmount -> Accent.GREEN
     is Panel.AddEntry -> if (panel.withdraw) Accent.ORANGE else Accent.GREEN
-    is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached, is Panel.VideoOffer -> Accent.ORANGE
+    is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached -> Accent.ORANGE
     is Panel.AutomaticBackup -> Accent.TEAL
     is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.DeleteAll -> Accent.ROSE
     is Panel.EditGoal -> accentOf(panel.kind)
@@ -137,7 +138,7 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
         Panel.AutomaticBackup -> BackupPanel(vm)
         Panel.HowItWorks -> HowItWorksPanel(vm, state, stats)
         Panel.Privacy -> PrivacyPanel(vm)
-        Panel.VideoOffer -> VideoPanel(vm)
+        is Panel.ChangeAmount -> if (stats != null) ChangeAmountPanel(vm, state, stats, panel.index)
         Panel.UpdateReady -> UpdatePanel(vm)
         is Panel.Announcement -> AnnouncementPanel(vm, panel)
         Panel.LighterPlan -> if (stats != null) LighterPlanPanel(vm, state, stats)
@@ -175,7 +176,7 @@ private fun CenterPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: S
     when (panel) {
         is Panel.RemoveDay -> if (stats != null) {
             Confirm(
-                vm, R.drawable.ic_delete_fill, Accent.ROSE, stringResource(R.string.remove_title),
+                vm, R.drawable.ic_delete_fill, Accent.ROSE, stringResource(R.string.remove_saving),
                 stringResource(R.string.remove_lowers_total, money.text(stats.challenge.amountAt(panel.index))), stringResource(R.string.remove),
             ) { vm.removeDay(panel.index) }
         }

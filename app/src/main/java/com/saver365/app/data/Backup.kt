@@ -4,7 +4,6 @@ import com.saver365.app.logic.CUSTOM_MAX
 import com.saver365.app.logic.CUSTOM_MIN
 import com.saver365.app.logic.Countries
 import com.saver365.app.logic.Place
-import com.saver365.app.logic.SWAPS_PER_MONTH
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -28,8 +27,9 @@ class NewerBackupException : Exception()
 
 /** Writes and reads the backup file. Reading checks every value, so a wrong file never reaches the saved data. */
 object BackupFile {
-    /** 2 added the choices for the share card, 3 the vibration switch, 4 two more colours of the share card, 5 the switch for usage data and what was counted. Raise this when the format changes, and keep [read] able to read the older versions. */
-    const val VERSION = 5
+    /** 2 added the choices for the share card, 3 the vibration switch, 4 two more colours of the share card, 5 the switch for usage data and what was counted,
+     * 6 the own amount of a day; it dropped the counter of the smaller amounts. Raise this when the format changes, and keep [read] able to read the older versions. */
+    const val VERSION = 6
     const val MAX_BYTES = 2_000_000
 
     private const val APP = "365Saver"
@@ -41,7 +41,7 @@ object BackupFile {
         .put("version", VERSION)
         .put("challenge", JSONObject().put("start", LocalDate.ofEpochDay(b.challenge.startEpochDay).toString()))
         .put("days", array(b.days) {
-            JSONObject().put("index", it.dayIndex).put("number", it.number).put("opened", it.opened).put("place", it.place ?: JSONObject.NULL)
+            JSONObject().put("index", it.dayIndex).put("number", it.number).put("opened", it.opened).put("place", it.place ?: JSONObject.NULL).put("ownMinor", it.ownMinor ?: JSONObject.NULL)
         })
         .put("plans", array(b.plans) { JSONObject().put("fromIndex", it.fromIndex).put("maxUnits", it.maxUnits) })
         .put("entries", array(b.entries) {
@@ -60,8 +60,6 @@ object BackupFile {
         .put("place", s.place.name)
         .put("celebrated", JSONArray(s.celebrated.sorted()))
         .put("helpShownOn", s.helpShownOn)
-        .put("swapMonth", s.swapMonth)
-        .put("swapCount", s.swapCount)
         .put("shareAmount", s.shareAmount)
         .put("shareColor", s.shareColor.name)
         .put("vibration", s.vibration)
@@ -88,8 +86,12 @@ object BackupFile {
         if (version > VERSION) throw NewerBackupException()
 
         val days = root.getJSONArray("days").objects().map {
-            DayRow(it.int("index", 0..365), it.int("number", 1..366), it.bool("opened"), if (it.isNull("place") && it.has("place")) null else it.enum<Place>("place").name)
+            DayRow(
+                it.int("index", 0..365), it.int("number", 1..366), it.bool("opened"), if (it.isNull("place") && it.has("place")) null else it.enum<Place>("place").name,
+                ownMinor = if (version < 6 || it.has("ownMinor") && it.isNull("ownMinor")) null else it.long("ownMinor", 1..MAX_MINOR),
+            )
         }
+        check(days.none { it.ownMinor != null && it.place == null }, "an own amount on a day that is not saved")
         check(days.isNotEmpty() && days.indices.all { days[it].dayIndex == it }, "days are missing")
         check(days.distinctBy { it.number }.size == days.size, "a day number comes twice")
 
@@ -111,6 +113,8 @@ object BackupFile {
         check(country == null || Countries.all.any { it.code == country }, "country")
         val name = goal.text("name")
         check(name.length <= MAX_NAME, "goal name")
+        // The counter of the smaller amounts is gone. An old file must still be complete.
+        if (version < 6) { s.int("swapMonth", 0..999_999); s.int("swapCount", 0..3) }
         return Settings(
             countryCode = country,
             theme = s.enum("theme"),
@@ -123,8 +127,6 @@ object BackupFile {
             goalMinor = goal.long("amountMinor", 0..MAX_MINOR),
             celebrated = s.texts("celebrated"),
             helpShownOn = s.int("helpShownOn", -100..366),
-            swapMonth = s.int("swapMonth", 0..999_999),
-            swapCount = s.int("swapCount", 0..SWAPS_PER_MONTH),
             shareAmount = if (version >= 2) s.bool("shareAmount") else false,
             shareColor = if (version >= 2) s.enum("shareColor") else CardColor.GREEN,
             vibration = if (version >= 3) s.bool("vibration") else true,

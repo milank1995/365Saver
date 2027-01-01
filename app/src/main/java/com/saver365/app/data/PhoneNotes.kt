@@ -16,8 +16,6 @@ class PhoneNotes(context: Context) {
         }
     }
 
-    /** Smaller amounts for a video. */
-    val videos = PerDay("video_day", "video_count")
     /** Ads at the start of the app. */
     val splashAds = PerDay("splash_ad_day", "splash_ad_count")
     val adClicks = PerDay("ad_click_day", "ad_click_count")

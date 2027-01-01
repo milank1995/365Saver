@@ -23,7 +23,7 @@ class GrowthNamesTest {
         "day_opened" to emptyMap(), "first_day_saved" to emptyMap(),
         "day_saved" to mapOf("kind" to setOf("today", "late"), "place" to setOf("bank", "upi", "cash", "other")),
         "day_undone" to emptyMap(),
-        "smaller_used" to mapOf("by" to setOf("free", "video")),
+        "own_amount" to mapOf("card" to setOf("less", "more")),
         "streak_7" to emptyMap(), "streak_30" to emptyMap(), "streak_100" to emptyMap(), "streak_lost" to emptyMap(),
         "goal_created" to mapOf("kind" to setOf("phone", "trip", "bike", "home", "study", "wedding", "safe", "other")),
         "reminder_set" to mapOf("state" to setOf("on", "off")), "reminder_opened" to emptyMap(),
@@ -39,7 +39,7 @@ class GrowthNamesTest {
         Page.entries.forEach { page -> add(Event.screenView(page)); Tap.entries.forEach { add(Event.buttonTap(it, page)) } }
         PlanName.entries.forEach { plan -> StartName.entries.forEach { add(Event.setupComplete(plan, it)) } }
         DayKind.entries.forEach { kind -> PlaceName.entries.forEach { add(Event.daySaved(kind, it)) } }
-        SmallerBy.entries.forEach { add(Event.smallerUsed(it)) }
+        OwnAmount.entries.forEach { add(Event.ownAmount(it)) }
         GoalName.entries.forEach { add(Event.goalCreated(it)) }
         OnOffName.entries.forEach { add(Event.reminderSet(it)); add(Event.widgetSet(it)) }
         ShareMode.entries.forEach { add(Event.shareSent(it)) }
@@ -65,7 +65,7 @@ class GrowthNamesTest {
 
     @Test fun namesAreFixedEnglishWordsWithoutNumbers() {
         val ids = listOf(
-            Page.entries, Tap.entries, PlanName.entries, StartName.entries, DayKind.entries, SmallerBy.entries, OnOffName.entries,
+            Page.entries, Tap.entries, PlanName.entries, StartName.entries, DayKind.entries, OwnAmount.entries, OnOffName.entries,
             ShareMode.entries, FileKind.entries, LanguageName.entries, BannerResult.entries, StrictMode.entries, PlaceName.entries, GoalName.entries, ThemeName.entries,
         )
         ids.forEach { list ->

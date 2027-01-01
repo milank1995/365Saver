@@ -276,12 +276,7 @@ private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, r
     val just = justNow(vm, Moment.DAY_OPENED)
     Head(room) {
         HeadLabel(R.drawable.ic_calendar, "${date.dayOfMonth} ${date.monthName(appLocale())}", accent)
-        val left = vm.swapsLeft(state.settings)
-        val smaller = c.smallerDays(i).isNotEmpty()
-        val offer = left == 0 && smaller && vm.mayOfferVideo()
-        if (offer) LaunchedEffect(Unit) { vm.prepareVideo() }
-        if (offer && vm.video.ready) CornerButton(Tap.SMALLER_VIDEO, stringResource(R.string.smaller_video), R.drawable.ic_play) { vm.panel = Panel.VideoOffer }
-        else CornerButton(Tap.SMALLER, stringResource(R.string.smaller) + " ($left)", R.drawable.ic_down, left > 0 && smaller, vm::swapToday)
+        CornerButton(Tap.CHANGE_AMOUNT, stringResource(R.string.change_amount), R.drawable.ic_edit) { vm.panel = Panel.ChangeAmount(i) }
     }
     val turn = rememberOnce(just, tween(420, easing = EaseOut))
     BigNumber(
@@ -315,7 +310,7 @@ private fun ColumnScope.Saved(vm: AppViewModel, state: UiState, stats: Stats, ro
             R.drawable.ic_check_circle, stringResource(R.string.amount_in_place, amount, placeName(place)), Accent.GREEN,
             Modifier.graphicsLayer { scaleX = .4f + .6f * grow.value; scaleY = scaleX; alpha = grow.value },
         )
-        CornerButton(Tap.UNDO, stringResource(R.string.undo), R.drawable.ic_undo, true) { vm.removeDay(i) }
+        CornerButton(Tap.REMOVE, stringResource(R.string.remove), R.drawable.ic_undo) { vm.panel = Panel.RemoveDay(i) }
     }, sub = stringResource(R.string.total_saved)) {
         if (i == stats.challenge.length - 1) Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, button = Tap.NEW_CHALLENGE, onClick = vm::prepareNewChallenge)
         else Pill(stringResource(R.string.next_day_in, vm.hoursLeft.toString()), R.drawable.ic_lock, room, quiet = true)

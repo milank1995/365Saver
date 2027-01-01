@@ -24,7 +24,6 @@ import com.saver365.app.ads.Ads
 import com.saver365.app.ads.AppOpen
 import com.saver365.app.ads.DebugTools
 import com.saver365.app.ads.OpenedFrom
-import com.saver365.app.ads.Video
 import com.saver365.app.data.BadBackupException
 import com.saver365.app.data.Backup
 import com.saver365.app.data.BackupFile
@@ -34,9 +33,9 @@ import com.saver365.app.growth.FileKind
 import com.saver365.app.growth.GoalName
 import com.saver365.app.growth.Growth
 import com.saver365.app.growth.OnOffName
+import com.saver365.app.growth.OwnAmount
 import com.saver365.app.growth.PlanName
 import com.saver365.app.growth.ShareMode
-import com.saver365.app.growth.SmallerBy
 import com.saver365.app.growth.StartName
 import com.saver365.app.growth.StrictMode
 import com.saver365.app.data.GoalKind
@@ -57,7 +56,6 @@ import com.saver365.app.logic.Entry
 import com.saver365.app.logic.LIGHT_MAX
 import com.saver365.app.logic.Money
 import com.saver365.app.logic.Place
-import com.saver365.app.logic.SWAPS_PER_MONTH
 import com.saver365.app.logic.StartRules
 import com.saver365.app.logic.Stats
 import com.saver365.app.online.Internet
@@ -104,6 +102,8 @@ enum class Screen { TODAY, CALENDAR, PROGRESS, GOAL, SETTINGS, LANGUAGE, COUNTRY
 sealed interface Panel {
     data object CustomPlan : Panel
     data class DayInfo(val index: Int) : Panel
+    /** What was really saved on a day, instead of the amount of its card. */
+    data class ChangeAmount(val index: Int) : Panel
     data class AddEntry(val withdraw: Boolean) : Panel
     /** A [new] goal only needs its amount; an existing one can also become another kind of goal. */
     data class EditGoal(val kind: GoalKind, val new: Boolean) : Panel
@@ -111,7 +111,6 @@ sealed interface Panel {
     data object ThemeChoice : Panel
     data object AutomaticBackup : Panel
     data object LighterPlan : Panel
-    data object VideoOffer : Panel
     data object UpdateReady : Panel
     /** Written in Firebase. Plain text. */
     data class Announcement(val title: String, val message: String) : Panel
@@ -133,6 +132,7 @@ private val PlainPanels = listOf(
 /** Null for a panel that does not come back after Android closed the app: it belongs to a moment that is over. */
 fun panelToText(panel: Panel): String? = when (panel) {
     is Panel.DayInfo -> "DayInfo ${panel.index}"
+    is Panel.ChangeAmount -> "ChangeAmount ${panel.index}"
     is Panel.AddEntry -> "AddEntry ${panel.withdraw}"
     is Panel.EditGoal -> "EditGoal ${panel.kind.name} ${panel.new}"
     in PlainPanels -> panel.toString()
@@ -143,6 +143,7 @@ fun panelFromText(text: String): Panel? {
     val words = text.split(" ")
     return when (words[0]) {
         "DayInfo" -> words.getOrNull(1)?.toIntOrNull()?.let(Panel::DayInfo)
+        "ChangeAmount" -> words.getOrNull(1)?.toIntOrNull()?.let(Panel::ChangeAmount)
         "AddEntry" -> Panel.AddEntry(words.getOrNull(1) == "true")
         "EditGoal" -> GoalKind.entries.find { it.name == words.getOrNull(1) }?.let { Panel.EditGoal(it, words.getOrNull(2) == "true") }
         else -> PlainPanels.find { it.toString() == text }
@@ -180,7 +181,6 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     private val notes = PhoneNotes(app)
     private val internet = Internet(app, notes)
     val ads = Ads(app, growth, notes, internet)
-    val video = Video(app, ads)
     private val splashAd = AppOpen(app, ads)
     val review = Review(growth, notes)
     val updates = Updates(app, growth, notes) { updateReady() }
@@ -512,19 +512,24 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
 
     fun setPlace(place: Place) = write { repository.updateSettings { it.copy(place = place) } }
 
-    fun saveDay(index: Int) = write { s ->
+    /** [typed] is what was really saved, or null for the amount of the card. The cards of the other days never change. */
+    fun saveDay(index: Int, typed: Long? = null) = write { s ->
         val c = s.challenge ?: return@write
         if (index !in 0 until c.length || index > c.indexOf(today)) return@write
-        val day = c.days[index].copy(opened = true, place = s.settings.place)
+        if (c.days[index].saved) { panel = null; return@write } // From the reminder in the meantime.
+        val card = c.cardAt(index)
+        val own = typed?.takeIf { it != card && it >= c.unitMinor }
+        val day = c.days[index].copy(opened = true, place = s.settings.place, ownMinor = own)
         val isToday = index == c.indexOf(today)
         // On the Today page the card itself shows what was saved.
-        val onCard = isToday && screen == Screen.TODAY && panel == null
+        val onCard = isToday && screen == Screen.TODAY && (panel == null || panel is Panel.ChangeAmount)
         panel = null
         if (onCard) moments.add(Moment.DAY_SAVED)
         repository.setDay(index, day)
         if (isToday) Reminder.hide(getApplication())
         val after = c.copy(days = c.days.toMutableList().also { it[index] = day })
         getApplication<SaverApp>().reportSaved(after, index)
+        if (own != null) growth.send(Event.ownAmount(if (own < card) OwnAmount.LESS else OwnAmount.MORE))
         val streak = Stats(after, after.indexOf(today)).streak
         val enough = growth.values.app.reviewMinStreak
         if (streak >= enough && Stats(c, c.indexOf(today)).streak < enough) reviewLater()
@@ -532,7 +537,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
             buzz(Buzz.SAVED, s.settings)
             celebrateLater(index, c)
         } else {
-            say(R.string.amount_saved, s.money.text(c.amountAt(index)))
+            say(R.string.amount_saved, s.money.text(after.amountAt(index)))
             celebrate(s, after)
         }
     }
@@ -544,62 +549,10 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         if ((c.balances()[place] ?: 0L) < c.amountAt(index)) {
             say(R.string.remove_withdrawal_first)
         } else {
-            repository.setDay(index, c.days[index].copy(place = null))
+            repository.setDay(index, c.days[index].copy(place = null, ownMinor = null))
             growth.send(Event.dayUndone)
             say(R.string.entry_removed)
         }
-    }
-
-    fun swapsLeft(settings: Settings): Int =
-        if (settings.swapMonth == monthKey()) (SWAPS_PER_MONTH - settings.swapCount).coerceAtLeast(0) else SWAPS_PER_MONTH
-
-    private fun monthKey() = today.year * 100 + today.monthValue
-
-    fun swapToday() = write { s ->
-        val left = swapsLeft(s.settings)
-        if (left == 0) return@write
-        val message = swap(s, SmallerBy.FREE) ?: return@write
-        repository.updateSettings { it.copy(swapMonth = monthKey(), swapCount = SWAPS_PER_MONTH - left + 1) }
-        messageChannel.trySend(message)
-    }
-
-    /** Returns what to tell the user, or null when nothing was changed. */
-    private suspend fun swap(s: UiState, by: SmallerBy): Message? {
-        val c = s.challenge ?: return null
-        val i = c.indexOf(today)
-        if (i !in 0 until c.length || c.days[i].saved) return null
-        val other = c.smallerDays(i).randomOrNull() ?: return null
-        repository.swapDays(i, c.days[i], other, c.days[other])
-        growth.send(Event.smallerUsed(by))
-        return Message(R.string.swapped, s.money.text(c.amountAt(i)), s.money.units(Engine.amount(c.days[other].number, c.planAt(i))))
-    }
-
-    /** One more smaller amount for a video, as often a day as Firebase allows. Only asked when the free ones of the month are used up. */
-    fun mayOfferVideo(): Boolean = ads.mayShowVideo()
-    val videosPerDay: Int get() = growth.values.ads.smallerAmount.maxPerDay
-    suspend fun prepareVideo() = video.prepare(growth.values.ads.smallerAmount.unitId)
-
-    fun watchVideo(activity: Activity) {
-        panel = null
-        var earned: Job? = null
-        var message: Message? = null
-        video.show(activity, onEarned = {
-            // Stored at once, so that it is not lost when the app is closed from here.
-            earned = viewModelScope.launch {
-                job?.join()
-                val now = state.value
-                if (now != null && mayOfferVideo()) {
-                    message = swap(now, SmallerBy.VIDEO)
-                    if (message != null) notes.videos.add(today.toEpochDay())
-                }
-            }
-        }, onClosed = { shown ->
-            viewModelScope.launch {
-                earned?.join()
-                // The message waits until the video is gone and the page can be seen again.
-                if (!shown) say(R.string.video_failed) else message?.let(messageChannel::trySend)
-            }
-        })
     }
 
     /** Returns false when the amount is not valid. */

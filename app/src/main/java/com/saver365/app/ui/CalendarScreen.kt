@@ -213,7 +213,6 @@ private class Look(val number: String, val value: String?, val color: Color, val
 @Composable
 private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: MonthSum, accent: Accent, heights: Heights, height: Dp) {
     val c = stats.challenge
-    val biggest = remember(c) { c.days.indices.maxOf { c.amountAt(it) } }
     val color = accent.color
     val saved = stringResource(R.string.status_saved)
     val pending = stringResource(R.string.status_pending)
@@ -229,7 +228,7 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
         val today = i == stats.today
         val late = i < stats.today && !day.saved
         val known = i < stats.today || day.opened || day.saved
-        val share = c.amountAt(i).toFloat() / biggest
+        val share = stats.shareOf(i)
         val strength = if (share > .66f) 1f else if (share > .33f) .8f else .34f
         val value = if (known) state.money.number(c.amountAt(i)) else "?"
         val spoken = when {

@@ -15,6 +15,22 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
+/** The own amounts and the extras of one place are rounded together, so that its sum still fits. Returns only the days that change. */
+fun moveAmounts(days: List<DayRow>, entries: List<EntryRow>, from: Country, to: Country): Pair<List<DayRow>, List<EntryRow>> {
+    val own = days.filter { it.ownMinor != null }.groupBy { it.place }
+    val extras = entries.groupBy { it.place }
+    val newDays = mutableListOf<DayRow>()
+    val newEntries = mutableListOf<EntryRow>()
+    for (place in own.keys + extras.keys) {
+        val first = own[place].orEmpty()
+        val second = extras[place].orEmpty()
+        val moved = rescaleAll(first.map { it.ownMinor!! } + second.map { it.amountMinor }, from, to)
+        first.zip(moved) { row, minor -> newDays += row.copy(ownMinor = minor) }
+        second.zip(moved.drop(first.size)) { row, minor -> newEntries += row.copy(amountMinor = minor) }
+    }
+    return newDays to newEntries
+}
+
 class Repository(private val dao: SaverDao, private val store: SettingsStore, val phoneCountry: String) {
     val settings: Flow<Settings> = store.flow
 
@@ -26,7 +42,7 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
             if (row == null || days.isEmpty()) return@combine null
             Challenge(
                 start = LocalDate.ofEpochDay(row.startEpochDay),
-                days = days.map { Day(it.number, it.opened, place(it.place)) },
+                days = days.map { Day(it.number, it.opened, place(it.place), it.ownMinor) },
                 plans = plans.map { PlanChange(it.fromIndex, it.maxUnits) },
                 entries = entries.map { Entry(it.id, it.dayIndex, it.amountMinor, place(it.place) ?: Place.OTHER) },
                 unitMinor = country(settings).unitMinor,
@@ -37,13 +53,13 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
 
     suspend fun startNew(start: LocalDate, order: List<Int>, maxUnits: Int) {
         dao.startNew(start.toEpochDay(), order, maxUnits)
-        store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, swapMonth = 0, swapCount = 0, counted = marksForNewChallenge(it.counted), lostStreakOn = -1) }
+        store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, counted = marksForNewChallenge(it.counted), lostStreakOn = -1) }
     }
 
     suspend fun startEarlier(start: LocalDate, order: List<Int>, maxUnits: Int) = dao.startEarlier(start.toEpochDay(), order, maxUnits)
 
     suspend fun setDay(index: Int, day: Day) =
-        dao.putDays(listOf(DayRow(index, day.number, day.opened, day.place?.name)))
+        dao.putDays(listOf(DayRow(index, day.number, day.opened, day.place?.name, day.ownMinor)))
 
     /** Saves one day from the notification. Returns its amount, or null when there was nothing to save. */
     suspend fun saveDate(date: LocalDate, place: Place): Long? {
@@ -68,22 +84,15 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
         store.update { now -> if (now.shareUsage == false) backup.settings.copy(shareUsage = false) else backup.settings }
     }
 
-    suspend fun swapDays(a: Int, dayA: Day, b: Int, dayB: Day) =
-        dao.putDays(listOf(DayRow(a, dayB.number, dayA.opened, null), DayRow(b, dayA.number, dayB.opened, null)))
-
     suspend fun changePlan(fromIndex: Int, maxUnits: Int) = dao.changePlan(fromIndex, maxUnits)
     suspend fun addEntry(dayIndex: Int, minor: Long, place: Place) =
         dao.addEntry(EntryRow(dayIndex = dayIndex, amountMinor = minor, place = place.name))
     suspend fun deleteEntry(id: Long) = dao.deleteEntry(id)
     suspend fun updateSettings(change: (Settings) -> Settings) = store.update(change)
 
-    /** Amounts follow the scale of the new country; extras and the goal are moved to it as well. */
-    suspend fun setCountry(from: Country, to: Country) = dao.changeEntries(
-        change = { rows ->
-            rows.groupBy { it.place }.values.flatMap { same ->
-                same.zip(rescaleAll(same.map { it.amountMinor }, from, to)) { row, minor -> row.copy(amountMinor = minor) }
-            }
-        },
+    /** The cards follow the scale of the new country; own amounts, extras and the goal are moved to it as well. */
+    suspend fun setCountry(from: Country, to: Country) = dao.changeAmounts(
+        change = { days, entries -> moveAmounts(days, entries, from, to) },
         saveSettings = {
             store.update {
                 val moved = it.copy(countryCode = to.code, goalMinor = if (it.goalMinor > 0) maxOf(1L, rescale(it.goalMinor, from, to)) else 0L)

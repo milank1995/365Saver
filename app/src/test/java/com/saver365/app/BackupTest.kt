@@ -12,24 +12,32 @@ import java.time.LocalDate
 class BackupTest {
     private val full = Backup(
         challenge = ChallengeRow(startEpochDay = LocalDate.of(2026, 12, 20).toEpochDay()),
-        days = Engine.buildOrder(365, 7).mapIndexed { i, n -> DayRow(i, n, opened = i < 12, place = Place.entries.getOrNull(i)?.name) },
+        days = Engine.buildOrder(365, 7).mapIndexed { i, n -> DayRow(i, n, opened = i < 12, place = Place.entries.getOrNull(i)?.name, ownMinor = if (i == 2) 150_50 else null) },
         plans = listOf(PlanRow(0, 365), PlanRow(11, 183), PlanRow(40, 5000)),
         entries = listOf(EntryRow(3, 2, 50_000, "BANK"), EntryRow(9, 4, -12_345, "UPI"), EntryRow(5_000_000_000, 364, 999_999_999_999, "OTHER")),
         settings = Settings(
             countryCode = "IN", theme = ThemeMode.DARK, reminderOn = true, reminderMinute = 1290, reminderAsked = true, place = Place.UPI,
             goalKind = GoalKind.OTHER, goalName = "माँ का \"gift\" \\ 🎁\n", goalMinor = 12_345_678_901, celebrated = setOf("days30", "goal100PHONE"),
-            helpShownOn = 14, swapMonth = 202612, swapCount = 2, shareAmount = true, shareColor = CardColor.WHITE, vibration = false,
+            helpShownOn = 14, shareAmount = true, shareColor = CardColor.WHITE, vibration = false,
             shareUsage = false, counted = setOf("first_day", "streak_7"), lostStreakOn = 9,
         ),
     )
     private val file = BackupFile.write(full)
 
     private fun changed(change: JSONObject.() -> Unit) = JSONObject(file).apply(change).toString()
+    /** What 1.0.0 wrote: no own amounts, but the counter of the smaller amounts. */
+    private fun JSONObject.before6() {
+        getJSONArray("days").let { days -> for (i in 0 until days.length()) days.getJSONObject(i).remove("ownMinor") }
+        getJSONObject("settings").put("swapMonth", 202612).put("swapCount", 2)
+    }
+
     /** Everything that came with version 5 is missing in an older file. */
     private fun old(version: Int, vararg missing: String) = changed {
         put("version", version)
+        before6()
         (listOf("shareUsage", "counted", "lostStreakOn") + missing).forEach { getJSONObject("settings").remove(it) }
     }
+    private val old6 = full.copy(days = full.days.map { it.copy(ownMinor = null) })
     private val before5 = full.settings.copy(shareUsage = null, counted = emptySet(), lostStreakOn = -1)
     private fun JSONObject.first(list: String) = getJSONArray(list).getJSONObject(0)
     private fun assertBad(text: String, what: String) {
@@ -56,13 +64,25 @@ class BackupTest {
     @Test fun fileHasAVersionNumber() = assertEquals(BackupFile.VERSION, JSONObject(file).getInt("version"))
 
     @Test fun firstVersionCanStillBeRead() = assertEquals(
-        full.copy(settings = before5.copy(shareAmount = false, shareColor = CardColor.GREEN, vibration = true)),
+        old6.copy(settings = before5.copy(shareAmount = false, shareColor = CardColor.GREEN, vibration = true)),
         BackupFile.read(old(1, "shareAmount", "shareColor", "vibration")),
     )
 
-    @Test fun secondVersionCanStillBeRead() = assertEquals(full.copy(settings = before5.copy(vibration = true)), BackupFile.read(old(2, "vibration")))
+    @Test fun secondVersionCanStillBeRead() = assertEquals(old6.copy(settings = before5.copy(vibration = true)), BackupFile.read(old(2, "vibration")))
 
-    @Test fun thirdAndFourthVersionCanStillBeRead() = listOf(3, 4).forEach { assertEquals(full.copy(settings = before5), BackupFile.read(old(it))) }
+    @Test fun thirdAndFourthVersionCanStillBeRead() = listOf(3, 4).forEach { assertEquals(old6.copy(settings = before5), BackupFile.read(old(it))) }
+
+    @Test fun fifthVersionCanStillBeRead() {
+        assertEquals(old6, BackupFile.read(changed { put("version", 5); before6() }))
+        assertBad(changed { put("version", 5); before6(); getJSONObject("settings").remove("swapCount") }, "version 5 without its counter")
+    }
+
+    @Test fun aWrongOwnAmountIsRefused() {
+        fun own(value: Any, day: Int = 0) = changed { getJSONArray("days").getJSONObject(day).put("ownMinor", value) }
+        assertEquals(5L, BackupFile.read(own(5)).days[0].ownMinor)
+        for (value in listOf(0, -5, 10.5, "5", true, 1_000_000_000_000_001)) assertBad(own(value), "own amount $value")
+        assertBad(own(500, day = 20), "own amount on a day that is not saved")
+    }
 
     @Test fun usageDataThatWasNeverTouchedStaysOpen() {
         val b = full.copy(settings = full.settings.copy(shareUsage = null))

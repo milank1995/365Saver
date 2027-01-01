@@ -249,7 +249,6 @@ private fun YearGrid(stats: Stats) {
     val c = stats.challenge
     val offset = c.start.dayOfWeek.value - 1
     val columns = maxOf((c.length + offset + 6) / 7, 20)
-    val biggest = remember(c) { c.days.indices.maxOf { c.amountAt(it) } }
     val monthColors = c.days.indices.map { c.dateAt(it).month }.distinct().associateWith { accentOf(it).color }
     val empty = colors.outlineVariant
     val now = colors.onSurface
@@ -277,7 +276,7 @@ private fun YearGrid(stats: Stats) {
         c.days.forEachIndexed { i, day ->
             val place = Offset((i + offset) / 7 * step, (i + offset) % 7 * step)
             val color = monthColors.getValue(c.dateAt(i).month)
-            val share = c.amountAt(i).toFloat() / biggest
+            val share = stats.shareOf(i)
             when {
                 day.saved -> drawRoundRect(color, place, box, round, alpha = if (share > .66f) 1f else if (share > .33f) .8f else .6f)
                 i == stats.today -> ring(now, place, line * 1.4f)

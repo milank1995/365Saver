@@ -34,7 +34,9 @@ class RemoteValuesTest {
                 is Number -> old.toInt() + 1
                 else -> when (path.last()) { "mode" -> "hard"; "unit_id" -> OWN_UNITS + "1"; "support_email" -> "a@b.c"; else -> "new" }
             })
-            assertFalse("$setting $path", RemoteValues() == read(setting to whole.toString()))
+            // The video is gone since 1.0.1. Its keys may stay in Firebase and change nothing.
+            val old = path[0] == "smaller_amount_rewarded" || path[0] == "rewarded_ads_enabled"
+            assertEquals("$setting $path", old, RemoteValues() == read(setting to whole.toString()))
             count++
         }
         assertEquals(38 + 5 + 8 + 4, count)
@@ -79,27 +81,25 @@ class RemoteValuesTest {
         assertEquals(listOf("Hello", "Hello", "Namaste", "", ""), listOf(text.title.of("hi"), text.title.of("fr"), text.message.of("hi-Latn"), text.message.of("hi"), text.message.of("en")))
     }
 
-    private val none = AdPlan(banner = false, video = false, splash = false)
+    private val none = AdPlan(banner = false, splash = false)
     private val on = AdsConfig(adsEnabled = true, appOpenEnabled = true, splash = AppOpenPlace(enabled = true))
     private fun plan(ads: AdsConfig = on, saved: Int? = 20, cap: Cap = Cap.NONE, from: OpenedFrom = OpenedFrom.ICON, shown: Int = 0) = adPlan(ads, saved, cap, from, shown)
 
     @Test fun anAdNeedsAllThreeSwitches() {
         assertEquals(none, plan(AdsConfig()))
         assertEquals(none, plan(on.copy(adsEnabled = false)))
-        assertEquals(AdPlan(true, true, true), plan())
-        assertEquals(AdPlan(false, true, true), plan(on.copy(bannersEnabled = false)))
-        assertEquals(AdPlan(true, false, true), plan(on.copy(rewardedEnabled = false)))
-        assertEquals(AdPlan(true, false, true), plan(on.copy(smallerAmount = RewardedPlace(enabled = false))))
-        assertEquals(AdPlan(true, true, false), plan(on.copy(appOpenEnabled = false)))
-        assertEquals(AdPlan(true, true, false), plan(on.copy(splash = AppOpenPlace())))
+        assertEquals(AdPlan(true, true), plan())
+        assertEquals(AdPlan(false, true), plan(on.copy(bannersEnabled = false)))
+        assertEquals(AdPlan(true, false), plan(on.copy(appOpenEnabled = false)))
+        assertEquals(AdPlan(true, false), plan(on.copy(splash = AppOpenPlace())))
         val off = BannerPlace(enabled = false)
         val noPage = on.copy(today = off, calendar = off, progress = off, goal = off, settings = off)
-        assertEquals(AdPlan(false, true, true), plan(noPage))
+        assertEquals(AdPlan(false, true), plan(noPage))
         assertTrue(plan(noPage.copy(goal = BannerPlace())).banner)
     }
 
     @Test fun adsWaitForTheSavedDays() {
-        assertEquals(listOf(none, none, AdPlan(true, true, false), AdPlan(true, true, false), AdPlan(true, true, true)), listOf(null, 6, 7, 13, 14).map { plan(saved = it) })
+        assertEquals(listOf(none, none, AdPlan(true, false), AdPlan(true, false), AdPlan(true, true)), listOf(null, 6, 7, 13, 14).map { plan(saved = it) })
     }
 
     @Test fun theAdAtTheStart() {
@@ -108,7 +108,7 @@ class RemoteValuesTest {
         assertEquals("never on coming back", listOf(true, true, true, false), OpenedFrom.entries.map { plan(always, from = it).splash })
         assertFalse(plan(shown = 1).splash)
         assertTrue(plan(on.copy(splash = AppOpenPlace(enabled = true, maxPerDay = 2)), shown = 1).splash)
-        assertEquals(AdPlan(false, true, false), plan(cap = Cap.SOFT))
+        assertEquals(AdPlan(false, false), plan(cap = Cap.SOFT))
         assertEquals(none, plan(cap = Cap.HARD))
     }
 

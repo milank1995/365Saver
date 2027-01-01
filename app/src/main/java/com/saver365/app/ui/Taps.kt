@@ -1,14 +1,24 @@
 package com.saver365.app.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.saver365.app.growth.Page
 import com.saver365.app.growth.Tap
+import kotlinx.coroutines.delay
 
 /** Reports a tap together with the page that is open. */
 val LocalTaps = staticCompositionLocalOf<(Tap) -> Unit> { error("Wrap the content in App") }
@@ -37,6 +47,23 @@ fun Modifier.switchable(button: Tap, on: Boolean, onChange: (Boolean) -> Unit): 
     return toggleable(on, role = Role.Switch) { report(button); onChange(it) }
 }
 
+/** One step for a tap, and again and again while it is held. It is reported once. */
+@Composable
+fun Modifier.repeatable(button: Tap, onStep: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val step by rememberUpdatedState(onStep)
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        if (!pressed) return@LaunchedEffect
+        held = false
+        delay(450)
+        held = true
+        while (true) { step(); delay(90) }
+    }
+    return clickable(source, LocalIndication.current, role = Role.Button, onClick = reported(button) { if (held) held = false else step() })
+}
+
 /** What is on top: a panel, or else the page. */
 fun pageName(panel: Panel?, screen: Screen, setup: Boolean): Page = when (panel) {
     null -> when (screen) {
@@ -63,7 +90,7 @@ fun pageName(panel: Panel?, screen: Screen, setup: Boolean): Page = when (panel)
     is Panel.LighterPlan -> Page.PANEL_LIGHTER_PLAN
     is Panel.HowItWorks -> Page.PANEL_HOW
     is Panel.Privacy -> Page.PANEL_PRIVACY
-    is Panel.VideoOffer -> Page.PANEL_VIDEO
+    is Panel.ChangeAmount -> Page.PANEL_AMOUNT
     is Panel.UpdateReady -> Page.PANEL_UPDATE
     is Panel.Announcement -> Page.PANEL_ANNOUNCEMENT
     is Panel.RemoveDay -> Page.DIALOG_REMOVE_DAY

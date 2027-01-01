@@ -35,8 +35,6 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.appopen.AppOpenAd
-import com.google.android.gms.ads.rewarded.RewardedAd
-import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager
@@ -94,7 +92,7 @@ object DebugTools {
         fun unit(n: Int) = when (which) { "all, own units" -> OWN_UNITS + n; "all, foreign unit" -> "ca-app-pub-1111111111111111/$n"; else -> "" }
         val banners = listOf("today", "calendar", "progress", "goal", "setting").mapIndexed { n, page -> """"${page}_bottom_banner":{"enabled":${on(page)},"unit_id":"${unit(n)}"}""" }
         return """{"ads_enabled":true,"app_open_ads_enabled":true,${banners.joinToString(",")},
-            "smaller_amount_rewarded":{"enabled":${on("video")}},"splash_appopen":{"enabled":${on("splash")},"max_per_day":20}}"""
+            "splash_appopen":{"enabled":${on("splash")},"max_per_day":20}}"""
     }
 
     fun consentSettings(context: Context): ConsentDebugSettings? {
@@ -135,7 +133,7 @@ object DebugTools {
     private class Line(val key: String, val title: String, vararg val values: String)
 
     private val Lines = listOf(
-        Line("ads", "Ads", "off", "all", "today", "calendar", "progress", "goal", "setting", "video", "splash", "all, own units", "all, foreign unit"),
+        Line("ads", "Ads", "off", "all", "today", "calendar", "progress", "goal", "setting", "splash", "all, own units", "all, foreign unit"),
         Line("json", "Settings from Firebase", "as chosen here", "broken", "empty", "wrong types"),
         Line("strict", "Strict online", "off", "medium", "hard"),
         Line("announcement", "Announcement", "off", "test-1", "test-2"),
@@ -163,7 +161,6 @@ object DebugTools {
                 Row("Forget the consent answer") { UserMessagingPlatform.getConsentInformation(context).reset() }
                 Row("Firebase says now: strict online off") { ((context.applicationContext as SaverApp).growth as? FirebaseGrowth)?.strictArrived(StrictOnline()) }
                 Row("Show the ad at the start now") { context.findActivity()?.let(::showAppOpen) }
-                Row("Show a video now (no reward)") { context.findActivity()?.let(::showVideo) }
                 Row("Restart the app now") { context.findActivity()?.let(::restart) }
             }
         }
@@ -174,7 +171,7 @@ object DebugTools {
         store.edit(commit = true) {}
         // The limits for one day start again.
         activity.getSharedPreferences("phone", Context.MODE_PRIVATE).edit(commit = true) {
-            listOf("video_day", "video_count", "splash_ad_day", "splash_ad_count", "ad_click_day", "ad_click_count", "ad_click_at").forEach { remove(it) }
+            listOf("splash_ad_day", "splash_ad_count", "ad_click_day", "ad_click_count", "ad_click_at").forEach { remove(it) }
         }
         val again = {
             activity.startActivity(Intent.makeRestartActivityTask(activity.packageManager.getLaunchIntentForPackage(activity.packageName)!!.component))
@@ -201,13 +198,6 @@ object DebugTools {
         AppOpenAd.load(activity, AdKind.APP_OPEN.testUnit, AdRequest.Builder().build(), object : AppOpenAd.AppOpenAdLoadCallback() {
             override fun onAdLoaded(ad: AppOpenAd) { ad.show(activity) }
             override fun onAdFailedToLoad(error: LoadAdError) { say(activity, "No ad: ${error.message}") }
-        })
-    }
-
-    private fun showVideo(activity: Activity) = withAds(activity) {
-        RewardedAd.load(activity, AdKind.REWARDED.testUnit, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
-            override fun onAdLoaded(ad: RewardedAd) { ad.show(activity) { say(activity, "Watched to the end. Nothing was changed.") } }
-            override fun onAdFailedToLoad(error: LoadAdError) { say(activity, "No video: ${error.message}") }
         })
     }
 

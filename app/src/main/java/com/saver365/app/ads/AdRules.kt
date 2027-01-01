@@ -7,9 +7,9 @@ import com.saver365.app.growth.BannerPlace
 enum class OpenedFrom { ICON, REMINDER, WIDGET, BACK }
 
 /** The ads that can appear while the app is open. When there is none, nothing of Google's ads SDK is touched. */
-data class AdPlan(val banner: Boolean, val video: Boolean, val splash: Boolean) { val any: Boolean get() = banner || video || splash }
+data class AdPlan(val banner: Boolean, val splash: Boolean) { val any: Boolean get() = banner || splash }
 
-private val NoAds = AdPlan(banner = false, video = false, splash = false)
+private val NoAds = AdPlan(banner = false, splash = false)
 
 fun bannerPlaces(ads: AdsConfig): List<BannerPlace> = listOf(ads.today, ads.calendar, ads.progress, ads.goal, ads.settings)
 
@@ -20,7 +20,6 @@ fun adPlan(ads: AdsConfig, savedDays: Int?, cap: Cap, from: OpenedFrom, splashAd
     val splash = ads.splash
     return AdPlan(
         banner = ads.bannersEnabled && cap == Cap.NONE && bannerPlaces(ads).any { it.enabled },
-        video = ads.rewardedEnabled && ads.smallerAmount.enabled && ads.smallerAmount.maxPerDay > 0,
         splash = ads.appOpenEnabled && splash.enabled && cap == Cap.NONE && enough(splash.minSavedDays) && splashAdsToday < splash.maxPerDay && when (from) {
             OpenedFrom.ICON -> true
             OpenedFrom.REMINDER -> !splash.skipFromReminder

@@ -1,5 +1,7 @@
 package com.saver365.app.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
@@ -56,6 +58,7 @@ import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.LIGHT_MAX
 import com.saver365.app.logic.Stats
+import com.saver365.app.logic.nextAmount
 import com.saver365.app.reminder.Reminder
 import java.util.Locale
 import android.provider.Settings as SystemSettings
@@ -65,30 +68,24 @@ fun timeText(minuteOfDay: Int): String {
     return String.format(Locale.ENGLISH, "%d:%02d %s", if (hour % 12 == 0) 12 else hour % 12, minuteOfDay % 60, if (hour < 12) "AM" else "PM")
 }
 
-/** One day of the calendar as a coloured leaf, in the colour of the month it stands for. */
+/** One day of the calendar as a coloured leaf. */
 @Composable
 fun DayPanel(vm: AppViewModel, state: UiState, stats: Stats, index: Int) {
-    val locale = appLocale()
     val c = stats.challenge
     val day = c.days[index]
     val place = day.place
-    val date = Engine.dateOf(day.number, c.length)
-    val accent = accentOf(date.month)
+    val accent = accentOf(Engine.dateOf(day.number, c.length).month)
     val amount = state.money.text(c.amountAt(index))
     Text(
-        c.dateAt(index).long(locale), Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 4.dp, bottom = 20.dp),
+        c.dateAt(index).long(appLocale()), Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 4.dp, bottom = 20.dp),
         fontSize = 17.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
     )
     Column(
         Modifier.fillMaxWidth().padding(bottom = 16.dp).background(accent.tint(.14f), RoundedCornerShape(24.dp)).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppIcon(R.drawable.ic_calendar, size = 20, tint = accent.color)
-            Text("${date.dayOfMonth} ${date.monthName(locale)}", color = accent.color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
-        FittedNumber(amount, amount, 56, 1.3f, Modifier.padding(top = 8.dp))
-        Muted(stringResource(R.string.day_of_year, day.number.toString()), Modifier.padding(top = 2.dp), TextAlign.Center)
+        FittedNumber(amount, amount, 56, 1.3f)
+        if (day.ownMinor != null) Muted(stringResource(R.string.card_said, state.money.text(c.cardAt(index))), Modifier.padding(top = 2.dp), TextAlign.Center)
         val status = if (place != null) Accent.GREEN else Accent.ORANGE
         Row(
             Modifier.padding(top = 12.dp).background(colors.surface, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -100,12 +97,52 @@ fun DayPanel(vm: AppViewModel, state: UiState, stats: Stats, index: Int) {
         }
     }
     if (place != null) {
-        SecondaryButton(Tap.UNDO, stringResource(R.string.undo), icon = R.drawable.ic_undo) { vm.panel = Panel.RemoveDay(index) }
+        SecondaryButton(Tap.REMOVE, stringResource(R.string.remove), icon = R.drawable.ic_undo) { vm.panel = Panel.RemoveDay(index) }
     } else {
         PlacePicker(state, vm::setPlace)
         PrimaryButton(Tap.SAVE, stringResource(R.string.confirm_saved, amount), Modifier.padding(top = 12.dp)) { vm.saveDay(index) }
+        SecondaryButton(Tap.CHANGE_AMOUNT, stringResource(R.string.change_amount), Modifier.padding(top = 4.dp), icon = R.drawable.ic_edit) { vm.panel = Panel.ChangeAmount(index) }
     }
 }
+
+/** What was really saved, when it was not the amount of the card. */
+@Composable
+fun ChangeAmountPanel(vm: AppViewModel, state: UiState, stats: Stats, index: Int) {
+    val c = stats.challenge
+    val money = state.money
+    val card = c.cardAt(index)
+    var typed by rememberSaveable { mutableStateOf(money.input(card)) }
+    // A very large amount is asked about once.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val amount = money.parse(typed)?.takeIf { it >= c.unitMinor }
+    val change = { text: String -> typed = text; asked = false }
+    val step = { up: Boolean -> change(money.input(nextAmount(money.parse(typed) ?: 0L, up, c.unitMinor))) }
+
+    SheetTitle(stringResource(if (index == stats.today) R.string.saved_how_much_today else R.string.saved_how_much))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StepButton(Tap.AMOUNT_LESS, R.drawable.ic_remove, stringResource(R.string.less)) { step(false) }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val room = maxWidth
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AmountInput(state.country.symbol, typed, stringResource(R.string.amount_with_symbol, state.country.symbol), typeNow = false, room = room, onType = change)
+                Box(Modifier.fillMaxWidth(.85f).height(3.dp).background(colors.primary, CircleShape))
+            }
+        }
+        StepButton(Tap.AMOUNT_MORE, R.drawable.ic_add, stringResource(R.string.more)) { step(true) }
+    }
+    Box(Modifier.padding(top = 12.dp)) {
+        if (asked && amount != null) LiveLine(stringResource(R.string.amount_right, money.text(amount)), money.text(amount), wrong = true)
+        else LiveLine(stringResource(R.string.card_said, money.text(card)))
+    }
+    PrimaryButton(Tap.SAVE, stringResource(R.string.confirm_saved, if (amount != null) money.text(amount) else money.text(0)), enabled = amount != null, icon = R.drawable.ic_check) {
+        if (amount != null) { if (c.isLarge(index, amount) && !asked) asked = true else vm.saveDay(index, amount) }
+    }
+}
+
+@Composable
+private fun StepButton(button: Tap, @DrawableRes icon: Int, label: String, onStep: () -> Unit) = Box(
+    Modifier.size(64.dp).clip(CircleShape).background(colors.surfaceVariant).repeatable(button, onStep), contentAlignment = Alignment.Center,
+) { AppIcon(icon, size = 28, label = label) }
 
 /** Money put aside or taken out besides the days. */
 @Composable
@@ -300,10 +337,10 @@ fun BackupPanel(vm: AppViewModel) {
     SecondaryButton(Tap.DELETE_ALL, stringResource(R.string.delete_all), Modifier.padding(top = 4.dp), color = Accent.ROSE.color) { vm.panel = Panel.DeleteAll }
 }
 
-/** No savings for a week: the old and the new maximum side by side. */
+/** Nothing was saved for a week, or often less than the card said: the old and the new maximum side by side. */
 @Composable
 fun LighterPlanPanel(vm: AppViewModel, state: UiState, stats: Stats) {
-    PanelHead(R.drawable.ic_bulb_fill, Accent.ORANGE, stringResource(R.string.lighter_title), stringResource(R.string.lighter_text))
+    PanelHead(R.drawable.ic_bulb_fill, Accent.ORANGE, stringResource(R.string.lighter_title), stringResource(if (stats.savesLess) R.string.lighter_own else R.string.lighter_text))
     Row(
         Modifier.fillMaxWidth().padding(bottom = 20.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
@@ -321,15 +358,6 @@ fun LighterPlanPanel(vm: AppViewModel, state: UiState, stats: Stats) {
     }
     PrimaryButton(Tap.LIGHTER_PLAN, stringResource(R.string.lighter_yes)) { vm.useLighterPlan() }
     SecondaryButton(Tap.NOT_NOW, stringResource(R.string.lighter_no), Modifier.padding(top = 4.dp)) { vm.panel = null }
-}
-
-/** Says before the tap that an ad comes, and what it brings. */
-@Composable
-fun VideoPanel(vm: AppViewModel) {
-    val activity = LocalContext.current.findActivity()
-    PanelHead(R.drawable.ic_play, Accent.ORANGE, stringResource(R.string.video_title), stringResource(R.string.video_text) + " " + countResource(R.plurals.video_per_day, vm.videosPerDay))
-    PrimaryButton(Tap.VIDEO_WATCH, stringResource(R.string.video_watch), icon = R.drawable.ic_play) { if (activity != null) vm.watchVideo(activity) }
-    SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
 }
 
 @Composable

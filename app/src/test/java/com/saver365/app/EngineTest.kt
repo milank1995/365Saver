@@ -132,10 +132,4 @@ class EngineTest {
         assertEquals("2027-01-01,Day,${c.days[0].number},${c.days[0].number},Saved,BANK", lines[1])
         assertEquals("2027-01-01,Withdrawal,,-50.5,,CASH", lines[2])
     }
-
-    @Test fun smallerDays() {
-        val c = challenge()
-        assertTrue(c.smallerDays(0).all { c.amountAt(it) < c.amountAt(0) })
-        assertTrue(c.smallerDays(364).isEmpty())
-    }
 }

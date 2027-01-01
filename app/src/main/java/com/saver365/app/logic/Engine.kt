@@ -11,7 +11,6 @@ const val LIGHT_MAX = 183
 const val DOUBLE_MAX = 730
 const val CUSTOM_MIN = 10
 const val CUSTOM_MAX = 5000
-const val SWAPS_PER_MONTH = 3
 
 /** Creates the challenge. The order is made once and then stored, so it never changes later. */
 object Engine {
@@ -85,7 +84,8 @@ object StartRules {
 
 enum class Place { BANK, UPI, CASH, OTHER }
 
-data class Day(val number: Int, val opened: Boolean = false, val place: Place? = null) {
+/** [ownMinor] is what the user really saved, when that was not the amount of the card. Only a saved day has it. */
+data class Day(val number: Int, val opened: Boolean = false, val place: Place? = null, val ownMinor: Long? = null) {
     val saved: Boolean get() = place != null
 }
 
@@ -109,7 +109,22 @@ data class Challenge(
     fun dateAt(index: Int): LocalDate = start.plusDays(index.toLong())
     fun indexOf(date: LocalDate): Int = (date.toEpochDay() - start.toEpochDay()).toInt()
     fun planAt(index: Int): Int = plans.filter { it.fromIndex <= index }.maxByOrNull { it.fromIndex }?.maxUnits ?: BASE_MAX
-    fun amountAt(index: Int): Long = Engine.amount(days[index].number, planAt(index)) * unitMinor
+
+    /** What the card of this day says. */
+    fun cardAt(index: Int): Long = Engine.amount(days[index].number, planAt(index)) * unitMinor
+
+    /** What counts for this day: what was really saved, otherwise the amount of the card. Every sum goes through here. */
+    fun amountAt(index: Int): Long = days[index].ownMinor ?: cardAt(index)
+
+    /** The smallest and the biggest amount that the plan of a day can bring. */
+    fun limitsAt(index: Int): LongRange {
+        val plan = planAt(index)
+        return Engine.amount(1, plan) * unitMinor..Engine.amount(max(length, BASE_MAX), plan) * unitMinor
+    }
+
+    /** So much more than the card and the plan that it may be a slip of the finger. */
+    fun isLarge(index: Int, amount: Long): Boolean = amount > limitsAt(index).last && amount > 3 * cardAt(index)
+
     fun entriesOn(index: Int): Long = entries.filter { it.dayIndex == index }.sumOf { it.amountMinor }
 
     /** How much is in each place, with extras and withdrawals. */
@@ -118,13 +133,6 @@ data class Challenge(
         days.forEachIndexed { i, day -> day.place?.let { result[it] = (result[it] ?: 0L) + amountAt(i) } }
         entries.forEach { result[it.place] = (result[it.place] ?: 0L) + it.amountMinor }
         return result
-    }
-
-    /** Later days that would give a smaller amount today. */
-    fun smallerDays(today: Int): List<Int> {
-        val plan = planAt(today)
-        val now = Engine.amount(days[today].number, plan)
-        return (today + 1 until length).filter { !days[it].opened && Engine.amount(days[it].number, plan) < now }
     }
 
     /** The last day whose amount is settled. Later than [today] only when the phone's date was set back after a saving. */
@@ -190,6 +198,11 @@ class Stats(val challenge: Challenge, val today: Int) {
         best
     }
     val biggestIndex: Int? = savedIndices.maxByOrNull { c.amountAt(it) }
+
+    /** For the shades of the days. The biggest card counts, so that one very large own amount does not make all others pale. */
+    private val biggestCard: Long by lazy { c.days.indices.maxOf { c.cardAt(it) } }
+    fun shareOf(index: Int): Float = min(1f, c.amountAt(index).toFloat() / biggestCard)
+
     val average: Long = if (savedIndices.isEmpty()) 0L else fromDays / savedIndices.size
 
     /**
@@ -246,7 +259,14 @@ class Stats(val challenge: Challenge, val today: Int) {
     /** The date of the goal, or null when the challenge ends before it. */
     fun goalDate(daysNeeded: Int): LocalDate? = (max(today, 0) + daysNeeded).takeIf { it < c.length }?.let { c.dateAt(it) }
 
-    /** True when nothing was saved in the last 7 days and a lighter plan could help. */
-    val needsLighterPlan: Boolean =
-        today in 7 until c.length - 1 && (1..7).all { !c.days[today - it].saved } && c.nextPlan(today) > LIGHT_MAX
+    private val lighterHelps = today < c.length - 1 && c.nextPlan(today) > LIGHT_MAX
+
+    /** Nothing was saved in the last 7 days. */
+    val savesNothing: Boolean = lighterHelps && today >= 7 && (1..7).all { !c.days[today - it].saved }
+
+    /** In each of the last 5 saved days less than half of the card. */
+    val savesLess: Boolean = lighterHelps && savedIndices.size >= 5 && savedIndices.takeLast(5).all { c.amountAt(it) * 2 < c.cardAt(it) }
+
+    /** A lighter plan could help. */
+    val needsLighterPlan: Boolean = savesNothing || savesLess
 }

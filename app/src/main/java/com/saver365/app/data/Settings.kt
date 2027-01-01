@@ -33,8 +33,6 @@ data class Settings(
     val goalMinor: Long = 0,
     val celebrated: Set<String> = emptySet(),
     val helpShownOn: Int = -100,
-    val swapMonth: Int = 0,
-    val swapCount: Int = 0,
     val shareAmount: Boolean = false,
     val shareColor: CardColor = CardColor.GREEN,
     val vibration: Boolean = true,
@@ -68,8 +66,6 @@ class SettingsStore(private val context: Context) {
             p[GOAL_MINOR] = s.goalMinor
             p[CELEBRATED] = s.celebrated
             p[HELP_SHOWN] = s.helpShownOn
-            p[SWAP_MONTH] = s.swapMonth
-            p[SWAP_COUNT] = s.swapCount
             p[SHARE_AMOUNT] = s.shareAmount
             p[SHARE_COLOR] = s.shareColor.name
             p[VIBRATION] = s.vibration
@@ -93,8 +89,6 @@ class SettingsStore(private val context: Context) {
             goalMinor = p[GOAL_MINOR] ?: d.goalMinor,
             celebrated = p[CELEBRATED] ?: d.celebrated,
             helpShownOn = p[HELP_SHOWN] ?: d.helpShownOn,
-            swapMonth = p[SWAP_MONTH] ?: d.swapMonth,
-            swapCount = p[SWAP_COUNT] ?: d.swapCount,
             shareAmount = p[SHARE_AMOUNT] ?: d.shareAmount,
             shareColor = CardColor.entries.firstOrNull { it.name == p[SHARE_COLOR] } ?: d.shareColor,
             vibration = p[VIBRATION] ?: d.vibration,
@@ -116,8 +110,6 @@ class SettingsStore(private val context: Context) {
         val GOAL_MINOR = longPreferencesKey("goal_minor")
         val CELEBRATED = stringSetPreferencesKey("celebrated")
         val HELP_SHOWN = intPreferencesKey("help_shown")
-        val SWAP_MONTH = intPreferencesKey("swap_month")
-        val SWAP_COUNT = intPreferencesKey("swap_count")
         val SHARE_AMOUNT = booleanPreferencesKey("share_amount")
         val SHARE_COLOR = stringPreferencesKey("share_color")
         val VIBRATION = booleanPreferencesKey("vibration")

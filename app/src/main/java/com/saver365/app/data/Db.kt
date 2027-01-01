@@ -11,13 +11,19 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "challenge")
 data class ChallengeRow(@PrimaryKey val id: Int = 1, val startEpochDay: Long)
 
 @Entity(tableName = "day")
-data class DayRow(@PrimaryKey val dayIndex: Int, val number: Int, val opened: Boolean = false, val place: String? = null)
+data class DayRow(
+    @PrimaryKey val dayIndex: Int, val number: Int, val opened: Boolean = false, val place: String? = null,
+    /** What was really saved, in minor units. Null when it was the amount of the card. */
+    val ownMinor: Long? = null,
+)
 
 @Entity(tableName = "plan_change")
 data class PlanRow(@PrimaryKey val fromIndex: Int, val maxUnits: Int)
@@ -134,10 +140,12 @@ interface SaverDao {
         saveSettings()
     }
 
-    /** Changes the extras and the settings together, or neither of them. */
+    /** Changes the own amounts, the extras and the settings together, or none of them. */
     @Transaction
-    suspend fun changeEntries(change: (List<EntryRow>) -> List<EntryRow>, saveSettings: suspend () -> Unit) {
-        putEntries(change(entriesNow()))
+    suspend fun changeAmounts(change: (List<DayRow>, List<EntryRow>) -> Pair<List<DayRow>, List<EntryRow>>, saveSettings: suspend () -> Unit) {
+        val (days, entries) = change(daysNow(), entriesNow())
+        putDays(days)
+        putEntries(entries)
         saveSettings()
     }
 
@@ -148,7 +156,14 @@ interface SaverDao {
     }
 }
 
-const val DB_VERSION = 1
+const val DB_VERSION = 2
+
+/** 1.0.1: the amount that was really saved. All days that are there stay as they are. */
+const val ADD_OWN_AMOUNT = "ALTER TABLE `day` ADD COLUMN `ownMinor` INTEGER"
+
+private val From1To2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) = db.execSQL(ADD_OWN_AMOUNT)
+}
 
 @Database(
     entities = [ChallengeRow::class, DayRow::class, PlanRow::class, EntryRow::class],
@@ -164,6 +179,8 @@ abstract class SaverDb : RoomDatabase() {
             Room.databaseBuilder(context, SaverDb::class.java, "saver.db")
                 // One database file, so the phone's backup always copies a complete one.
                 .setJournalMode(JournalMode.TRUNCATE)
+                // Never add a destructive fallback: it would erase the savings.
+                .addMigrations(From1To2)
                 .build()
     }
 }

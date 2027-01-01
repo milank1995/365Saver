@@ -20,7 +20,7 @@ enum class Page(override val id: String) : Name {
     LANGUAGE("language"), COUNTRY("country"), CHANGE_PLAN("change_plan"), SHARE("share"), WIDGET("widget"),
     PANEL_CUSTOM_PLAN("panel_custom_plan"), PANEL_DAY("panel_day"), PANEL_EXTRA("panel_extra"), PANEL_WITHDRAWAL("panel_withdrawal"),
     PANEL_GOAL("panel_goal"), PANEL_REMINDER("panel_reminder"), PANEL_THEME("panel_theme"), PANEL_BACKUP("panel_backup"),
-    PANEL_LIGHTER_PLAN("panel_lighter_plan"), PANEL_HOW("panel_how"), PANEL_PRIVACY("panel_privacy"), PANEL_VIDEO("panel_video"), PANEL_UPDATE("panel_update"),
+    PANEL_LIGHTER_PLAN("panel_lighter_plan"), PANEL_HOW("panel_how"), PANEL_PRIVACY("panel_privacy"), PANEL_AMOUNT("panel_amount"), PANEL_UPDATE("panel_update"),
     PANEL_ANNOUNCEMENT("panel_announcement"),
     DIALOG_REMOVE_DAY("dialog_remove_day"), DIALOG_REMOVE_ENTRY("dialog_remove_entry"), DIALOG_NEW_CHALLENGE("dialog_new_challenge"),
     DIALOG_DELETE_ALL("dialog_delete_all"), DIALOG_RESTORE("dialog_restore"),
@@ -33,13 +33,13 @@ enum class Page(override val id: String) : Name {
 
 /** Everything that can be tapped. A choice that shows an amount or a date has one name for all its values. */
 enum class Tap(override val id: String) : Name {
-    BACK("back"), CLOSE("close"), CANCEL("cancel"), OK("ok"), NOT_NOW("not_now"), CONTINUE("continue"), SAVE("save"), UNDO("undo"),
+    BACK("back"), CLOSE("close"), CANCEL("cancel"), OK("ok"), NOT_NOW("not_now"), CONTINUE("continue"), SAVE("save"),
     TAB_TODAY("tab_today"), TAB_CALENDAR("tab_calendar"), TAB_PROGRESS("tab_progress"), TAB_GOAL("tab_goal"), SETTINGS("settings"),
     LANGUAGE_CHOICE("language_choice"), COUNTRY("country"), COUNTRY_CHOICE("country_choice"),
     PLAN_CHOICE("plan_choice"), QUICK_AMOUNT("quick_amount"), START_DATE("start_date"), START_QUICK("start_quick"), START_DAY("start_day"),
     START_LENGTH("start_length"), START_CHALLENGE("start_challenge"), CHANGE_PLAN("change_plan"), APPLY_PLAN("apply_plan"), LIGHTER_PLAN("lighter_plan"),
     PREVIOUS_MONTH("previous_month"), NEXT_MONTH("next_month"), CALENDAR_DAY("calendar_day"), CALENDAR_MONTH("calendar_month"), WEEK_DAY("week_day"),
-    OPEN_DAY("open_day"), SMALLER("smaller"), SMALLER_VIDEO("smaller_video"), VIDEO_WATCH("video_watch"), PLACE("place"), START_TODAY("start_today"), NEW_CHALLENGE("new_challenge"),
+    OPEN_DAY("open_day"), CHANGE_AMOUNT("change_amount"), AMOUNT_LESS("amount_less"), AMOUNT_MORE("amount_more"), PLACE("place"), START_TODAY("start_today"), NEW_CHALLENGE("new_challenge"),
     GOAL_ROW("goal_row"), PENDING_ROW("pending_row"), GO_TO_TODAY("go_to_today"),
     EXTRA("extra"), WITHDRAWAL("withdrawal"), REMOVE("remove"), CHART_VIEW("chart_view"),
     GOAL_KIND("goal_kind"), GOAL_EDIT("goal_edit"),
@@ -64,7 +64,8 @@ enum class PlanName(override val id: String) : Name {
 
 enum class StartName(override val id: String) : Name { TODAY("today"), FUTURE("future") }
 enum class DayKind(override val id: String) : Name { TODAY("today"), LATE("late") }
-enum class SmallerBy(override val id: String) : Name { FREE("free"), VIDEO("video") }
+/** An own amount against that of the card. The amount itself is never sent. */
+enum class OwnAmount(override val id: String) : Name { LESS("less"), MORE("more") }
 enum class OnOffName(override val id: String) : Name { ON("on"), OFF("off") }
 enum class ShareMode(override val id: String) : Name { PERCENT("percent"), AMOUNT("amount") }
 enum class FileKind(override val id: String) : Name { FILE("file"), SHEET("sheet") }
@@ -117,7 +118,7 @@ class Event private constructor(val name: String, vararg params: Pair<String, Na
         val firstDaySaved = Event("first_day_saved")
         fun daySaved(kind: DayKind, place: PlaceName) = Event("day_saved", "kind" to kind, "place" to place)
         val dayUndone = Event("day_undone")
-        fun smallerUsed(by: SmallerBy) = Event("smaller_used", "by" to by)
+        fun ownAmount(than: OwnAmount) = Event("own_amount", "card" to than)
         val streak7 = Event("streak_7")
         val streak30 = Event("streak_30")
         val streak100 = Event("streak_100")

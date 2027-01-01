@@ -25,21 +25,10 @@
         <item quantity="other">%1$s din</item>
     </plurals>
     <string name="got_it">Theek hai</string>
-    <string name="smaller">Chhota</string>
-    <string name="swapped">%1$s ki jagah %2$s mila. Bada amount baad mein aayega.</string>
-    <string name="smaller_video">Chhota: video</string>
-    <string name="video_title">Ek aur chhota amount?</string>
-    <string name="video_text">Is mahine ke 3 chhote amount ho chuke hain. Ek ad video poora dekhein, to aaj ek aur chhota amount milega.</string>
-    <plurals name="video_per_day">
-        <item quantity="one">Aisa din mein ek baar ho sakta hai.</item>
-        <item quantity="other">Aisa din mein %s baar ho sakta hai.</item>
-    </plurals>
     <string name="offline_title">Internet chahiye</string>
     <string name="offline_text">Aapki saving is phone mein safe hai.</string>
     <string name="try_again">Phir try karein</string>
     <string name="wifi_settings">Wi-Fi settings kholein</string>
-    <string name="video_watch">Video dekhein</string>
-    <string name="video_failed">Video nahi dikhaya ja saka. Baad mein phir try karein.</string>
     <string name="start_challenge">Shuru karo</string>
     <string name="change_plan">Plan badlo</string>
     <string name="apply_tomorrow">Kal se lagao</string>
@@ -295,4 +284,13 @@
     <string name="color_plum">Purple</string>
     <string name="how_first_week">Pehle 7 din amount chhote rahenge.</string>
     <string name="backup_by_google">Google se</string>
+    <string name="change_amount">Amount badlo</string>
+    <string name="saved_how_much_today">Aaj kitna bachaya?</string>
+    <string name="saved_how_much">Kitna bachaya?</string>
+    <string name="card_said">Card mein %1$s tha</string>
+    <string name="amount_right">%1$s, kya ye sahi hai?</string>
+    <string name="less">Kam</string>
+    <string name="more">Zyada</string>
+    <string name="lighter_own">Aap aksar card se kam bacha rahe ho. Kal se halka plan kar dein?</string>
+    <string name="remove_saving">Ye bachat hatani hai?</string>
 </resources>

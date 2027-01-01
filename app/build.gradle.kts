@@ -35,8 +35,8 @@ android {
         applicationId = "com.saver365.app" // Permanent after the first Play Store release.
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.0.0"
+        versionCode = 11
+        versionName = "1.0.1"
         buildConfigField("boolean", "SENDS_USAGE", "true")
         buildConfigField("boolean", "TEST_CRASH", "false")
         ads(real = false)
@@ -108,4 +108,5 @@ dependencies {
     implementation(libs.play.update)
     testImplementation(libs.junit)
     testImplementation(libs.json) // Android has org.json built in; the tests on the PC need their own copy.
+    testImplementation(libs.sqlite.jdbc) // Only to run the change of the database on the PC.
 }

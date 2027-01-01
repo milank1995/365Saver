@@ -11,6 +11,7 @@ room = "2.8.0"
 datastore = "1.1.7"
 junit = "4.13.2"
 json = "20250517"
+sqliteJdbc = "3.49.1.0"
 firebaseBom = "34.19.0" # From 35 on Analytics needs Kotlin 2.3 or newer.
 googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
@@ -36,6 +37,7 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 datastore = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 junit = { module = "junit:junit", version.ref = "junit" }
 json = { module = "org.json:json", version.ref = "json" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
