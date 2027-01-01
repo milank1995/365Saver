@@ -192,10 +192,14 @@ private fun Context.openStorePage() {
     try {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")))
     } catch (_: ActivityNotFoundException) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
-        } catch (_: ActivityNotFoundException) {
-            // No store and no browser on this phone.
-        }
+        openPage("https://play.google.com/store/apps/details?id=$packageName") // No store on this phone.
     }
+}
+
+/** Returns false when the phone has no browser. */
+fun Context.openPage(address: String): Boolean = try {
+    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }

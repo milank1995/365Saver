@@ -192,10 +192,12 @@
     <string name="how_smaller">Budget kam ho to mahine mein 3 baar chhota amount lo.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_phone">Aapki amount, goal aur dates isi phone mein rehte hain. Google backup on ho to aapke apne Google account mein bhi. Hamare paas kabhi nahi aate.</string>
-    <string name="privacy_usage">\"Usage data bhejein\" on ho to Google Firebase ko yeh jaata hai: kaunse page, button aur option use hue, crash report, phone ka model aur desh. Ise Settings mein band kar sakte hain.</string>
+    <string name="privacy_usage">\"Usage data bhejein\" on ho to Google Firebase ko yeh jaata hai: kaunse page, button aur option use hue, crash report, phone ka model, Android version aur bhasha, install ka ek random number, internet address se mote taur par jagah, aur app kahan se install hua. Ise Settings mein band kar sakte hain.</string>
     <string name="privacy_ads">Ads Google AdMob se aate hain. Iske liye Google phone ki advertising ID aur mote taur par uski jagah use karta hai. Aapki saving ki jaankari ismein kabhi nahi jaati.</string>
     <string name="privacy_choices">Privacy ke options</string>
     <string name="privacy_no_bank">App aapke bank se nahi judta aur paisa nahi rakhta.</string>
+    <string name="privacy_policy">Poori privacy policy</string>
+    <string name="no_browser">Is phone mein browser nahi hai.</string>
     <string name="share_app">App share</string>
     <string name="share_app_text">365 din, roz thodi bachat. 365Saver try karo:</string>
     <string name="rate_app">Rating do</string>

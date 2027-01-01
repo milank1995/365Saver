@@ -193,10 +193,12 @@
     <string name="how_smaller">Short on money? Take a smaller amount up to 3 times a month.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_phone">Your amounts, goals and dates stay on this phone, and in your own Google account if Google backup is on. They are never sent to us.</string>
-    <string name="privacy_usage">With \"Share usage data\" on, Google Firebase receives which pages, buttons and options are used, crash reports, the phone model and the country. You can switch it off in Settings.</string>
+    <string name="privacy_usage">With \"Share usage data\" on, Google Firebase receives: which pages, buttons and options are used, crash reports, the phone model, Android version and language, a random installation number, a rough place from the internet address, and where the app was installed from. You can switch it off in Settings.</string>
     <string name="privacy_ads">Ads come from Google AdMob. Google uses the advertising ID of the phone and its rough location for them. Your savings are never part of it.</string>
     <string name="privacy_choices">Privacy choices</string>
     <string name="privacy_no_bank">The app is not linked to your bank and never holds money.</string>
+    <string name="privacy_policy">Full privacy policy</string>
+    <string name="no_browser">No browser on this phone.</string>
     <string name="share_app">Share app</string>
     <string name="share_app_text">365 days, a little saved every day. Try 365Saver:</string>
     <string name="rate_app">Rate app</string>

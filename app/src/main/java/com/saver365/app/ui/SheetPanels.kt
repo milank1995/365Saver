@@ -347,6 +347,9 @@ fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
 }
 
+/** The page in `web/`. Google Play shows the same address. */
+private const val PRIVACY_POLICY_URL = "https://saver-d94a3.web.app/privacy.html"
+
 @Composable
 fun PrivacyPanel(vm: AppViewModel) {
     PanelHead(R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy))
@@ -355,6 +358,13 @@ fun PrivacyPanel(vm: AppViewModel) {
     if (vm.ads.isOn(Remote.ADS_ENABLED)) Point(R.drawable.ic_public, Accent.ORANGE, stringResource(R.string.privacy_ads))
     Point(R.drawable.ic_bank, Accent.VIOLET, stringResource(R.string.privacy_no_bank))
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
+    val context = LocalContext.current
+    SecondaryButton(Tap.PRIVACY_POLICY, stringResource(R.string.privacy_policy), Modifier.padding(top = 4.dp)) {
+        if (!context.openPage(PRIVACY_POLICY_URL)) {
+            vm.panel = null // The message would be hidden behind it.
+            vm.say(R.string.no_browser)
+        }
+    }
 }
 
 @Composable
