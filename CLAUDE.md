@@ -172,7 +172,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Next
 
-0. Put the privacy policy online (needs the owner's Firebase login): `npx -y firebase-tools@14 deploy --only hosting --project saver-d94a3`.
+0. The owner puts the privacy policy online; do not deploy it. If its address is not `PRIVACY_POLICY_URL` in `SheetPanels.kt`, change that.
 1. The rest of the checklist on the phone, with opening and saving a real day, also the reminder after a restart (Xiaomi may block it until autostart is allowed).
 2. Signed release bundle for Google Play, targeting API 36.
 3. Store text and screenshots.
