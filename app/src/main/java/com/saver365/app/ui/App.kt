@@ -282,12 +282,19 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                     BannerSlot(each, place?.shimmer != false, covered = keyboard || isCelebration(vm.panel), Modifier.align(Alignment.BottomCenter)) { each === banner && slotShown() }
                 }
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).then(aboveSlot).bottomBarPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
-                    val shape = RoundedCornerShape(24.dp)
-                    Text(
-                        data.visuals.message, Modifier.shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 16.dp, vertical = 13.dp),
-                        color = palette.onMessage, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                    )
+                // A message lies exactly over the menu, so it never covers half of a text. Where there is no menu the page ends behind it.
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).then(aboveSlot)) { data ->
+                    val shape = RoundedCornerShape(if (isTab) 34.dp else 24.dp)
+                    Box(
+                        Modifier.fillMaxWidth().then(if (isTab) Modifier else Modifier.background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .2f to colors.background)))
+                            .bottomBarPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = if (isTab) 0.dp else 24.dp, bottom = MENU_GAP),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        Box(
+                            Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = MENU_HEIGHT).shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 20.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(data.visuals.message, color = palette.onMessage, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+                    }
                 }
             }
         }

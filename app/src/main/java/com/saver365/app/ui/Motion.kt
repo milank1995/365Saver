@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 const val PAGE_MS = 300
 private const val NUMBER_MS = 900
 private const val FILL_MS = 600
-const val POP_MS = 800
+const val POP_MS = 200
 
 /** False when "Remove animations" is on in the phone settings. Everything then shows its final state at once. */
 val LocalMotion = staticCompositionLocalOf { true }

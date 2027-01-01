@@ -230,7 +230,7 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
         val late = i < stats.today && !day.saved
         val known = i < stats.today || day.opened || day.saved
         val share = stats.shareOf(i)
-        val strength = if (share > .66f) 1f else if (share > .33f) .8f else .34f
+        val strength = if (share > .66f) 1f else if (share > .33f) .8f else .6f
         val value = if (known) state.money.number(c.amountAt(i)) else "?"
         val spoken = when {
             known -> "$number, $value, ${if (day.saved) saved else pending}"
@@ -239,7 +239,7 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
         }
         return Look(
             number, value,
-            color = if (day.saved) (if (strength < .5f) white else dark) else if (late) orange else if (today) white else white.copy(alpha = .65f),
+            color = if (day.saved) dark else if (late) orange else if (today) white else white.copy(alpha = .65f),
             back = if (day.saved) color.copy(alpha = strength).compositeOver(CardWell) else if (late) Color.Transparent else white.copy(alpha = if (today) .11f else .06f),
             pending = late, today = today, closedToday = today && !day.saved, spoken = spoken,
             onTap = if (known) ({ vm.panel = Panel.DayInfo(i) }) else if (today) ({ vm.openTab(Screen.TODAY) }) else null,
@@ -288,11 +288,11 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
 
 private val PopEasing = CubicBezierEasing(.2f, 1.4f, .4f, 1f)
 
-/** The days come up one after the other. Only their layers change, nothing is laid out again. */
+/** The days come up nearly together, so the card never looks empty. Only their layers change, nothing is laid out again. */
 private fun Modifier.popping(pop: State<Float>, place: Int): Modifier = graphicsLayer {
-    val part = ((pop.value * POP_MS - place * 11f) / 320f).coerceIn(0f, 1f)
+    val part = ((pop.value * POP_MS - place * 1.7f) / 130f).coerceIn(0f, 1f)
     alpha = part
-    scaleX = .6f + .4f * PopEasing.transform(part)
+    scaleX = .85f + .15f * PopEasing.transform(part)
     scaleY = scaleX
 }
 

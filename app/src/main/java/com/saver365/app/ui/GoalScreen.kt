@@ -51,6 +51,21 @@ fun goalIcon(kind: GoalKind): Int = when (kind) {
     GoalKind.OTHER -> R.drawable.ic_star
 }
 
+/** Where the shape of [filledIcon] begins and ends in its box, from the top. */
+private fun shapeOf(kind: GoalKind): Pair<Float, Float> = when (kind) {
+    GoalKind.PHONE -> .06f to .94f
+    GoalKind.TRIP -> .08f to .91f
+    GoalKind.BIKE -> .2f to .8f
+    GoalKind.HOME -> .14f to .88f
+    GoalKind.STUDY -> .13f to .87f
+    GoalKind.WEDDING -> .12f to .85f
+    GoalKind.SAFE -> .08f to .92f
+    GoalKind.OTHER -> .13f to .85f
+}
+
+/** The first saving already shows: never less than a tenth of the shape. */
+private const val LEAST_FILL = .1f
+
 fun filledIcon(kind: GoalKind): Int = when (kind) {
     GoalKind.PHONE -> R.drawable.ic_goal_phone_fill
     GoalKind.TRIP -> R.drawable.ic_flight_fill
@@ -157,8 +172,9 @@ private fun GoalCard(vm: AppViewModel, state: UiState, stats: Stats) {
                 AppIcon(
                     filledIcon(kind),
                     Modifier.drawWithContent {
-                        // The icons keep 8% of their box free at the top and at the bottom.
-                        clipRect(top = size.height * (.92f - .84f * following.value * fill.value)) { this@drawWithContent.drawContent() }
+                        val (top, bottom) = shapeOf(kind)
+                        val filled = (if (stats.saved > 0) following.value.coerceIn(LEAST_FILL, 1f) else 0f) * fill.value
+                        clipRect(top = size.height * (bottom - (bottom - top) * filled)) { this@drawWithContent.drawContent() }
                     },
                     size = 120, tint = accent.color,
                 )
