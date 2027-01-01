@@ -13,7 +13,7 @@
     <string name="start_question">कब से शुरू?</string>
     <string name="full_365">पूरे 365 दिन</string>
     <string name="this_year_only">सिर्फ़ %1$s तक</string>
-    <string name="choose_plan">प्लान चुनें</string>
+    <string name="choose_plan">कितना बचाना है?</string>
     <string name="plan">प्लान</string>
     <string name="plan_light">हल्का</string>
     <string name="plan_classic">क्लासिक</string>
@@ -221,7 +221,6 @@
     <string name="up_to">%1$s तक</string>
     <string name="smallest_day">छोटा दिन</string>
     <string name="biggest_day">बड़ा दिन</string>
-    <string name="per_month">हर महीने</string>
     <string name="custom_title">दिन का अधिकतम कितना?</string>
     <string name="starting_soon">शुरू होने वाला है</string>
     <string name="tomorrow">कल</string>
@@ -294,4 +293,9 @@
     <string name="remove_saving">यह बचत हटानी है?</string>
     <string name="in_one_year">1 साल में</string>
     <string name="you_keep_it">पैसा आपके पास, ऐप सिर्फ़ हिसाब रखे</string>
+    <string name="range_a_day">रोज़ %1$s से %2$s</string>
+    <string name="about_a_month">महीने में लगभग</string>
+    <string name="in_a_year">साल में</string>
+    <string name="own_plan">अपना प्लान</string>
+    <string name="choose_yourself">खुद चुनें</string>
 </resources>

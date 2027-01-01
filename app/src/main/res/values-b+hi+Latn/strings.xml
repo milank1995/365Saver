@@ -13,7 +13,7 @@
     <string name="start_question">Kab se shuru?</string>
     <string name="full_365">Poore 365 din</string>
     <string name="this_year_only">Sirf %1$s tak</string>
-    <string name="choose_plan">Plan chuno</string>
+    <string name="choose_plan">Kitna bachana hai?</string>
     <string name="plan">Plan</string>
     <string name="plan_light">Halka</string>
     <string name="plan_classic">Classic</string>
@@ -221,7 +221,6 @@
     <string name="up_to">%1$s tak</string>
     <string name="smallest_day">Chhota din</string>
     <string name="biggest_day">Bada din</string>
-    <string name="per_month">Har mahine</string>
     <string name="custom_title">Din ka zyada se zyada?</string>
     <string name="starting_soon">Shuru hone wala hai</string>
     <string name="tomorrow">Kal</string>
@@ -294,4 +293,9 @@
     <string name="remove_saving">Ye bachat hatani hai?</string>
     <string name="in_one_year">1 saal mein</string>
     <string name="you_keep_it">Paisa aapke paas, app sirf hisaab rakhe</string>
+    <string name="range_a_day">Roz %1$s se %2$s</string>
+    <string name="about_a_month">Mahine mein lagbhag</string>
+    <string name="in_a_year">Saal mein</string>
+    <string name="own_plan">Apna plan</string>
+    <string name="choose_yourself">Khud chuno</string>
 </resources>

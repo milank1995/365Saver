@@ -1,11 +1,11 @@
 package com.saver365.app.ui
 
-import androidx.compose.foundation.Canvas
+import com.saver365.app.logic.Engine
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +20,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,14 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -79,12 +70,11 @@ fun languageName(tag: String): String = listOf(Hindi, English, Hinglish).first {
 
 /** Mint or green when it is chosen, like every choice on a page. */
 @Composable
-private fun RowScope.Tile(button: Tap, selected: Boolean, height: Int, onClick: () -> Unit, raised: Boolean = false, content: @Composable () -> Unit) {
+private fun RowScope.Tile(button: Tap, selected: Boolean, height: Int, onClick: () -> Unit, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
     Column(
-        Modifier.weight(1f).then(if (raised && selected) Modifier.offset(y = (-2).dp).shadow(8.dp, shape) else Modifier)
-            .height((height * scale).dp).then(if (selected) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
+        Modifier.weight(1f).height((height * scale).dp).then(if (selected) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
             .choosable(button, selected, onClick = onClick).padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) { content() }
@@ -256,7 +246,7 @@ private fun MonthGrid(month: YearMonth, draft: Draft, today: LocalDate, onPick: 
 
 // Plan
 
-private val PlanTiles = listOf(LIGHT_MAX to R.string.plan_light, BASE_MAX to R.string.plan_classic, DOUBLE_MAX to R.string.plan_double, null to R.string.plan_custom)
+private val PlanTiles = listOf(LIGHT_MAX to R.string.plan_light, BASE_MAX to R.string.plan_classic, DOUBLE_MAX to R.string.plan_double)
 
 /** What a plan brings: for a new challenge the whole of it, for a running one the past stays as it is. */
 fun planFigures(vm: AppViewModel, state: UiState, maxUnits: Int, changing: Boolean): PlanFigures {
@@ -266,107 +256,104 @@ fun planFigures(vm: AppViewModel, state: UiState, maxUnits: Int, changing: Boole
 
 fun planEnd(vm: AppViewModel, state: UiState, changing: Boolean): LocalDate = state.challenge?.takeIf { changing }?.end ?: vm.draft.end
 
-/** One card shows what the chosen plan grows into, the tiles below switch it. */
+/** An average does not have to be exact: 5566 becomes 5600. */
+fun twoDigits(minor: Long): Long {
+    var step = 1L
+    while (minor / step >= 100) step *= 10
+    return (minor + step / 2) / step * step
+}
+
+/** Three plans below each other. What a month costs is the first question, so it is the largest figure. */
 @Composable
 fun PlanScreen(vm: AppViewModel, state: UiState, changing: Boolean) {
     val money = state.money
     val locale = appLocale()
     val choice = vm.choice
-    val maxUnits = choice.maxUnits(money) ?: BASE_MAX
-    val accent = accentOfPlan(choice.standard)
-    val f = planFigures(vm, state, maxUnits, changing)
-
-    GlassCard {
-        FitText(stringResource(PlanTiles.first { it.first == choice.standard }.second), 15, accent.color, FontWeight.SemiBold, maxScale = 1.6f)
-        val total by rememberFollowingNumber(f.total, state.country.unitMinor)
-        val widest = money.text(f.total)
-        FittedNumber(
-            money.text(total), widest, if (widest.length > 9) 36 else 52, 1.2f,
-            Modifier.fillMaxWidth().height((60 * LocalDensity.current.fontScale.coerceIn(1f, 1.2f)).dp),
-        )
-        Text(stringResource(R.string.until_date, planEnd(vm, state, changing).long(locale)), color = colors.onSurfaceVariant, maxLines = 2)
-        PlanCurve(maxUnits, accent.color)
-        HorizontalDivider(Modifier.padding(top = 16.dp), color = colors.outlineVariant)
-        val facts = listOf(R.string.smallest_day to money.text(f.min), R.string.biggest_day to money.text(f.max), R.string.per_month to money.rounded(f.monthly))
-        if (isTight()) {
-            Column(Modifier.padding(top = 12.dp)) {
-                facts.forEach { (label, value) ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FitText(stringResource(label), 13, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f))
-                        FitText(value, 15, colors.onSurface, FontWeight.Bold)
-                    }
-                }
-            }
-        } else {
-            // One size for all three, also when a long currency needs smaller figures.
-            val size = if (facts.sumOf { it.second.length } > 17) 14 else 20
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 12.dp)) {
-                facts.forEachIndexed { i, (label, value) ->
-                    if (i > 0) VerticalDivider(Modifier.fillMaxHeight(), color = colors.outlineVariant)
-                    Column(Modifier.weight(if (i == 0) .9f else 1.1f).padding(start = if (i > 0) 12.dp else 0.dp, end = 4.dp)) {
-                        FitText(stringResource(label), 13, colors.onSurfaceVariant, FontWeight.Normal)
-                        Box(Modifier.heightIn(min = 26.dp), contentAlignment = Alignment.CenterStart) { FitText(value, size, colors.onSurface, FontWeight.Bold) }
-                    }
-                }
-            }
-        }
+    val end = planEnd(vm, state, changing)
+    val untilWhen = when {
+        changing -> stringResource(R.string.until_date, end.long(locale))
+        vm.draft.order.size >= BASE_MAX -> stringResource(R.string.in_a_year)
+        else -> stringResource(R.string.until_date, end.dayMonth(locale))
+    }
+    PlanTiles.forEachIndexed { i, (units, name) ->
+        val f = planFigures(vm, state, units, changing)
+        PlanTile(
+            choice.standard == units, stringResource(name), stringResource(R.string.range_a_day, money.units(Engine.amount(1, units)), money.units(units.toLong())),
+            money.text(twoDigits(f.monthly)), untilWhen, money.text(f.total), Modifier.padding(top = if (i == 0) 0.dp else 12.dp),
+        ) { vm.choice = choice.copy(standard = units) }
     }
 
-    PlanTiles.chunked(if (isTight()) 2 else 4).forEachIndexed { i, row ->
-        Row(Modifier.fillMaxWidth().padding(top = if (i == 0) 20.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { (units, name) ->
-                val on = choice.standard == units
-                val most = (units ?: choice.customUnits(money))?.let { money.units(it.toLong()) }
-                Tile(Tap.PLAN_CHOICE, on, 76, { if (units == null) vm.panel = Panel.CustomPlan else vm.choice = choice.copy(standard = units) }, raised = true) {
-                    FitText(stringResource(name), 14, onTile(on, accentOfPlan(units).color), if (on) FontWeight.Bold else FontWeight.SemiBold, maxScale = 1.4f)
-                    val color = if (on) palette.onChosenSoft else colors.onSurfaceVariant
-                    if (most == null) AppIcon(R.drawable.ic_edit, size = 18, tint = color)
-                    else FitText(if (most.length > 7) most else stringResource(R.string.up_to, most), 12, color, if (on) FontWeight.SemiBold else FontWeight.Normal, maxScale = 1.4f)
-                }
-            }
-        }
+    val own = choice.customUnits(money)?.takeIf { choice.standard == null }
+    val ownBox = @Composable { modifier: Modifier ->
+        ChoiceBox(
+            Tap.PLAN_CHOICE, R.drawable.ic_edit, Accent.VIOLET, stringResource(R.string.own_plan),
+            if (own != null) stringResource(R.string.up_to, money.units(own.toLong())) else stringResource(R.string.choose_yourself), own != null, modifier,
+        ) { vm.panel = Panel.CustomPlan }
     }
+    if (changing) ownBox(Modifier.padding(top = 20.dp))
+    else ButtonPair(Modifier.padding(top = 20.dp), gap = 12, first = { ownBox(it) }) {
+        val start = vm.draft.start
+        ChoiceBox(
+            Tap.START_DATE, R.drawable.ic_today, Accent.ORANGE, stringResource(R.string.starts),
+            if (start == vm.today) stringResource(R.string.from_today) else start.dayMonth(locale), false, it,
+        ) { vm.open(Screen.START) }
+    }
+}
 
-    if (!changing) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 20.dp).flatBox(RoundedCornerShape(20.dp))
-                .tappable(Tap.START_DATE) { vm.open(Screen.START) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IconTile(R.drawable.ic_today, Accent.ORANGE)
+@Composable
+private fun PlanTile(on: Boolean, name: String, range: String, month: String, untilWhen: String, total: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    val main = onTile(on)
+    val soft = if (on) palette.onChosenSoft else colors.onSurfaceVariant
+    Column(
+        modifier.fillMaxWidth().then(if (on) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
+            .choosable(Tap.PLAN_CHOICE, on, onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val tight = isTight()
             Column(Modifier.weight(1f)) {
-                Muted(stringResource(R.string.starts))
-                Text(vm.draft.start.long(locale), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FitText(name, 20, main, FontWeight.Bold)
+                    if (!tight) FitText(range, 15, soft, FontWeight.Normal)
+                }
+                if (tight) FitText(range, 15, soft, FontWeight.Normal)
             }
-            AppIcon(R.drawable.ic_next, size = 20, tint = colors.onSurfaceVariant)
+            // Its place is kept, so that nothing moves when another plan is chosen.
+            Box(Modifier.size(26.dp)) { if (on) AppIcon(R.drawable.ic_check_circle, size = 26, tint = main) }
+        }
+        if (isTight() || month.length + total.length > 20) {
+            Figure(stringResource(R.string.about_a_month), month, 34, main, soft, Modifier.padding(top = 8.dp))
+            Figure(untilWhen, total, 22, main, soft, Modifier.padding(top = 6.dp))
+        } else {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Figure(stringResource(R.string.about_a_month), month, 34, main, soft, Modifier.weight(1f))
+                Figure(untilWhen, total, 22, main, soft, Modifier.weight(.8f), Alignment.End)
+            }
         }
     }
 }
 
-/** How the savings grow over the year. The other plans are dotted, so that the plans can be compared. */
 @Composable
-private fun PlanCurve(maxUnits: Int, color: Color) {
-    val top = maxOf(DOUBLE_MAX, maxUnits).toFloat()
-    val end = rememberFollowing(maxUnits / top)
-    val white = colors.onSurface
-    // Lower on a short screen, so that the plans below stay in sight.
-    Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(if (isShort()) 84.dp else 132.dp)) {
-        val bottom = size.height - 2.dp.toPx()
-        val width = size.width - 4.dp.toPx()
-        fun curve(part: Float) = Path().apply {
-            val high = part * (bottom - 11.dp.toPx())
-            moveTo(0f, bottom)
-            cubicTo(width * .4f, bottom - high * .38f, width * .7f, bottom - high * .72f, width, bottom - high)
+private fun Figure(label: String, amount: String, size: Int, color: Color, soft: Color, modifier: Modifier, side: Alignment.Horizontal = Alignment.Start) =
+    Column(modifier, horizontalAlignment = side) {
+        FitText(label, 14, soft, FontWeight.Normal)
+        FittedNumber(amount, amount, size, 1.5f, color = color)
+    }
+
+/** One more choice below the plans. */
+@Composable
+private fun ChoiceBox(button: Tap, @DrawableRes icon: Int, accent: Accent, label: String, value: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier.fillMaxWidth().then(if (on) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
+            .then(if (button == Tap.PLAN_CHOICE) Modifier.choosable(button, on, role = Role.Button, onClick = onClick) else Modifier.tappable(button, onClick = onClick))
+            .heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (on) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { AppIcon(icon, size = 22, tint = onTile(true)) } else IconTile(icon, accent)
+        Column(Modifier.weight(1f)) {
+            FitText(label, 13, if (on) palette.onChosenSoft else colors.onSurfaceVariant, FontWeight.Normal)
+            FitText(value, 16, onTile(on), FontWeight.SemiBold)
         }
-        listOf(LIGHT_MAX, BASE_MAX, DOUBLE_MAX).filter { it != maxUnits }.forEach {
-            drawPath(curve(it / top), white.copy(alpha = .2f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx()))))
-        }
-        val line = curve(end.value)
-        val area = Path().apply { addPath(line); lineTo(width, bottom); lineTo(0f, bottom); close() }
-        drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = .4f), color.copy(alpha = 0f)), 0f, bottom))
-        drawPath(line, color, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round))
-        val dot = Offset(width, bottom - end.value * (bottom - 11.dp.toPx()))
-        drawCircle(color.copy(alpha = .35f), 8.dp.toPx(), dot)
-        drawCircle(white, 6.dp.toPx(), dot)
     }
 }
