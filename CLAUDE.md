@@ -22,6 +22,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Stage 11: four JSON settings in Remote Config, own splash, ad at the start, strict online, announcement, click limit. See `reports/stage11.md`.
 - Stage 12: bar icons, no internet page on small screens, new policy address. Written and built, but not looked at on a screen; `reports/stage12.md`
   lists what to check.
+- Stage 13 prepared the release: versionCode 9, names file for Crashlytics, 3 seconds for the ad at the start. See `reports/stage13.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
