@@ -1,10 +1,33 @@
+# Made by the tools
 .gradle/
+.kotlin/
 build/
-local.properties
 .idea/
 *.iml
 .DS_Store
+*.log
+*.apk
+*.aab
+*.apks
+
+# Only for this PC
+local.properties
+
+# Secrets. They never go into git.
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
+*.key
 keystore.properties
-.kotlin/
+signing.properties
+.env
+.env.*
+*service-account*.json
+
+# Savings from a phone: the backup file of the app, its database and its settings
+365Saver-backup*.json
+*.ab
+*.db
+*.preferences_pb
