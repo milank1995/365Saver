@@ -68,31 +68,46 @@ fixed list.
 
 ### Remote Config
 
-Defaults live in the app and are used until a fetch works. A new value applies from the next app start.
+Four JSON parameters. Their content in Firebase is in `design/remote-config/*.json`, and the app has the same content as defaults
+(`RemoteValues.kt`; a test compares them). Each JSON is read on its own: broken JSON, a wrong type or a missing key gives the
+default of that key, a number outside of its range the nearest allowed one. The last values are kept on the phone and new ones
+count from the next app start. Only `strict_online` switched off helps at once. The app never waits for Firebase. With "Share
+usage data" off nothing is fetched and the defaults count.
+
+`ads_config` (an ad needs the main switch, the switch of its kind and the switch of its place)
 
 | Key | Default | Meaning |
 |---|---|---|
-| `ads_enabled` | false | master switch for every ad |
-| `ads_banner_today` | true | banner on Today, only if the master switch is on |
-| `ads_banner_calendar` | true | same for Calendar |
-| `ads_banner_progress` | true | same for Progress |
-| `ads_banner_goal` | true | same for Goal |
-| `ads_banner_settings` | true | same for Settings |
-| `ads_rewarded_smaller` | true | rewarded video for one more smaller amount, same |
-| `ads_min_saved_days` | 7 | no ads before this many saved days |
-| `review_enabled` | true | rating question |
-| `update_min_version` | 0 | below this version code the update screen must be accepted |
+| `ads_enabled` | false | main switch for every ad |
+| `banner_ads_enabled`, `rewarded_ads_enabled` | true | switch of the kind |
+| `app_open_ads_enabled` | false | switch of the kind |
+| `min_saved_days` | 7 | no ad of any kind before this many saved days (0 to 365) |
+| `click_cap` | on, 2, 3 | clicks a day on this phone: from `soft_limit` no banner and no ad at the start for an hour, from `hard_limit` no ads until the next day (1 to 100) |
+| `today_`, `calendar_`, `progress_`, `goal_`, `setting_bottom_banner` | on, Today off | `enabled`, `unit_id`, `shimmer`. Pages with the same unit id share one banner |
+| `smaller_amount_rewarded` | on, 1 | `enabled`, `unit_id`, `max_per_day` (0 to 20) |
+| `splash_appopen` | off | `enabled`, `unit_id`, `min_saved_days` 14, `max_per_day` 1, `load_timeout_ms` 3000 (0 to 10000), `skip_from_reminder`, `skip_from_widget` |
+
+A `unit_id` counts only if it starts with `ca-app-pub-8262479902787896/`. Only release builds use it; all others ask for test ads.
+
+`app_config`: `support_email`, `min_version_code` (below it the update must be accepted), `review_enabled`, `review_min_streak` 7
+(1 to 365), `review_cooldown_days` 60 (0 to 365).
+
+`announcement_config`: `active`, `id`, `title` and `message`, each with `en`, `hi`, `hi-Latn`. Shown once per `id`.
+
+`strict_online`: `enabled` false, `mode` `medium` or `hard`, `offline_days_allowed` 3 (0 to 365), `grace_seconds` 10 (0 to 60).
+Event `offline_blocked` with `mode`, when the app starts to ask for internet.
 
 ## 4. Ads (AdMob)
 
-- While `ads_enabled` is false: the ads SDK is not started, no ad is requested, no consent question appears, no empty space is
+- While no ad can appear in this start: the ads SDK is not started, no ad is requested, no consent question appears, no empty space is
   left on any page.
 - When on, the order is: consent (Google UMP) where it is needed, then start the SDK, then request ads. Settings then shows
   "Privacy choices" where UMP says it is required.
 - Banner: on the five main pages (Today, Calendar, Progress, Goal, Settings). See "Banner layout" below.
 - Rewarded: only when the three smaller amounts of the month are used up. The button says clearly that a video follows and what
-  it gives: one more smaller amount today. Reward only after the video is finished. At most one a day.
-- Never: in setup, in panels or dialogs, on celebrations, full screen ads, ads when the app opens.
+  it gives: one more smaller amount today. Reward only after the video is finished. At most `max_per_day`.
+- At the start (off): splash, ad if it is loaded in time, Today. Only from the icon and after a fresh start, never on coming back.
+- Never: in setup, in panels or dialogs, on celebrations, other full screen ads.
 - Debug builds always use Google's official test ad units. Real IDs come from the owner. Ad content rating: G.
 
 ### Banner layout
@@ -109,7 +124,7 @@ Defaults live in the app and are used until a fetch works. A new value applies f
 - **Decided once at app start:** whether the slot exists in this session (master switch on, enough saved days, consent answered,
   internet available, SDK started). If the slot is not there at the start, it does not appear later in that session. So the
   page never jumps.
-- Page switches: if a page's own key is false, that page has no slot and uses the full height.
+- Page switches: if a page's own entry is off, that page has no slot and uses the full height.
 
 **Shimmer while loading**
 
@@ -138,7 +153,7 @@ So:
 
 - Play In-App Review, asked after the 7 day streak celebration is closed, at most once in 60 days. No own "Do you like the
   app?" question before it. Settings > Rate app opens the store page.
-- Play In-App Updates: a flexible update by default; an immediate one only below `update_min_version`.
+- Play In-App Updates: a flexible update by default; an immediate one only below `min_version_code`.
 
 ## 6. Also change
 
