@@ -1,6 +1,5 @@
 package com.saver365.app.ui
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,12 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import com.saver365.app.R
 import com.saver365.app.growth.Tap
 import com.saver365.app.logic.CUSTOM_MAX
@@ -57,6 +52,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
         is Panel.DaysReached, is Panel.GoalReached -> CelebrationPage(vm, panel, state, stats)
         is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DeleteAll, is Panel.RestoreBackup ->
             Dialog(onDismissRequest = close) {
+                BarIcons(top = true, bottom = true)
                 Surface(shape = RoundedCornerShape(28.dp), color = colors.surface) {
                     // Scrolls when a big font makes the text longer than the screen.
                     Column(Modifier.fillMaxWidth().panelGlow(light).verticalScroll(rememberScrollState()).padding(20.dp)) { CenterPanel(panel, vm, state, stats) }
@@ -73,7 +69,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
                 onDismissRequest = close, sheetState = sheet, containerColor = colors.surface, dragHandle = null,
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = Scrim,
             ) {
-                PlainNavigationBar()
+                BarIcons(top = true, bottom = LocalDark.current) // The page above the sheet is dimmed.
                 Box(Modifier.fillMaxWidth().heightIn(max = highest).panelGlow(light)) {
                     Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
@@ -106,20 +102,6 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.RestoreBackup -> Accent.VIOLET
     is Panel.HowItWorks -> Accent.BLUE
     is Panel.ThemeChoice, is Panel.Privacy, is Panel.UpdateReady, is Panel.Announcement -> Accent.GREEN
-}
-
-/** A sheet is its own window. Its bars must follow the app's theme, not that of the phone. */
-@Composable
-private fun PlainNavigationBar() {
-    val view = LocalView.current
-    val window = (view.parent as? DialogWindowProvider)?.window ?: return
-    val light = palette.light
-    SideEffect {
-        val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = false // The page behind it is dimmed.
-        bars.isAppearanceLightNavigationBars = light
-        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
-    }
 }
 
 @Composable

@@ -1,8 +1,8 @@
 package com.saver365.app.ui
 
-import android.app.Activity
 import android.app.UiModeManager
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -12,11 +12,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.saver365.app.data.ThemeMode
 
 private val Texts = Typography(bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp))
@@ -32,17 +35,31 @@ fun SaverTheme(mode: ThemeMode, covered: Boolean, content: @Composable () -> Uni
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            val bars = WindowCompat.getInsetsController(window, view)
-            bars.isAppearanceLightStatusBars = !dark && !covered
-            bars.isAppearanceLightNavigationBars = !dark && !covered
-            if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
-        }
-    }
+    BarIcons(top = dark || covered, bottom = dark || covered)
     CompositionLocalProvider(LocalDark provides dark) { Ground(if (dark) DarkSheet else LightSheet, content) }
+}
+
+/**
+ * The icons of Android's two bars, light or dark. Every window has its own: the page, a sheet, a dialog. Without this a window follows
+ * the theme of the phone and not that of the app. Android may set them again when its own theme changes or another app was in front.
+ */
+@Composable
+fun BarIcons(top: Boolean, bottom: Boolean) {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: LocalActivity.current?.window ?: return
+    val uiMode = LocalConfiguration.current.uiMode
+    val set = {
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = !top
+        bars.isAppearanceLightNavigationBars = !bottom
+        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+    }
+    LaunchedEffect(uiMode) { set() }
+    SideEffect { set() }
+    LifecycleResumeEffect(top, bottom) {
+        set()
+        onPauseOrDispose {}
+    }
 }
 
 /** A page. The main card and the celebration are [dark] in both themes. */
