@@ -58,6 +58,10 @@ class PhoneNotes(context: Context) {
         get() = ThemeMode.entries.find { it.name == store.getString("theme", null) } ?: ThemeMode.SYSTEM
         set(value) = store.edit { putString("theme", value.name) }
 
+    /** Pages whose "?" has shown itself. It does that once for each page. */
+    fun helpSeen(page: String): Boolean = store.getBoolean("help_$page", false)
+    fun helpShown(page: String) = store.edit { putBoolean("help_$page", true) }
+
     /** The day of the last rating question. */
     var reviewDay: Long
         get() = store.getLong("review_day", -1)

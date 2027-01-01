@@ -122,6 +122,8 @@ sealed interface Panel {
     data object DeleteAll : Panel
     data class RestoreBackup(val backup: Backup) : Panel
     data object HowItWorks : Panel
+    /** Three lines about one of the four main pages. */
+    data class Help(val page: Screen) : Panel
     data object Privacy : Panel
 }
 
@@ -133,6 +135,7 @@ private val PlainPanels = listOf(
 fun panelToText(panel: Panel): String? = when (panel) {
     is Panel.DayInfo -> "DayInfo ${panel.index}"
     is Panel.ChangeAmount -> "ChangeAmount ${panel.index}"
+    is Panel.Help -> "Help ${panel.page.name}"
     is Panel.AddEntry -> "AddEntry ${panel.withdraw}"
     is Panel.EditGoal -> "EditGoal ${panel.kind.name} ${panel.new}"
     in PlainPanels -> panel.toString()
@@ -144,6 +147,7 @@ fun panelFromText(text: String): Panel? {
     return when (words[0]) {
         "DayInfo" -> words.getOrNull(1)?.toIntOrNull()?.let(Panel::DayInfo)
         "ChangeAmount" -> words.getOrNull(1)?.toIntOrNull()?.let(Panel::ChangeAmount)
+        "Help" -> Screen.entries.find { it.name == words.getOrNull(1) }?.let(Panel::Help)
         "AddEntry" -> Panel.AddEntry(words.getOrNull(1) == "true")
         "EditGoal" -> GoalKind.entries.find { it.name == words.getOrNull(1) }?.let { Panel.EditGoal(it, words.getOrNull(2) == "true") }
         else -> PlainPanels.find { it.toString() == text }
@@ -379,6 +383,9 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         updates.close()
         ads.close()
     }
+
+    /** True once for each page, on the first visit. */
+    fun firstLookAt(page: Screen): Boolean = !notes.helpSeen(page.name).also { if (!it) notes.helpShown(page.name) }
 
     // Navigation
 

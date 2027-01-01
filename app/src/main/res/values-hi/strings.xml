@@ -177,11 +177,7 @@
     <string name="delete_title">सारा डेटा हटाना है?</string>
     <string name="delete_text">पूरा हिसाब, लक्ष्य और रिमाइंडर हट जाएगा। यह वापस नहीं आएगा।</string>
     <string name="how_title">कैसे काम करता है</string>
-    <string name="how_open">रोज़ एक रैंडम दिन खोलें।</string>
-    <string name="how_amount">26 जनवरी साल का दिन 26 है। आपके प्लान में %1$s।</string>
-    <string name="how_once">हर दिन सिर्फ़ एक बार आता है।</string>
     <string name="how_missed">कोई दिन छूट जाए तो कैलेंडर में बाद में भरें।</string>
-    <string name="how_smaller">बजट कम हो तो महीने में 3 बार छोटी रकम लें।</string>
     <string name="privacy">प्राइवेसी</string>
     <string name="privacy_phone">आपकी रकम, लक्ष्य और तारीखें इसी फ़ोन में रहती हैं। Google बैकअप चालू हो तो आपके अपने Google खाते में भी। हमारे पास कभी नहीं आतीं।</string>
     <string name="privacy_usage">“इस्तेमाल का डेटा भेजें” चालू हो तो Google Firebase को यह जाता है: कौन से पेज, बटन और विकल्प इस्तेमाल हुए, क्रैश की रिपोर्ट, फ़ोन का मॉडल, Android वर्शन और भाषा, इंस्टॉल का एक रैंडम नंबर, इंटरनेट पते से मोटे तौर पर जगह, और ऐप कहाँ से इंस्टॉल हुआ। इसे सेटिंग में बंद कर सकते हैं।</string>
@@ -298,4 +294,19 @@
     <string name="savings_stay">आपकी %1$s बचत सुरक्षित रहेगी।</string>
     <string name="keep_it">रहने दें</string>
     <string name="new_goal">नया लक्ष्य चुनें</string>
+    <string name="help_for_page">इस पेज की मदद</string>
+    <string name="help_today_open">रोज़ कार्ड खोलें, एक नई रकम आएगी</string>
+    <string name="help_today_keep">उतना पैसा बैंक, UPI या कैश में रखें</string>
+    <string name="help_today_keep_other">उतना पैसा बैंक, कैश या किसी और जगह रखें</string>
+    <string name="help_today_save">\"बचा लिए\" दबाएँ। बस, आज का काम पूरा!</string>
+    <string name="help_calendar_saved">रंग भरा: पैसा बचा लिया</string>
+    <string name="help_calendar_late">टूटा बॉर्डर: अभी बाकी है</string>
+    <string name="help_calendar_fill">बाकी दिन पर टैप करके भर दें</string>
+    <string name="help_progress_saved">अब तक कितना बचाया</string>
+    <string name="help_progress_end">अंत तक कितना हो सकता है</string>
+    <string name="help_progress_extra">अतिरिक्त बचत या निकाला पैसा यहाँ लिखें</string>
+    <string name="help_goal_choose">जो लेना है, वह चुनें</string>
+    <string name="help_goal_fill">बचत बढ़ेगी तो तस्वीर भरेगी</string>
+    <string name="help_goal_when">कब तक पूरा होगा, यहाँ दिखेगा</string>
+    <string name="how_changed">कम या ज़्यादा बचाया? \"रकम बदलें\" दबाकर लिखें।</string>
 </resources>

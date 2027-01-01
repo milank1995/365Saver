@@ -178,11 +178,7 @@
     <string name="delete_title">Delete all data?</string>
     <string name="delete_text">Your savings record, goal and reminder will be erased. This cannot be undone.</string>
     <string name="how_title">How it works</string>
-    <string name="how_open">Open one random day every day.</string>
-    <string name="how_amount">26 January is day 26 of the year. In your plan that is %1$s.</string>
-    <string name="how_once">Each day comes up only once.</string>
     <string name="how_missed">Missed a day? Fill it later in the calendar.</string>
-    <string name="how_smaller">Short on money? Take a smaller amount up to 3 times a month.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_phone">Your amounts, goals and dates stay on this phone, and in your own Google account if Google backup is on. They are never sent to us.</string>
     <string name="privacy_usage">With \"Share usage data\" on, Google Firebase receives: which pages, buttons and options are used, crash reports, the phone model, Android version and language, a random installation number, a rough place from the internet address, and where the app was installed from. You can switch it off in Settings.</string>
@@ -299,4 +295,19 @@
     <string name="savings_stay">Your savings of %1$s stay safe.</string>
     <string name="keep_it">Keep it</string>
     <string name="new_goal">Choose a new goal</string>
+    <string name="help_for_page">Help for this page</string>
+    <string name="help_today_open">Open the card, a new amount comes every day</string>
+    <string name="help_today_keep">Put that much in the bank, UPI or cash</string>
+    <string name="help_today_keep_other">Put that much in the bank, in cash or in another place</string>
+    <string name="help_today_save">Tap \"I saved\". Done for today!</string>
+    <string name="help_calendar_saved">Filled with colour: saved</string>
+    <string name="help_calendar_late">Broken border: still to do</string>
+    <string name="help_calendar_fill">Tap such a day to fill it in</string>
+    <string name="help_progress_saved">What you have saved so far</string>
+    <string name="help_progress_end">What you could have by the end</string>
+    <string name="help_progress_extra">Add extra savings or money you took out</string>
+    <string name="help_goal_choose">Choose what you want to buy</string>
+    <string name="help_goal_fill">The picture fills up as you save</string>
+    <string name="help_goal_when">See when you can reach it</string>
+    <string name="how_changed">Saved more or less? Tap \"Change\" and enter it.</string>
 </resources>

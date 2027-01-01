@@ -177,11 +177,7 @@
     <string name="delete_title">Saara data hatana hai?</string>
     <string name="delete_text">Poora hisaab, goal aur reminder hat jayega. Ye wapas nahi aayega.</string>
     <string name="how_title">Kaise kaam karta hai</string>
-    <string name="how_open">Roz ek random din kholo.</string>
-    <string name="how_amount">26 January saal ka din 26 hai. Aapke plan mein %1$s.</string>
-    <string name="how_once">Har din sirf ek baar aata hai.</string>
     <string name="how_missed">Koi din chhoot jaye to Calendar mein baad mein bharo.</string>
-    <string name="how_smaller">Budget kam ho to mahine mein 3 baar chhota amount lo.</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_phone">Aapki amount, goal aur dates isi phone mein rehte hain. Google backup on ho to aapke apne Google account mein bhi. Hamare paas kabhi nahi aate.</string>
     <string name="privacy_usage">\"Usage data bhejein\" on ho to Google Firebase ko yeh jaata hai: kaunse page, button aur option use hue, crash report, phone ka model, Android version aur bhasha, install ka ek random number, internet address se mote taur par jagah, aur app kahan se install hua. Ise Settings mein band kar sakte hain.</string>
@@ -298,4 +294,19 @@
     <string name="savings_stay">Aapki %1$s bachat safe rahegi.</string>
     <string name="keep_it">Rehne do</string>
     <string name="new_goal">Naya goal chuno</string>
+    <string name="help_for_page">Is page ki madad</string>
+    <string name="help_today_open">Roz card kholo, ek naya amount aayega</string>
+    <string name="help_today_keep">Utna paisa bank, UPI ya cash mein rakho</string>
+    <string name="help_today_keep_other">Utna paisa bank, cash ya kisi aur jagah rakho</string>
+    <string name="help_today_save">\"Bacha liye\" dabao. Bas, aaj ka kaam poora!</string>
+    <string name="help_calendar_saved">Rang bhara: paisa bacha liya</string>
+    <string name="help_calendar_late">Toota border: abhi baaki hai</string>
+    <string name="help_calendar_fill">Baaki din par tap karke bhar do</string>
+    <string name="help_progress_saved">Ab tak kitna bachaya</string>
+    <string name="help_progress_end">End tak kitna ho sakta hai</string>
+    <string name="help_progress_extra">Extra bachat ya nikala paisa yahan likho</string>
+    <string name="help_goal_choose">Jo lena hai, wo chuno</string>
+    <string name="help_goal_fill">Bachat badhegi to tasveer bharegi</string>
+    <string name="help_goal_when">Kab tak poora hoga, yahan dikhega</string>
+    <string name="how_changed">Kam ya zyada bachaya? \"Amount badlo\" dabakar likho.</string>
 </resources>

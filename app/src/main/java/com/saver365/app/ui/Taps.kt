@@ -88,6 +88,7 @@ fun pageName(panel: Panel?, screen: Screen, setup: Boolean): Page = when (panel)
     is Panel.ThemeChoice -> Page.PANEL_THEME
     is Panel.AutomaticBackup -> Page.PANEL_BACKUP
     is Panel.LighterPlan -> Page.PANEL_LIGHTER_PLAN
+    is Panel.Help -> Page.PANEL_HELP
     is Panel.HowItWorks -> Page.PANEL_HOW
     is Panel.Privacy -> Page.PANEL_PRIVACY
     is Panel.ChangeAmount -> Page.PANEL_AMOUNT

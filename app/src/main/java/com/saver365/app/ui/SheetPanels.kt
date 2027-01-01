@@ -1,5 +1,6 @@
 package com.saver365.app.ui
 
+import com.saver365.app.logic.Place
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
@@ -333,16 +334,64 @@ fun AnnouncementPanel(vm: AppViewModel, panel: Panel.Announcement) {
 }
 
 @Composable
-fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
-    val plan = stats?.let { it.challenge.planAt(it.today) } ?: 365
+fun HowItWorksPanel(vm: AppViewModel, state: UiState) {
     PanelHead(R.drawable.ic_help, Accent.BLUE, stringResource(R.string.how_title))
-    Point(R.drawable.ic_tap, Accent.GREEN, stringResource(R.string.how_open))
-    Point(R.drawable.ic_payments, Accent.BLUE, stringResource(R.string.how_amount, state.money.units(Engine.amount(26, plan))))
-    Point(R.drawable.ic_check, Accent.VIOLET, stringResource(R.string.how_once))
+    Point(R.drawable.ic_tap, Accent.GREEN, stringResource(R.string.help_today_open))
+    Point(R.drawable.ic_savings, Accent.BLUE, keepText(state))
+    Point(R.drawable.ic_check, Accent.ORANGE, stringResource(R.string.help_today_save))
+    Point(R.drawable.ic_edit, Accent.VIOLET, stringResource(R.string.how_changed))
     Point(R.drawable.ic_starting_soon, Accent.TEAL, stringResource(R.string.how_first_week))
-    Point(R.drawable.ic_schedule, Accent.ORANGE, stringResource(R.string.how_missed))
-    Point(R.drawable.ic_restart, Accent.ROSE, stringResource(R.string.how_smaller))
+    Point(R.drawable.ic_schedule, Accent.ROSE, stringResource(R.string.how_missed))
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
+}
+
+/** Names only the places that can be chosen. */
+@Composable
+private fun keepText(state: UiState) = stringResource(if (Place.UPI in placesFor(state.country)) R.string.help_today_keep else R.string.help_today_keep_other)
+
+/** What one of the four main pages is for, in three lines. */
+@Composable
+fun HelpPanel(vm: AppViewModel, state: UiState, page: Screen) {
+    val title: Int
+    val lines: List<Pair<Int, String>>
+    when (page) {
+        Screen.CALENDAR -> {
+            title = R.string.calendar
+            lines = listOf(
+                R.drawable.ic_check to stringResource(R.string.help_calendar_saved), R.drawable.ic_schedule to stringResource(R.string.help_calendar_late),
+                R.drawable.ic_tap to stringResource(R.string.help_calendar_fill),
+            )
+        }
+        Screen.PROGRESS -> {
+            title = R.string.progress
+            lines = listOf(
+                R.drawable.ic_savings to stringResource(R.string.help_progress_saved), R.drawable.ic_trending_up to stringResource(R.string.help_progress_end),
+                R.drawable.ic_add to stringResource(R.string.help_progress_extra),
+            )
+        }
+        Screen.GOAL -> {
+            title = R.string.goal
+            lines = listOf(
+                R.drawable.ic_flag to stringResource(R.string.help_goal_choose), R.drawable.ic_savings to stringResource(R.string.help_goal_fill),
+                R.drawable.ic_calendar to stringResource(R.string.help_goal_when),
+            )
+        }
+        else -> {
+            title = R.string.today
+            lines = listOf(
+                R.drawable.ic_tap to stringResource(R.string.help_today_open), R.drawable.ic_savings to keepText(state),
+                R.drawable.ic_check to stringResource(R.string.help_today_save),
+            )
+        }
+    }
+    SheetTitle(stringResource(title))
+    lines.zip(listOf(Accent.GREEN, Accent.BLUE, Accent.ORANGE)).forEach { (line, accent) ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Box(Modifier.size(56.dp).background(accent.tint(.18f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { AppIcon(line.first, size = 28, tint = accent.color) }
+            Text(line.second, Modifier.weight(1f), fontSize = 17.sp, lineHeight = 25.sp)
+        }
+    }
+    PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 16.dp)) { vm.panel = null }
 }
 
 /** The owner's page. Google Play shows the same address. */

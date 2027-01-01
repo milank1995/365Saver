@@ -1,5 +1,6 @@
 package com.saver365.app.ui
 
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.produceState
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import android.content.Context
@@ -173,6 +174,23 @@ fun rememberClock(): State<Long> {
 fun rememberGrow(happened: Boolean): State<Float> {
     val size = remember { Animatable(if (happened) .4f else 1f) }
     LaunchedEffect(Unit) { if (size.value < 1f) size.animateTo(1f, tween(800, easing = CubicBezierEasing(.2f, 1.8f, .4f, 1f))) }
+    return size.asState()
+}
+
+/** Two soft beats, from 0 to 1 and back, when [wanted] becomes true. Without animations nothing beats. */
+@Composable
+fun rememberTwoBeats(wanted: () -> Boolean): State<Float> {
+    val motion = LocalMotion.current
+    val size = remember { Animatable(0f) }
+    LaunchedEffect(motion) {
+        if (!motion) { size.snapTo(0f); return@LaunchedEffect }
+        if (!wanted()) return@LaunchedEffect
+        delay(600)
+        repeat(2) {
+            size.animateTo(1f, tween(450))
+            size.animateTo(0f, tween(450))
+        }
+    }
     return size.asState()
 }
 

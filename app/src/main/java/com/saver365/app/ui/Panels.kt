@@ -123,6 +123,7 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.EditGoal -> accentOf(panel.kind)
     is Panel.GoalReached -> accentOf(state.settings.goalKind)
     is Panel.RestoreBackup -> Accent.VIOLET
+    is Panel.Help -> Accent.GREEN
     is Panel.HowItWorks -> Accent.BLUE
     is Panel.ThemeChoice, is Panel.Privacy, is Panel.UpdateReady, is Panel.Announcement -> Accent.GREEN
 }
@@ -138,7 +139,8 @@ private fun ColumnScope.SheetPanel(panel: Panel, vm: AppViewModel, state: UiStat
         Panel.ReminderTime -> ReminderPanel(vm, state)
         Panel.ThemeChoice -> ThemePanel(vm, state)
         Panel.AutomaticBackup -> BackupPanel(vm)
-        Panel.HowItWorks -> HowItWorksPanel(vm, state, stats)
+        is Panel.Help -> HelpPanel(vm, state, panel.page)
+        Panel.HowItWorks -> HowItWorksPanel(vm, state)
         Panel.Privacy -> PrivacyPanel(vm)
         is Panel.ChangeAmount -> if (stats != null) ChangeAmountPanel(vm, state, stats, panel.index)
         Panel.UpdateReady -> UpdatePanel(vm)

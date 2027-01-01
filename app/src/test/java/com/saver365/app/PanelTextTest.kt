@@ -2,6 +2,7 @@ package com.saver365.app
 
 import com.saver365.app.data.GoalKind
 import com.saver365.app.ui.Panel
+import com.saver365.app.ui.Screen
 import com.saver365.app.ui.panelFromText
 import com.saver365.app.ui.panelToText
 import org.junit.Assert.assertEquals
@@ -14,7 +15,7 @@ class PanelTextTest {
     fun `an open panel comes back as it was`() {
         val panels = listOf(
             Panel.CustomPlan, Panel.DayInfo(0), Panel.DayInfo(364), Panel.ChangeAmount(7), Panel.AddEntry(true), Panel.AddEntry(false), Panel.ReminderTime, Panel.ThemeChoice, Panel.AutomaticBackup,
-            Panel.LighterPlan, Panel.ReplaceChallenge, Panel.DeleteAll, Panel.HowItWorks, Panel.Privacy,
+            Panel.LighterPlan, Panel.ReplaceChallenge, Panel.DeleteAll, Panel.HowItWorks, Panel.Privacy, Panel.Help(Screen.GOAL),
         ) + GoalKind.entries.flatMap { listOf(Panel.EditGoal(it, true), Panel.EditGoal(it, false)) }
         for (panel in panels) assertEquals(panel, panelFromText(panelToText(panel)!!))
     }

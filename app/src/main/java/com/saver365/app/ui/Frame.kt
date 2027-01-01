@@ -1,8 +1,6 @@
 package com.saver365.app.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,8 +44,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -169,38 +164,32 @@ fun GlassCard(
 
 class Tab(val button: Tap, val screen: Screen, val label: Int, val icon: Int, val selectedIcon: Int)
 
-val MENU_HEIGHT = 64.dp
+val MENU_HEIGHT = 68.dp
 
 /** Space between the menu, the screen edges and the page above it. */
 val MENU_GAP = 16.dp
 
-/** Floats above the page. Only the open tab shows its name. */
+/** Floats above the page. Every tab always shows its icon and its name, so nobody has to guess. */
 @Composable
 fun BottomMenu(tabs: List<Tab>, open: Screen, modifier: Modifier = Modifier, onOpen: (Screen) -> Unit) {
-    val motion = LocalMotion.current
-    val pill = RoundedCornerShape(32.dp)
+    val pill = RoundedCornerShape(34.dp)
     Row(
         modifier.fillMaxWidth().height(MENU_HEIGHT).shadow(10.dp, pill).background(palette.menu, pill)
-            .border(1.dp, palette.menuLine, pill).padding(8.dp),
+            .border(1.dp, palette.menuLine, pill).padding(7.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { tab ->
             val on = tab.screen == open
-            val label = stringResource(tab.label)
-            val change = if (motion) tween<Float>(PAGE_MS, easing = FastOutSlowInEasing) else snap()
-            val width by animateFloatAsState(if (on) 2.1f else 1f, change, label = "tab")
-            Row(
-                Modifier.weight(width).fillMaxHeight().clip(CircleShape)
-                    .background(if (on) colors.primary else Color.Transparent)
-                    .choosable(tab.button, on, role = Role.Tab) { onOpen(tab.screen) }
-                    .semantics { contentDescription = label }.padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            val change = if (LocalMotion.current) tween<Color>(PAGE_MS) else snap()
+            val back by animateColorAsState(if (on) colors.primary else colors.primary.copy(alpha = 0f), change, label = "tab")
+            val color = if (on) colors.onPrimary else palette.menuIcon
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).drawBehind { drawRect(back) }
+                    .choosable(tab.button, on, role = Role.Tab) { onOpen(tab.screen) }.padding(horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
             ) {
-                AppIcon(if (on) tab.selectedIcon else tab.icon, tint = if (on) colors.onPrimary else palette.menuIcon)
-                if (on) {
-                    Spacer(Modifier.width(8.dp))
-                    FitText(label, 15, colors.onPrimary, FontWeight.SemiBold, Modifier.weight(1f, fill = false), maxScale = 1.2f)
-                }
+                AppIcon(if (on) tab.selectedIcon else tab.icon, tint = color)
+                FitText(stringResource(tab.label), 12, color, if (on) FontWeight.SemiBold else FontWeight.Medium, maxScale = 1.3f)
             }
         }
     }

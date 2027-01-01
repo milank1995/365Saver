@@ -1,5 +1,8 @@
 package com.saver365.app.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -356,7 +359,10 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!isTab && vm.canGoBack) RoundIcon(Tap.BACK, R.drawable.ic_back, stringResource(R.string.back)) { vm.back() }
             Column(Modifier.weight(1f)) {
-                Text(if (setup && screen == Screen.LANGUAGE) stringResource(R.string.app_name) else stringResource(title), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (setup && screen == Screen.LANGUAGE) stringResource(R.string.app_name) else stringResource(title), Modifier.weight(1f, fill = false), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
+                    if (isTab && stats != null) HelpIcon(vm, screen)
+                }
                 if (isTab) Muted(vm.today.long(appLocale()))
             }
             if (setup && screen == Screen.LANGUAGE) CountryButton(state) { vm.open(Screen.COUNTRY) }
@@ -367,4 +373,16 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
         }
         if (screen == Screen.CHANGE_PLAN) Muted(stringResource(R.string.past_stays))
     }
+}
+
+/** Explains the page. It never opens by itself; on the first visit it only beats twice. Compose makes its touch area 48 dp, also where it looks smaller. */
+@Composable
+private fun HelpIcon(vm: AppViewModel, page: Screen) = key(page, vm.splashGone) {
+    val beat = rememberTwoBeats { vm.splashGone && vm.firstLookAt(page) }
+    val color = colors.primary
+    Box(
+        Modifier.size(30.dp).drawBehind { drawCircle(color, size.minDimension / 2 * (1 + .35f * beat.value), alpha = .3f * beat.value) }
+            .clip(CircleShape).tappable(Tap.HELP) { vm.panel = Panel.Help(page) },
+        contentAlignment = Alignment.Center,
+    ) { AppIcon(R.drawable.ic_help, size = 24, tint = color, label = stringResource(R.string.help_for_page)) }
 }

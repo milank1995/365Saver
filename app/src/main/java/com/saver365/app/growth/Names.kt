@@ -20,7 +20,7 @@ enum class Page(override val id: String) : Name {
     LANGUAGE("language"), COUNTRY("country"), CHANGE_PLAN("change_plan"), SHARE("share"), WIDGET("widget"),
     PANEL_CUSTOM_PLAN("panel_custom_plan"), PANEL_DAY("panel_day"), PANEL_EXTRA("panel_extra"), PANEL_WITHDRAWAL("panel_withdrawal"),
     PANEL_GOAL("panel_goal"), PANEL_REMINDER("panel_reminder"), PANEL_THEME("panel_theme"), PANEL_BACKUP("panel_backup"),
-    PANEL_LIGHTER_PLAN("panel_lighter_plan"), PANEL_HOW("panel_how"), PANEL_PRIVACY("panel_privacy"), PANEL_AMOUNT("panel_amount"), PANEL_UPDATE("panel_update"),
+    PANEL_LIGHTER_PLAN("panel_lighter_plan"), PANEL_HOW("panel_how"), PANEL_HELP("panel_help"), PANEL_PRIVACY("panel_privacy"), PANEL_AMOUNT("panel_amount"), PANEL_UPDATE("panel_update"),
     PANEL_ANNOUNCEMENT("panel_announcement"),
     DIALOG_REMOVE_DAY("dialog_remove_day"), DIALOG_REMOVE_ENTRY("dialog_remove_entry"), DIALOG_NEW_CHALLENGE("dialog_new_challenge"),
     DIALOG_DELETE_ALL("dialog_delete_all"), DIALOG_RESTORE("dialog_restore"), DIALOG_REMOVE_GOAL("dialog_remove_goal"),
@@ -34,7 +34,7 @@ enum class Page(override val id: String) : Name {
 /** Everything that can be tapped. A choice that shows an amount or a date has one name for all its values. */
 enum class Tap(override val id: String) : Name {
     BACK("back"), CLOSE("close"), CANCEL("cancel"), OK("ok"), NOT_NOW("not_now"), CONTINUE("continue"), SAVE("save"),
-    TAB_TODAY("tab_today"), TAB_CALENDAR("tab_calendar"), TAB_PROGRESS("tab_progress"), TAB_GOAL("tab_goal"), SETTINGS("settings"),
+    TAB_TODAY("tab_today"), TAB_CALENDAR("tab_calendar"), TAB_PROGRESS("tab_progress"), TAB_GOAL("tab_goal"), SETTINGS("settings"), HELP("help"),
     LANGUAGE_CHOICE("language_choice"), COUNTRY("country"), COUNTRY_CHOICE("country_choice"),
     PLAN_CHOICE("plan_choice"), QUICK_AMOUNT("quick_amount"), START_DATE("start_date"), START_QUICK("start_quick"), START_DAY("start_day"),
     START_LENGTH("start_length"), START_CHALLENGE("start_challenge"), CHANGE_PLAN("change_plan"), APPLY_PLAN("apply_plan"), LIGHTER_PLAN("lighter_plan"),
