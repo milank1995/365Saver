@@ -18,7 +18,7 @@ data class RewardedPlace(val enabled: Boolean = true, val unitId: String = OWN_U
 
 data class AppOpenPlace(
     val enabled: Boolean = false, val unitId: String = OWN_UNITS + "1361946723", val minSavedDays: Int = 14, val maxPerDay: Int = 1,
-    val loadTimeoutMs: Int = 5000, val skipFromReminder: Boolean = true, val skipFromWidget: Boolean = true,
+    val loadTimeoutMs: Int = 3000, val skipFromReminder: Boolean = true, val skipFromWidget: Boolean = true,
 )
 
 data class AdsConfig(

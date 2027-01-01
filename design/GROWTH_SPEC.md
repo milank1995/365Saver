@@ -85,7 +85,7 @@ usage data" off nothing is fetched and the defaults count.
 | `click_cap` | on, 2, 3 | clicks a day on this phone: from `soft_limit` no banner and no ad at the start for an hour, from `hard_limit` no ads until the next day (1 to 100) |
 | `today_`, `calendar_`, `progress_`, `goal_`, `setting_bottom_banner` | on, Today off | `enabled`, `unit_id`, `shimmer` (show it while the first ad loads), `hide_when_empty` (no space without an ad), both true. Pages with the same unit id share one banner |
 | `smaller_amount_rewarded` | on, 1 | `enabled`, `unit_id`, `max_per_day` (0 to 20) |
-| `splash_appopen` | off | `enabled`, `unit_id`, `min_saved_days` 14, `max_per_day` 1, `load_timeout_ms` 5000 (0 to 10000, counted from the start of the app; the SDK alone can need 2 to 3 seconds), `skip_from_reminder`, `skip_from_widget` |
+| `splash_appopen` | off | `enabled`, `unit_id`, `min_saved_days` 14, `max_per_day` 1, `load_timeout_ms` 3000 (0 to 10000, counted from the start of the app; on a slow phone or connection the ad then often comes too late and is left out), `skip_from_reminder`, `skip_from_widget` |
 
 A `unit_id` counts only if it starts with `ca-app-pub-8262479902787896/`. Only release builds use it; all others ask for test ads.
 
