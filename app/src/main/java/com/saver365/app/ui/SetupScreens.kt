@@ -1,7 +1,9 @@
 package com.saver365.app.ui
 
+import com.saver365.app.logic.Money
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.border
 import com.saver365.app.logic.Engine
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -246,7 +248,7 @@ private fun MonthGrid(month: YearMonth, draft: Draft, today: LocalDate, onPick: 
 
 // Plan
 
-private val PlanTiles = listOf(LIGHT_MAX to R.string.plan_light, BASE_MAX to R.string.plan_classic, DOUBLE_MAX to R.string.plan_double)
+private val Plans = listOf(LIGHT_MAX to R.string.plan_light, BASE_MAX to R.string.plan_classic, DOUBLE_MAX to R.string.plan_double)
 
 /** What a plan brings: for a new challenge the whole of it, for a running one the past stays as it is. */
 fun planFigures(vm: AppViewModel, state: UiState, maxUnits: Int, changing: Boolean): PlanFigures {
@@ -263,97 +265,124 @@ fun twoDigits(minor: Long): Long {
     return (minor + step / 2) / step * step
 }
 
-/** Three plans below each other. What a month costs is the first question, so it is the largest figure. */
+/** The chosen plan on one large card, the four plans as boxes below it. The same page sets up a challenge and changes a running one. */
 @Composable
 fun PlanScreen(vm: AppViewModel, state: UiState, changing: Boolean) {
     val money = state.money
     val locale = appLocale()
     val choice = vm.choice
+    val own = choice.customUnits(money)
     val end = planEnd(vm, state, changing)
     val untilWhen = when {
         changing -> stringResource(R.string.until_date, end.long(locale))
-        vm.draft.order.size >= BASE_MAX -> stringResource(R.string.in_a_year)
+        vm.draft.order.size >= BASE_MAX -> stringResource(R.string.one_year)
         else -> stringResource(R.string.until_date, end.dayMonth(locale))
     }
-    PlanTiles.forEachIndexed { i, (units, name) ->
-        val f = planFigures(vm, state, units, changing)
-        PlanTile(
-            choice.standard == units, stringResource(name), stringResource(R.string.range_a_day, money.units(Engine.amount(1, units)), money.units(units.toLong())),
-            money.text(twoDigits(f.monthly)), untilWhen, money.text(f.total), Modifier.padding(top = if (i == 0) 0.dp else 12.dp),
-        ) { vm.choice = choice.copy(standard = units) }
+    val offers = (Plans + listOfNotNull(own?.let { it to R.string.own_plan })).map { (units, name) ->
+        Offer(
+            units, stringResource(name), stringResource(R.string.range_a_day, money.units(Engine.amount(1, units)), money.units(units.toLong())),
+            planFigures(vm, state, units, changing),
+        )
     }
+    val shown = if (choice.standard == null) offers.last() else offers.first { it.units == choice.standard }
+    PlanCard(money, shown, untilWhen, offers, onChange = if (choice.standard == null) ({ vm.panel = Panel.CustomPlan }) else null)
 
-    val own = choice.customUnits(money)?.takeIf { choice.standard == null }
-    val ownBox = @Composable { modifier: Modifier ->
-        ChoiceBox(
-            Tap.PLAN_CHOICE, R.drawable.ic_edit, Accent.VIOLET, stringResource(R.string.own_plan),
-            if (own != null) stringResource(R.string.up_to, money.units(own.toLong())) else stringResource(R.string.choose_yourself), own != null, modifier,
-        ) { vm.panel = Panel.CustomPlan }
-    }
-    if (changing) ownBox(Modifier.padding(top = 20.dp))
-    else ButtonPair(Modifier.padding(top = 20.dp), gap = 12, first = { ownBox(it) }) {
-        val start = vm.draft.start
-        ChoiceBox(
-            Tap.START_DATE, R.drawable.ic_today, Accent.ORANGE, stringResource(R.string.starts),
-            if (start == vm.today) stringResource(R.string.from_today) else start.dayMonth(locale), false, it,
-        ) { vm.open(Screen.START) }
-    }
-}
-
-@Composable
-private fun PlanTile(on: Boolean, name: String, range: String, month: String, untilWhen: String, total: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    val main = onTile(on)
-    val soft = if (on) palette.onChosenSoft else colors.onSurfaceVariant
-    Column(
-        modifier.fillMaxWidth().then(if (on) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
-            .choosable(Tap.PLAN_CHOICE, on, onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val tight = isTight()
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FitText(name, 20, main, FontWeight.Bold)
-                    if (!tight) FitText(range, 15, soft, FontWeight.Normal)
-                }
-                if (tight) FitText(range, 15, soft, FontWeight.Normal)
-            }
-            // Its place is kept, so that nothing moves when another plan is chosen.
-            Box(Modifier.size(26.dp)) { if (on) AppIcon(R.drawable.ic_check_circle, size = 26, tint = main) }
+    val boxes = Plans.map { (units, name) ->
+        @Composable { modifier: Modifier ->
+            val month = money.text(twoDigits(offers.first { it.units == units }.figures.monthly))
+            PlanBox(choice.standard == units, stringResource(name), month, stringResource(R.string.each_month), false, modifier) { vm.choice = choice.copy(standard = units) }
         }
-        if (isTight() || month.length + total.length > 20) {
-            Figure(stringResource(R.string.about_a_month), month, 34, main, soft, Modifier.padding(top = 8.dp))
-            Figure(untilWhen, total, 22, main, soft, Modifier.padding(top = 6.dp))
-        } else {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Figure(stringResource(R.string.about_a_month), month, 34, main, soft, Modifier.weight(1f))
-                Figure(untilWhen, total, 22, main, soft, Modifier.weight(.8f), Alignment.End)
-            }
-        }
+    } + @Composable { modifier: Modifier ->
+        if (own == null) PlanBox(false, stringResource(R.string.own_plan), stringResource(R.string.choose_yourself), stringResource(R.string.your_amount), true, modifier) { vm.panel = Panel.CustomPlan }
+        else PlanBox(
+            choice.standard == null, stringResource(R.string.own_plan), money.text(twoDigits(offers.last().figures.monthly)), stringResource(R.string.each_month), false, modifier,
+        ) { vm.choice = choice.copy(standard = null) }
     }
-}
+    boxes.chunked(2).forEach { (left, right) -> ButtonPair(Modifier.padding(top = 12.dp), gap = 12, first = left, second = right) }
 
-@Composable
-private fun Figure(label: String, amount: String, size: Int, color: Color, soft: Color, modifier: Modifier, side: Alignment.Horizontal = Alignment.Start) =
-    Column(modifier, horizontalAlignment = side) {
-        FitText(label, 14, soft, FontWeight.Normal)
-        FittedNumber(amount, amount, size, 1.5f, color = color)
+    if (changing) {
+        Text(
+            stringResource(R.string.past_stays), Modifier.fillMaxWidth().padding(top = 20.dp), color = colors.onSurfaceVariant,
+            fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
+        )
+        return
     }
-
-/** One more choice below the plans. */
-@Composable
-private fun ChoiceBox(button: Tap, @DrawableRes icon: Int, accent: Accent, label: String, value: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
+    val start = vm.draft.start
     Row(
-        modifier.fillMaxWidth().then(if (on) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
-            .then(if (button == Tap.PLAN_CHOICE) Modifier.choosable(button, on, role = Role.Button, onClick = onClick) else Modifier.tappable(button, onClick = onClick))
-            .heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.padding(top = 12.dp).fillMaxWidth().flatBox(RoundedCornerShape(20.dp)).tappable(Tap.START_DATE) { vm.open(Screen.START) }
+            .heightIn(min = 56.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (on) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { AppIcon(icon, size = 22, tint = onTile(true)) } else IconTile(icon, accent)
-        Column(Modifier.weight(1f)) {
-            FitText(label, 13, if (on) palette.onChosenSoft else colors.onSurfaceVariant, FontWeight.Normal)
-            FitText(value, 16, onTile(on), FontWeight.SemiBold)
+        AppIcon(R.drawable.ic_today, tint = Accent.ORANGE.color)
+        FitText(stringResource(R.string.starts), 16, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f))
+        FitText(
+            if (start == vm.today) stringResource(R.string.from_today) else start.dayMonth(locale), 16, colors.onSurface, FontWeight.Bold,
+            Modifier.weight(1.4f), TextAlign.End,
+        )
+        AppIcon(R.drawable.ic_edit, size = 20, tint = colors.onSurfaceVariant)
+    }
+}
+
+private class Offer(val units: Int, val name: String, val range: String, val figures: PlanFigures)
+
+/** What a month costs is the first question, so it is by far the largest figure. All [offers] get the same height: nothing moves when another one is chosen. */
+@Composable
+private fun PlanCard(money: Money, shown: Offer, untilWhen: String, offers: List<Offer>, onChange: (() -> Unit)?) = GlassCard {
+    val font = LocalDensity.current.fontScale
+    Row(
+        Modifier.fillMaxWidth().height((40 * font.coerceIn(1f, 1.6f)).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FitText(shown.name, 21, colors.onSurface, FontWeight.Bold, Modifier.weight(1f), maxScale = 1.6f)
+        if (onChange != null) CornerButton(Tap.PLAN_EDIT, stringResource(R.string.change_it), R.drawable.ic_edit, onClick = onChange)
+    }
+    FitText(stringResource(R.string.month_about), 16, colors.onSurfaceVariant, FontWeight.Normal, Modifier.padding(top = 10.dp))
+    val month = money.text(twoDigits(shown.figures.monthly))
+    Box(Modifier.fillMaxWidth().height((72 * font.coerceIn(1f, 1.25f)).dp), contentAlignment = Alignment.CenterStart) { FittedNumber(month, month, 60, 1.25f) }
+    HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 12.dp), color = colors.outlineVariant)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Counted roughly, for the longest plan, so that every plan has its texts in the same place.
+        val widest = offers.maxOf { (it.range.length + untilWhen.length) * 7.4f + money.text(it.figures.total).length * 12f + 22f }
+        val total = money.text(shown.figures.total)
+        val line = (30 * font.coerceIn(1f, 2f)).dp
+        if (widest * font > maxWidth.value) {
+            Column {
+                Box(Modifier.height(line), contentAlignment = Alignment.CenterStart) { FitText(shown.range, 14, colors.onSurfaceVariant, FontWeight.Normal) }
+                Total(untilWhen, total, Modifier.fillMaxWidth().height(line), Arrangement.SpaceBetween)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(line), verticalAlignment = Alignment.CenterVertically) {
+                FitText(shown.range, 14, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f))
+                Total(untilWhen, total, Modifier, Arrangement.End)
+            }
         }
+    }
+}
+
+@Composable
+private fun Total(untilWhen: String, total: String, modifier: Modifier, arrangement: Arrangement.Horizontal) =
+    Row(modifier, horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
+        FitText(untilWhen, 14, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f, fill = false).padding(end = 8.dp))
+        FitText(total, 20, colors.onSurface, FontWeight.Bold, maxScale = 1.6f)
+    }
+
+/** One of the four plans. TalkBack reads it as one choice. [empty] is the own plan before it has an amount. */
+@Composable
+private fun PlanBox(on: Boolean, name: String, amount: String, below: String, empty: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    val font = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+    Column(
+        modifier.fillMaxWidth().height((106 * font).dp).flatBox(shape).then(if (on) Modifier.border(2.5.dp, colors.primary, shape) else Modifier)
+            .choosable(Tap.PLAN_CHOICE, on, role = if (empty) Role.Button else Role.RadioButton, onClick = onClick).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FitText(name, 15, colors.onSurfaceVariant, FontWeight.Normal, Modifier.weight(1f), maxScale = 1.6f)
+            // The place of the tick is kept, so that nothing moves.
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                if (on) AppIcon(R.drawable.ic_check_circle, size = 24, tint = colors.primary) else if (empty) AppIcon(R.drawable.ic_edit, size = 20, tint = Accent.VIOLET.color)
+            }
+        }
+        FitText(amount, 22, colors.onSurface, FontWeight.Bold, maxScale = 1.6f)
+        FitText(below, 14, colors.onSurfaceVariant, FontWeight.Normal, maxScale = 1.6f)
     }
 }

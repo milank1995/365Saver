@@ -204,7 +204,6 @@
     <string name="starts">शुरू</string>
     <string name="from_today">आज से</string>
     <string name="from_tomorrow">कल से</string>
-    <string name="up_to">%1$s तक</string>
     <string name="custom_title">दिन का अधिकतम कितना?</string>
     <string name="starting_soon">शुरू होने वाला है</string>
     <string name="tomorrow">कल</string>
@@ -270,9 +269,7 @@
     <string name="in_one_year">1 साल में</string>
     <string name="you_keep_it">पैसा आपके पास, ऐप सिर्फ़ हिसाब रखे</string>
     <string name="range_a_day">रोज़ %1$s से %2$s</string>
-    <string name="about_a_month">महीने में लगभग</string>
-    <string name="in_a_year">साल में</string>
-    <string name="own_plan">अपना प्लान</string>
+    <string name="own_plan">अपना</string>
     <string name="choose_yourself">खुद चुनें</string>
     <string name="todays_amount">आज की रकम</string>
     <string name="new_amount_daily">रोज़ नई रकम, %1$s से %2$s</string>
@@ -305,4 +302,9 @@
     <string name="help_goal_when">कब तक पूरा होगा, यहाँ दिखेगा</string>
     <string name="how_changed">कम या ज़्यादा बचाया? \"रकम बदलें\" दबाकर लिखें।</string>
     <string name="part_of">%2$s में से %1$s</string>
+    <string name="month_about">हर महीने लगभग</string>
+    <string name="one_year">1 साल</string>
+    <string name="each_month">हर महीने</string>
+    <string name="your_amount">अपनी रकम</string>
+    <string name="change_it">बदलें</string>
 </resources>

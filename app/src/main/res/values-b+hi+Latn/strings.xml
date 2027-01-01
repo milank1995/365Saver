@@ -204,7 +204,6 @@
     <string name="starts">Shuru</string>
     <string name="from_today">Aaj se</string>
     <string name="from_tomorrow">Kal se</string>
-    <string name="up_to">%1$s tak</string>
     <string name="custom_title">Din ka zyada se zyada?</string>
     <string name="starting_soon">Shuru hone wala hai</string>
     <string name="tomorrow">Kal</string>
@@ -270,9 +269,7 @@
     <string name="in_one_year">1 saal mein</string>
     <string name="you_keep_it">Paisa aapke paas, app sirf hisaab rakhe</string>
     <string name="range_a_day">Roz %1$s se %2$s</string>
-    <string name="about_a_month">Mahine mein lagbhag</string>
-    <string name="in_a_year">Saal mein</string>
-    <string name="own_plan">Apna plan</string>
+    <string name="own_plan">Khud ka</string>
     <string name="choose_yourself">Khud chuno</string>
     <string name="todays_amount">Aaj ka amount</string>
     <string name="new_amount_daily">Roz naya amount, %1$s se %2$s</string>
@@ -305,4 +302,9 @@
     <string name="help_goal_when">Kab tak poora hoga, yahan dikhega</string>
     <string name="how_changed">Kam ya zyada bachaya? \"Amount badlo\" dabakar likho.</string>
     <string name="part_of">%2$s mein se %1$s</string>
+    <string name="month_about">Har mahine lagbhag</string>
+    <string name="one_year">1 saal</string>
+    <string name="each_month">har mahine</string>
+    <string name="your_amount">apna amount</string>
+    <string name="change_it">Badlo</string>
 </resources>

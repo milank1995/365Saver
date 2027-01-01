@@ -205,7 +205,6 @@
     <string name="starts">Start</string>
     <string name="from_today">Today</string>
     <string name="from_tomorrow">Tomorrow</string>
-    <string name="up_to">Up to %1$s</string>
     <string name="custom_title">Your daily max?</string>
     <string name="starting_soon">Starting soon</string>
     <string name="tomorrow">Tomorrow</string>
@@ -271,9 +270,7 @@
     <string name="in_one_year">In 1 year</string>
     <string name="you_keep_it">You keep the money, the app keeps count</string>
     <string name="range_a_day">%1$s to %2$s a day</string>
-    <string name="about_a_month">About a month</string>
-    <string name="in_a_year">In a year</string>
-    <string name="own_plan">Own plan</string>
+    <string name="own_plan">Own</string>
     <string name="choose_yourself">Choose yourself</string>
     <string name="todays_amount">Today\'s amount</string>
     <string name="new_amount_daily">A new amount every day, %1$s to %2$s</string>
@@ -306,4 +303,9 @@
     <string name="help_goal_when">See when you can reach it</string>
     <string name="how_changed">Saved more or less? Tap \"Change\" and enter it.</string>
     <string name="part_of">%1$s of %2$s</string>
+    <string name="month_about">Each month, about</string>
+    <string name="one_year">1 year</string>
+    <string name="each_month">each month</string>
+    <string name="your_amount">your amount</string>
+    <string name="change_it">Change</string>
 </resources>

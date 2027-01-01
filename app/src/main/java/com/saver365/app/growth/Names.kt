@@ -36,7 +36,7 @@ enum class Tap(override val id: String) : Name {
     BACK("back"), CLOSE("close"), CANCEL("cancel"), OK("ok"), NOT_NOW("not_now"), CONTINUE("continue"), SAVE("save"),
     TAB_TODAY("tab_today"), TAB_CALENDAR("tab_calendar"), TAB_PROGRESS("tab_progress"), TAB_GOAL("tab_goal"), SETTINGS("settings"), HELP("help"),
     LANGUAGE_CHOICE("language_choice"), COUNTRY("country"), COUNTRY_CHOICE("country_choice"),
-    PLAN_CHOICE("plan_choice"), QUICK_AMOUNT("quick_amount"), START_DATE("start_date"), START_QUICK("start_quick"), START_DAY("start_day"),
+    PLAN_CHOICE("plan_choice"), PLAN_EDIT("plan_edit"), QUICK_AMOUNT("quick_amount"), START_DATE("start_date"), START_QUICK("start_quick"), START_DAY("start_day"),
     START_LENGTH("start_length"), START_CHALLENGE("start_challenge"), CHANGE_PLAN("change_plan"), APPLY_PLAN("apply_plan"), LIGHTER_PLAN("lighter_plan"),
     PREVIOUS_MONTH("previous_month"), NEXT_MONTH("next_month"), CALENDAR_DAY("calendar_day"), CALENDAR_MONTH("calendar_month"), WEEK_DAY("week_day"),
     OPEN_DAY("open_day"), CHANGE_AMOUNT("change_amount"), AMOUNT_LESS("amount_less"), AMOUNT_MORE("amount_more"), PLACE("place"), START_TODAY("start_today"), NEW_CHALLENGE("new_challenge"),
