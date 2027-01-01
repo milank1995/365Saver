@@ -20,6 +20,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Stage 9 checked everything before Google Play on Android 8, 11 and 16. What is open and what is needed from the owner is in `reports/stage9.md`.
 - Stage 10 put the real AdMob IDs in (release build only) and prepared the web page with the privacy policy. See `reports/stage10.md`.
 - Stage 11: four JSON settings in Remote Config, own splash, ad at the start, strict online, announcement, click limit. See `reports/stage11.md`.
+- Stage 12: bar icons, no internet page on small screens, new policy address. Written and built, but not looked at on a screen; `reports/stage12.md`
+  lists what to check.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -161,6 +163,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Text next to text goes through `ButtonPair`, `Segments`, `TileRow` or `FitText` in `Components.kt`, or checks `isTight()`, so that
   it still fits with the largest font. Counted days use `countResource` ("1 day", "2 days").
 - New animations go through `Motion.kt`: one `Moment` each, and nothing moves when `LocalMotion` is false.
+- Every window (sheet, dialog) needs `BarIcons` from `Theme.kt`, or the icons of Android's bars may not fit the theme of the app.
 - `uiMode` stays in `configChanges` of the manifest and `TellAndroid` in `Theme.kt`, or a theme change restarts the app and the first window has
   the wrong colour.
 - Everything that can be tapped goes through `Taps.kt` (`tappable`, `choosable`, `switchable`, `reported`) with a name from `Tap`; a test looks for others.
