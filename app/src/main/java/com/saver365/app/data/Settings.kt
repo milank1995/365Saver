@@ -45,6 +45,9 @@ data class Settings(
 ) {
     /** Marks in [celebrated] that this goal was reached. */
     val goalKey: String get() = "goal$goalMinor$goalKind"
+
+    /** Like for a new user. The same goal may be celebrated again when it is set again. */
+    fun withoutGoal() = copy(goalKind = GoalKind.PHONE, goalMinor = 0, goalName = "", celebrated = celebrated - goalKey)
 }
 
 private val Context.store by preferencesDataStore("settings")

@@ -100,13 +100,10 @@
     <string name="goal_wedding">शादी</string>
     <string name="goal_emergency">इमरजेंसी</string>
     <string name="goal_other">कुछ और</string>
-    <string name="goal_by">%1$s तक मिल जाएगा</string>
+    <string name="goal_by">%1$s तक इतना पैसा जुड़ जाएगा</string>
     <string name="goal_done">लक्ष्य पूरा!</string>
     <string name="goal_not_in_time">इस चैलेंज में पूरा नहीं होगा।</string>
     <string name="no_estimate_yet">पहला दिन बचाएँ, फिर अनुमान दिखेगा।</string>
-    <string name="want_sooner">जल्दी चाहिए?</string>
-    <string name="extra_per_day">रोज़ %1$s ज़्यादा</string>
-    <string name="sooner_by">%1$s तक, %2$s पहले</string>
     <string name="goal_name">नाम</string>
     <string name="amount_with_symbol">रकम (%1$s)</string>
     <string name="new_challenge">नया चैलेंज</string>
@@ -295,4 +292,10 @@
     <string name="possible_in_year">साल में %1$s बन सकता है</string>
     <string name="possible_this_month">इस महीने %1$s बन सकता है</string>
     <string name="possible_until">%2$s तक %1$s बन सकता है</string>
+    <string name="next_milestone">अगला पड़ाव: %1$s और</string>
+    <string name="remove_goal">लक्ष्य हटाएँ</string>
+    <string name="remove_goal_question">लक्ष्य हटाएँ?</string>
+    <string name="savings_stay">आपकी %1$s बचत सुरक्षित रहेगी।</string>
+    <string name="keep_it">रहने दें</string>
+    <string name="new_goal">नया लक्ष्य चुनें</string>
 </resources>

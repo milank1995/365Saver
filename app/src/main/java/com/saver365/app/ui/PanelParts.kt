@@ -104,14 +104,14 @@ fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean =
 
 /** Says what the typed amount leads to. The [strong] part stands out, in red when the amount is [wrong]. */
 @Composable
-fun LiveLine(text: String, strong: String? = null, wrong: Boolean = false) {
+fun LiveLine(text: String, strong: String? = null, wrong: Boolean = false, align: TextAlign = TextAlign.Center) {
     val color = if (wrong) Accent.ROSE.color else colors.primary
     val shown = buildAnnotatedString {
         append(text)
         val at = if (strong.isNullOrEmpty()) -1 else text.lastIndexOf(strong)
         if (strong != null && at >= 0) addStyle(SpanStyle(color, fontWeight = FontWeight.SemiBold), at, at + strong.length)
     }
-    Text(shown, Modifier.fillMaxWidth().heightIn(min = 22.dp).padding(bottom = 16.dp), color = colors.onSurfaceVariant, fontSize = 15.sp, textAlign = TextAlign.Center)
+    Text(shown, Modifier.fillMaxWidth().heightIn(min = 22.dp).padding(bottom = 16.dp), color = colors.onSurfaceVariant, fontSize = 15.sp, textAlign = align)
 }
 
 /** Amounts that need no typing. [amounts] are in minor units. */

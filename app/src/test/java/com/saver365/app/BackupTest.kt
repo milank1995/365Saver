@@ -134,4 +134,12 @@ class BackupTest {
         assertBad(changed { getJSONObject("settings").put("reminderMinute", 1440) }, "wrong time")
         assertBad(changed { getJSONObject("goal").put("amountMinor", -1) }, "negative goal")
     }
+
+    @Test fun aGoalCanBeRemoved() {
+        val before = Settings(goalKind = GoalKind.TRIP, goalMinor = 20_000_00, goalName = "Goa", reminderOn = true)
+        val done = before.copy(celebrated = setOf("days30", before.goalKey))
+        assertEquals("like a new user, everything else stays", Settings(reminderOn = true, celebrated = setOf("days30")), done.withoutGoal())
+        // A new goal on top of an old one only replaces the goal.
+        assertEquals(setOf("days30", before.goalKey), done.copy(goalKind = GoalKind.BIKE, goalMinor = 5_00).celebrated)
+    }
 }

@@ -100,13 +100,10 @@
     <string name="goal_wedding">Shaadi</string>
     <string name="goal_emergency">Emergency</string>
     <string name="goal_other">Kuch aur</string>
-    <string name="goal_by">%1$s tak mil jayega</string>
+    <string name="goal_by">%1$s tak itna paisa jud jayega</string>
     <string name="goal_done">Goal poora!</string>
     <string name="goal_not_in_time">Is challenge mein poora nahi hoga.</string>
     <string name="no_estimate_yet">Pehla din save karo, phir anuman dikhega.</string>
-    <string name="want_sooner">Jaldi chahiye?</string>
-    <string name="extra_per_day">Roz %1$s extra</string>
-    <string name="sooner_by">%1$s tak, %2$s pehle</string>
     <string name="goal_name">Naam</string>
     <string name="amount_with_symbol">Amount (%1$s)</string>
     <string name="new_challenge">Naya challenge</string>
@@ -295,4 +292,10 @@
     <string name="possible_in_year">Saal mein %1$s ban sakta hai</string>
     <string name="possible_this_month">Is mahine %1$s ban sakta hai</string>
     <string name="possible_until">%2$s tak %1$s ban sakta hai</string>
+    <string name="next_milestone">Agla padaav: %1$s aur</string>
+    <string name="remove_goal">Goal hatao</string>
+    <string name="remove_goal_question">Goal hatayein?</string>
+    <string name="savings_stay">Aapki %1$s bachat safe rahegi.</string>
+    <string name="keep_it">Rehne do</string>
+    <string name="new_goal">Naya goal chuno</string>
 </resources>

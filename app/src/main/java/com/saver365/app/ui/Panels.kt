@@ -119,7 +119,7 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.AddEntry -> if (panel.withdraw) Accent.ORANGE else Accent.GREEN
     is Panel.ReminderTime, is Panel.LighterPlan, is Panel.ReplaceChallenge, is Panel.DaysReached -> Accent.ORANGE
     is Panel.AutomaticBackup -> Accent.TEAL
-    is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.DeleteAll -> Accent.ROSE
+    is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.RemoveGoal, is Panel.DeleteAll -> Accent.ROSE
     is Panel.EditGoal -> accentOf(panel.kind)
     is Panel.GoalReached -> accentOf(state.settings.goalKind)
     is Panel.RestoreBackup -> Accent.VIOLET
@@ -134,6 +134,7 @@ private fun ColumnScope.SheetPanel(panel: Panel, vm: AppViewModel, state: UiStat
         is Panel.DayInfo -> if (stats != null) DayPanel(vm, state, stats, panel.index)
         is Panel.AddEntry -> if (stats != null) EntryPanel(vm, state, stats, panel.withdraw)
         is Panel.EditGoal -> if (stats != null) GoalPanel(panel, vm, state, stats)
+        Panel.RemoveGoal -> if (stats != null) RemoveGoalPanel(vm, state, stats)
         Panel.ReminderTime -> ReminderPanel(vm, state)
         Panel.ThemeChoice -> ThemePanel(vm, state)
         Panel.AutomaticBackup -> BackupPanel(vm)

@@ -100,13 +100,10 @@
     <string name="goal_wedding">Wedding</string>
     <string name="goal_emergency">Emergency</string>
     <string name="goal_other">Other</string>
-    <string name="goal_by">Yours by %1$s</string>
+    <string name="goal_by">You will have this much by %1$s</string>
     <string name="goal_done">Goal reached!</string>
     <string name="goal_not_in_time">Will not be reached in this challenge.</string>
     <string name="no_estimate_yet">Save your first day to see an estimate.</string>
-    <string name="want_sooner">Want it sooner?</string>
-    <string name="extra_per_day">%1$s extra a day</string>
-    <string name="sooner_by">By %1$s, %2$s sooner</string>
     <string name="goal_name">Name</string>
     <string name="amount_with_symbol">Amount (%1$s)</string>
     <string name="new_challenge">New challenge</string>
@@ -296,4 +293,10 @@
     <string name="possible_in_year">%1$s is possible in a year</string>
     <string name="possible_this_month">%1$s is possible this month</string>
     <string name="possible_until">%1$s is possible by %2$s</string>
+    <string name="next_milestone">Next milestone: %1$s to go</string>
+    <string name="remove_goal">Remove goal</string>
+    <string name="remove_goal_question">Remove this goal?</string>
+    <string name="savings_stay">Your savings of %1$s stay safe.</string>
+    <string name="keep_it">Keep it</string>
+    <string name="new_goal">Choose a new goal</string>
 </resources>

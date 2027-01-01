@@ -23,7 +23,7 @@ enum class Page(override val id: String) : Name {
     PANEL_LIGHTER_PLAN("panel_lighter_plan"), PANEL_HOW("panel_how"), PANEL_PRIVACY("panel_privacy"), PANEL_AMOUNT("panel_amount"), PANEL_UPDATE("panel_update"),
     PANEL_ANNOUNCEMENT("panel_announcement"),
     DIALOG_REMOVE_DAY("dialog_remove_day"), DIALOG_REMOVE_ENTRY("dialog_remove_entry"), DIALOG_NEW_CHALLENGE("dialog_new_challenge"),
-    DIALOG_DELETE_ALL("dialog_delete_all"), DIALOG_RESTORE("dialog_restore"),
+    DIALOG_DELETE_ALL("dialog_delete_all"), DIALOG_RESTORE("dialog_restore"), DIALOG_REMOVE_GOAL("dialog_remove_goal"),
     CELEBRATION_DAYS("celebration_days"), CELEBRATION_GOAL("celebration_goal"),
     /** Strict online: the message that internet is needed. */
     OFFLINE("offline"),
@@ -42,7 +42,7 @@ enum class Tap(override val id: String) : Name {
     OPEN_DAY("open_day"), CHANGE_AMOUNT("change_amount"), AMOUNT_LESS("amount_less"), AMOUNT_MORE("amount_more"), PLACE("place"), START_TODAY("start_today"), NEW_CHALLENGE("new_challenge"),
     GOAL_ROW("goal_row"), PENDING_ROW("pending_row"), GO_TO_TODAY("go_to_today"),
     EXTRA("extra"), WITHDRAWAL("withdrawal"), REMOVE("remove"), CHART_VIEW("chart_view"),
-    GOAL_KIND("goal_kind"), GOAL_EDIT("goal_edit"),
+    GOAL_KIND("goal_kind"), GOAL_EDIT("goal_edit"), GOAL_REMOVE("goal_remove"), GOAL_NEW("goal_new"),
     SHARE("share"), SHARE_SEND("share_send"), SHARE_MODE("share_mode"), SHARE_COLOR("share_color"),
     REMINDER("reminder"), REMINDER_SWITCH("reminder_switch"), REMINDER_OWN_TIME("reminder_own_time"),
     REMINDER_START("reminder_start"), REMINDER_STOP("reminder_stop"), REMINDER_TEST("reminder_test"), REMINDER_LATER("reminder_later"),

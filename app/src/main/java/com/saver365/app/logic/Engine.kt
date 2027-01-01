@@ -246,12 +246,12 @@ class Stats(val challenge: Challenge, val today: Int) {
     }
 
     /**
-     * Days needed for the goal at the current pace plus [extraPerDay]. Null when there is no pace yet,
+     * Days needed for the goal at the current pace. Null when there is no pace yet,
      * unless the average of the plan may stand in for it ([orPlan]).
      */
-    fun daysToGoal(goal: Long, extraPerDay: Long = 0L, orPlan: Boolean = false): Int? {
+    fun daysToGoal(goal: Long, orPlan: Boolean = false): Int? {
         val own = if (daysSoFar == 0) 0.0 else fromDays.toDouble() / daysSoFar
-        val pace = (if (own == 0.0 && orPlan) total.toDouble() / c.length else own) + extraPerDay
+        val pace = if (own == 0.0 && orPlan) total.toDouble() / c.length else own
         if (pace <= 0.0) return null
         return kotlin.math.ceil((goal - saved) / pace).coerceIn(0.0, 1_000_000.0).toInt()
     }

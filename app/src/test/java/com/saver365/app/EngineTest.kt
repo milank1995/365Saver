@@ -109,7 +109,7 @@ class EngineTest {
     @Test fun goal() {
         val s = Stats(challenge(savedDays = (0..9).toSet()), 9)
         assertEquals(0, s.daysToGoal(s.saved))
-        assertTrue(s.daysToGoal(1_000_000, 5000)!! < s.daysToGoal(1_000_000)!!)
+        assertTrue(s.daysToGoal(500_000)!! < s.daysToGoal(1_000_000)!!)
     }
 
     @Test fun money() {

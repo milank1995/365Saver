@@ -21,7 +21,7 @@ class PanelTextTest {
 
     @Test
     fun `a moment that is over does not come back, and unknown text is no panel`() {
-        for (panel in listOf(Panel.DaysReached(30), Panel.GoalReached, Panel.UpdateReady)) assertNull(panelToText(panel))
+        for (panel in listOf(Panel.DaysReached(30), Panel.GoalReached, Panel.RemoveGoal, Panel.UpdateReady)) assertNull(panelToText(panel))
         for (text in listOf("", "DayInfo", "DayInfo x", "EditGoal", "EditGoal NOTHING true", "Something else")) assertNull(panelFromText(text))
     }
 }

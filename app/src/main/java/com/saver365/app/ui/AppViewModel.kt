@@ -106,6 +106,7 @@ sealed interface Panel {
     data class AddEntry(val withdraw: Boolean) : Panel
     /** A [new] goal only needs its amount; an existing one can also become another kind of goal. */
     data class EditGoal(val kind: GoalKind, val new: Boolean) : Panel
+    data object RemoveGoal : Panel
     data object ReminderTime : Panel
     data object ThemeChoice : Panel
     data object AutomaticBackup : Panel
@@ -203,6 +204,9 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         private set
     var choice by mutableStateOf(PlanChoice())
 
+    /** The choice of goals is open although there is a goal, which stays until the new one is saved. */
+    var pickGoal by mutableStateOf(false)
+
     private var stack by mutableStateOf(listOf(Screen.TODAY))
     val screen: Screen get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
@@ -214,7 +218,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
 
     /** Android closes apps in the background when it needs memory. The user then finds the same page again. */
     private fun whereWeAre() = bundleOf(
-        "pages" to stack.map { it.name }.toTypedArray(), "panel" to panel?.let(::panelToText), "month" to monthOffset, "chartUsed" to chartUsed, "firstPlayed" to firstPlayed,
+        "pages" to stack.map { it.name }.toTypedArray(), "panel" to panel?.let(::panelToText), "month" to monthOffset, "chartUsed" to chartUsed, "firstPlayed" to firstPlayed, "pickGoal" to pickGoal,
         "start" to draft.start.toEpochDay(), "thisYearOnly" to draft.thisYearOnly, "seed" to draft.seed, "standard" to (choice.standard ?: 0), "typed" to choice.typed,
     )
 
@@ -224,6 +228,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         panel = place.getString("panel")?.let(::panelFromText)
         monthOffset = place.getInt("month")
         chartUsed = place.getBoolean("chartUsed")
+        pickGoal = place.getBoolean("pickGoal")
         firstPlayed = place.getBoolean("firstPlayed")
         val start = LocalDate.ofEpochDay(place.getLong("start"))
         if (start >= today) draft = Draft(start, place.getBoolean("thisYearOnly"), place.getLong("seed"))
@@ -378,6 +383,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     // Navigation
 
     fun openTab(target: Screen) {
+        pickGoal = false
         if (target != screen) moments.add(Moment.PAGE_OPENED)
         stack = if (target == Screen.TODAY) listOf(Screen.TODAY) else listOf(Screen.TODAY, target)
         if (target == Screen.CALENDAR) {
@@ -388,7 +394,10 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     }
 
     fun open(target: Screen) { stack = stack + target }
-    fun back() { if (canGoBack) stack = stack.dropLast(1) }
+    fun back() {
+        if (pickGoal && screen == Screen.GOAL) pickGoal = false
+        else if (canGoBack) stack = stack.dropLast(1)
+    }
 
     // Work that writes data. A second tap waits until the first one is stored.
 
@@ -638,7 +647,15 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     fun saveGoal(kind: GoalKind, name: String, typed: String) = write { s ->
         val amount = s.money.parse(typed) ?: return@write
         repository.updateSettings { it.copy(goalKind = kind, goalName = name.trim(), goalMinor = amount) }
-        if (s.settings.goalMinor <= 0) growth.send(Event.goalCreated(GoalName.of(kind)))
+        if (s.settings.goalMinor <= 0 || pickGoal) growth.send(Event.goalCreated(GoalName.of(kind)))
+        pickGoal = false
+        panel = null
+    }
+
+    /** Only the goal goes. The savings, the streak and the calendar stay as they are. */
+    fun removeGoal() = write {
+        repository.updateSettings { it.withoutGoal() }
+        pickGoal = false
         panel = null
     }
 

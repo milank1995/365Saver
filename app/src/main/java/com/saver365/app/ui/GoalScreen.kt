@@ -15,15 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,12 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,7 +39,6 @@ import com.saver365.app.growth.Tap
 import com.saver365.app.data.GoalKind
 import com.saver365.app.data.Settings
 import com.saver365.app.logic.Stats
-import kotlin.math.roundToInt
 
 fun goalIcon(kind: GoalKind): Int = when (kind) {
     GoalKind.PHONE -> R.drawable.ic_goal_phone
@@ -88,26 +80,35 @@ fun goalName(settings: Settings): String =
 fun goalPercent(state: UiState, stats: Stats): Long =
     if (stats.saved >= state.settings.goalMinor) 100 else stats.saved * 100 / state.settings.goalMinor
 
-/** What is missing for the next quarter of the goal. */
+/** The next quarter of the goal in percent, and what is missing for it. Null when the goal is reached. */
+private fun nextQuarter(state: UiState, stats: Stats): Pair<Int, String>? {
+    val goal = state.settings.goalMinor
+    val next = listOf(25, 50, 75, 100).firstOrNull { stats.saved * 100 < goal * it } ?: return null
+    // Rounded up, because the step is reached only with the whole amount.
+    return next to state.money.headline((goal * next + 99) / 100 - stats.saved, up = true)
+}
+
 @Composable
 fun goalStep(state: UiState, stats: Stats): String {
-    val goal = state.settings.goalMinor
-    val next = listOf(25, 50, 75, 100).firstOrNull { stats.saved * 100 < goal * it } ?: return stringResource(R.string.goal_done)
-    // Rounded up, because the step is reached only with the whole amount.
-    val missing = state.money.headline((goal * next + 99) / 100 - stats.saved, up = true)
+    val (next, missing) = nextQuarter(state, stats) ?: return stringResource(R.string.goal_done)
     return if (next == 100) stringResource(R.string.goal_last_step, missing) else stringResource(R.string.goal_next_step, next.toString(), missing)
 }
 
 @Composable
 fun GoalScreen(vm: AppViewModel, state: UiState, stats: Stats) {
-    if (state.settings.goalMinor <= 0) {
+    if (state.settings.goalMinor <= 0 || vm.pickGoal) {
         NoGoal(vm, state, stats)
         return
     }
     GoalCard(vm, state, stats)
-    if (stats.saved < state.settings.goalMinor) {
-        Faster(state, stats)
+    val next = nextQuarter(state, stats)
+    if (next != null) {
+        Outlined(Modifier.padding(top = 12.dp)) {
+            Text(stringResource(R.string.next_milestone, next.second), Modifier.padding(16.dp), fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
+        }
         SoftButton(Tap.EXTRA, stringResource(R.string.extra_saving), R.drawable.ic_add, Modifier.padding(top = 12.dp)) { vm.panel = Panel.AddEntry(false) }
+    } else {
+        PrimaryButton(Tap.GOAL_NEW, stringResource(R.string.new_goal), Modifier.padding(top = 16.dp), icon = R.drawable.ic_flag) { vm.pickGoal = true }
     }
 }
 
@@ -200,48 +201,13 @@ private fun Quarters(state: UiState, stats: Stats, accent: Accent) {
     }
 }
 
-/** How much sooner the goal comes with a little extra every day. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Faster(state: UiState, stats: Stats) {
-    val goal = state.settings.goalMinor
-    val days = stats.daysToGoal(goal)
-    TitledBox(goalStep(state, stats)) {
-        if (days == null || stats.today !in 0 until stats.challenge.length) return@TitledBox
-        var tens by remember { mutableFloatStateOf(0f) }
-        val extra = tens.roundToInt() * 10L
-        val label = stringResource(R.string.want_sooner)
-        val track = palette.track
-        val filled = colors.primary
-        Slider(
-            tens, { tens = it }, Modifier.semantics { contentDescription = label }, valueRange = 0f..20f, steps = 19,
-            thumb = { Box(Modifier.size(26.dp).background(OnBrand, CircleShape).border(4.dp, filled, CircleShape)) },
-            track = {
-                Box(
-                    Modifier.fillMaxWidth().height(6.dp).drawBehind {
-                        val round = CornerRadius(size.height / 2)
-                        drawRoundRect(track, cornerRadius = round)
-                        drawRoundRect(filled, size = Size(size.width * tens / 20f, size.height), cornerRadius = round)
-                    },
-                )
-            },
-        )
-        val faster = stats.daysToGoal(goal, extra * state.country.unitMinor) ?: days
-        val date = stats.goalDate(faster)?.long(appLocale())
-        val text = when {
-            extra == 0L -> label
-            date == null -> stringResource(R.string.goal_not_in_time)
-            faster == days -> stringResource(R.string.goal_by, date)
-            else -> stringResource(R.string.sooner_by, date, countResource(R.plurals.days_count, days - faster))
-        }
-        val left = @Composable { FitText(stringResource(R.string.extra_per_day, state.money.units(extra)), 13, colors.onSurface, FontWeight.SemiBold) }
-        val right = @Composable { modifier: Modifier ->
-            FitText(text, 13, if (extra == 0L) colors.onSurfaceVariant else filled, if (extra == 0L) FontWeight.Normal else FontWeight.SemiBold, modifier, if (isTight()) TextAlign.Start else TextAlign.End)
-        }
-        // One line each, so that nothing below moves while the finger does.
-        if (isTight()) Column(Modifier.fillMaxWidth()) { left(); right(Modifier) }
-        else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { left(); Spacer(Modifier.width(12.dp)); right(Modifier.weight(1f)) }
-    }
+fun RemoveGoalPanel(vm: AppViewModel, state: UiState, stats: Stats) {
+    SheetTitle(stringResource(R.string.remove_goal_question))
+    val amount = state.money.headline(stats.saved)
+    LiveLine(stringResource(R.string.savings_stay, amount), amount, align = TextAlign.Start)
+    PrimaryButton(Tap.CONFIRM, stringResource(R.string.remove_goal), erases = true) { vm.removeGoal() }
+    SecondaryButton(Tap.CANCEL, stringResource(R.string.keep_it), Modifier.padding(top = 4.dp)) { vm.panel = null }
 }
 
 /** The amount of a goal, and for an existing goal also what it is for. */
@@ -282,6 +248,7 @@ fun GoalPanel(panel: Panel.EditGoal, vm: AppViewModel, state: UiState, stats: St
     }
     QuickAmounts(state, listOf(10_000L, 20_000L, 50_000L, 100_000L).map { it * state.country.unitMinor }, typed) { typed = it }
     PrimaryButton(Tap.SAVE, stringResource(R.string.save), enabled = goal != null) { vm.saveGoal(panel.kind, name, typed) }
+    if (!panel.new) SecondaryButton(Tap.GOAL_REMOVE, stringResource(R.string.remove_goal), Modifier.padding(top = 4.dp), color = Accent.ROSE.color) { vm.panel = Panel.RemoveGoal }
 }
 
 @Composable
