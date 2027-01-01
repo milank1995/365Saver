@@ -32,10 +32,11 @@ text keys in English. Before a big change to the design or the rules, say what y
 - `JAVA_HOME` must be Java 21, on this PC `C:\Users\milan\.jdks\jbr-21.0.11`. The `jbr` folder of Android Studio is Java 25,
   and Gradle 8.13 stops with only "25.0.2" as the message.
 - `test-data/365Saver-test-6-months.json` is a made-up backup to try the app with much data. `SixMonthsFileTest.kt` makes and checks it.
-- `gradlew.bat assembleRelease` builds the release version, unsigned. Run it alone, not together with the tests: once that hung.
+- `gradlew.bat assembleRelease -PnoUpload` builds the release version, unsigned. Run it alone, not together with the tests: once that hung.
 - The build type `check` is the release build with the debug key: `gradlew.bat assembleCheck`. It sends to Firebase, so keep the emulator offline or
   the switch off unless Firebase itself is tested. Debug builds never send. `am start ... --ez test_crash true` makes a test crash, only in `check`.
-- The R8 mapping file goes to Crashlytics only with `-PuploadMapping`. The release for Google Play needs it, or crashes have unreadable names.
+- Every release build sends the R8 mapping file to Crashlytics, also the one that Android Studio signs; without internet it stops. `-PnoUpload` leaves it out.
+  The `check` build sends it only with `-PuploadMapping`.
 - When the PC is short of memory (emulator and Android Studio open) a build dies with "daemon disappeared". Then add
   `"-Dorg.gradle.jvmargs=-Xmx1800m -XX:MaxMetaspaceSize=700m" -Pkotlin.compiler.execution.strategy=in-process --max-workers=3`.
 - Debug menu, only in the debug build: hold the version line at the end of Settings. Ads, JSON settings, strict online, announcement, slow start, consent region, "no ad", rating, updates.

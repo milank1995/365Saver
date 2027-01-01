@@ -11,8 +11,10 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
 }
 
-// Crashlytics needs the mapping file to show readable names. It is sent to Firebase only when asked for: gradlew ... -PuploadMapping
+// Crashlytics needs the mapping file to show readable names. Every release build sends it to Firebase, also the one that Android Studio signs, so it
+// needs internet. To build one only to look at it: gradlew assembleRelease -PnoUpload. The check build sends it only with -PuploadMapping.
 val uploadMapping = providers.gradleProperty("uploadMapping").isPresent
+val noUpload = providers.gradleProperty("noUpload").isPresent
 
 // AdMob: only the release build uses the app ID of the owner and real ads; the debug and check builds always use Google's official test IDs.
 // The IDs of the ads themselves are in RemoteValues.kt, because Remote Config can change them.
@@ -46,7 +48,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadMapping }
+            configure<CrashlyticsExtension> { mappingFileUploadEnabled = !noUpload }
         }
         // The release build with the debug key, only to try Firebase on an emulator. It can crash on purpose.
         create("check") {
