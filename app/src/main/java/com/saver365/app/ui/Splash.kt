@@ -92,7 +92,9 @@ fun SplashPage(vm: AppViewModel) = PageTheme {
         if (!vm.opened) return@LaunchedEffect
         // The page below is drawn first.
         withFrameNanos { }
-        if (motion && whole) page.animateTo(0f, tween(FADE_MS))
+        // It is made invisible first: taking it away alone did not draw the screen again while nothing on the page moved.
+        if (motion && whole) page.animateTo(0f, tween(FADE_MS)) else page.snapTo(0f)
+        withFrameNanos { }
         vm.splashGone = true
     }
     Frame(Modifier.graphicsLayer { alpha = page.value }.pointerInput(Unit) {}, visible || vm.blocked, { part }, { breath }) {
