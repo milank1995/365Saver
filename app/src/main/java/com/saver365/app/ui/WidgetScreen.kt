@@ -40,7 +40,7 @@ import com.saver365.app.widget.WidgetTexts
 @Composable
 fun WidgetScreen(vm: AppViewModel, state: UiState) = PageTheme(dark = true) {
     val resources = LocalTexts.current
-    val texts = remember(resources, state, vm.today) { WidgetTexts(resources, state.challenge, state.money, vm.today) }
+    val texts = remember(resources, state, vm.today) { WidgetTexts(resources::getString, state.challenge, state.money, vm.today) }
     val density = LocalDensity.current
     // A picture, so the phone's font size changes it only a little.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {

@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -18,17 +17,15 @@ import com.saver365.app.growth.Event
 import com.saver365.app.growth.OnOffName
 import com.saver365.app.inAppLanguage
 import com.saver365.app.logic.Challenge
-import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Money
 import com.saver365.app.logic.Stats
 import com.saver365.app.reminder.inBackground
-import com.saver365.app.ui.dateLocale
-import com.saver365.app.ui.monthName
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
-/** What the widget says. The page that shows it before it is added uses the same texts. */
-class WidgetTexts(texts: Resources, challenge: Challenge?, money: Money, today: LocalDate) {
+/** What the widget says. The page that shows it before it is added uses the same texts. [text] is `getString` of the right language. */
+class WidgetTexts(text: (Int, Array<out Any>) -> String, challenge: Challenge?, money: Money, today: LocalDate) {
+    private val say = { id: Int -> text(id, emptyArray()) }
     private val stats = challenge?.let { Stats(it, it.indexOf(today)) }
     private val day = challenge?.days?.getOrNull(stats?.today ?: -1)
     private val known = day != null && (day.opened || day.saved)
@@ -36,18 +33,13 @@ class WidgetTexts(texts: Resources, challenge: Challenge?, money: Money, today: 
     val total: String = money.headline(stats?.saved ?: 0L)
     val part: Float = stats?.progress ?: 0f
 
-    /** The random date once it was opened, for example 14 March. */
-    val label: String = when {
-        day == null -> texts.getString(R.string.total_saved)
-        known -> Engine.dateOf(day.number, challenge!!.length).let { "${it.dayOfMonth} ${it.monthName(dateLocale(texts.configuration.locales[0]))}" }
-        else -> texts.getString(R.string.today)
-    }
+    val label: String = say(if (day == null) R.string.total_saved else R.string.today)
     val amount: String = when {
         day == null -> total
         known -> money.text(challenge!!.amountAt(stats!!.today))
         else -> money.country.symbol + " ?"
     }
-    val status: String = texts.getString(
+    val status: String = say(
         when {
             day == null -> R.string.open_app
             day.saved -> R.string.status_saved
@@ -57,7 +49,7 @@ class WidgetTexts(texts: Resources, challenge: Challenge?, money: Money, today: 
     )
     val icon: Int = if (day?.saved == true) R.drawable.ic_check_circle else if (day?.opened == true) R.drawable.ic_savings else R.drawable.ic_tap
 
-    val dayLine: String = if (day == null) "" else texts.getString(R.string.day_of_challenge, (stats!!.today + 1).toString(), challenge!!.length.toString())
+    val dayLine: String = if (day == null) "" else text(R.string.day_of_challenge, arrayOf((stats!!.today + 1).toString(), challenge!!.length.toString()))
     val todayLine: String = if (day == null) status else "$label, $amount"
 }
 
@@ -86,7 +78,7 @@ class TodayWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val repository = (context.applicationContext as SaverApp).repository
             val money = Money(repository.country(repository.settings.first()))
-            val texts = WidgetTexts(context.inAppLanguage().resources, repository.challenge.first(), money, LocalDate.now())
+            val texts = WidgetTexts(context.inAppLanguage()::getString, repository.challenge.first(), money, LocalDate.now())
             for (id in ids) {
                 val views = if (Build.VERSION.SDK_INT >= 31) {
                     // The home screen picks the right one by itself, also while the size is being changed.

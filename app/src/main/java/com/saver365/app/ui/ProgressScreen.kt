@@ -203,7 +203,7 @@ private fun Figures(state: UiState, stats: Stats) {
     val big = stats.biggestIndex
     val figures: List<@Composable (Modifier) -> Unit> = listOf(
         { Figure(countResource(R.plurals.days_count, stats.streak), stringResource(R.string.streak), countResource(R.plurals.streak_best, stats.bestStreak), R.drawable.ic_fire, Accent.ORANGE, it) },
-        { Figure("${stats.consistency}%", stringResource(R.string.consistency), countResource(R.plurals.consistency_text, stats.daysSoFar, stats.daysSoFar.toString(), stats.savedIndices.size.toString()), R.drawable.ic_check_circle, Accent.GREEN, it) },
+        { Figure(stringResource(R.string.part_of, stats.savedIndices.size.toString(), stats.daysSoFar.toString()), stringResource(R.string.consistency), if (stats.pending.isEmpty()) "" else stringResource(R.string.count_pending, stats.pending.size.toString()), R.drawable.ic_check_circle, Accent.GREEN, it) },
         { Figure(state.money.text(if (big == null) 0 else c.amountAt(big)), stringResource(R.string.biggest_saved), if (big == null) "" else c.dateAt(big).long(appLocale()), R.drawable.ic_trophy, Accent.VIOLET, it) },
         { Figure(state.money.headline(stats.average), stringResource(R.string.daily_average), stringResource(R.string.on_saved_days), R.drawable.ic_chart, Accent.BLUE, it) },
     )

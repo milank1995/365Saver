@@ -151,7 +151,7 @@ private fun ShareCard(vm: AppViewModel, state: UiState, stats: Stats) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CardStat("${stats.savedIndices.size} / ${stats.challenge.length}", stringResource(R.string.share_days), Accent.ORANGE, look, Modifier.weight(1.1f))
             CardStat(countResource(R.plurals.days_count, stats.bestStreak), stringResource(R.string.share_best_streak), Accent.ROSE, look, Modifier.weight(1.1f))
-            CardStat("${stats.consistency}%", stringResource(R.string.consistency), Accent.BLUE, look, Modifier.weight(.9f))
+            CardStat(stringResource(R.string.part_of, stats.savedIndices.size.toString(), stats.daysSoFar.toString()), stringResource(R.string.consistency), Accent.BLUE, look, Modifier.weight(1.1f))
         }
         FitText(stringResource(R.string.share_motto), 13, look.text, FontWeight.SemiBold, Modifier.fillMaxWidth())
     }

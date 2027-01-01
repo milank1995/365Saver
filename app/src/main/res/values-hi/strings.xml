@@ -18,7 +18,6 @@
     <string name="plan_light">हल्का</string>
     <string name="plan_classic">क्लासिक</string>
     <string name="plan_double">डबल</string>
-    <string name="plan_custom">अपना</string>
     <string name="amount_range">%1$s से %2$s तक</string>
     <plurals name="days_count">
         <item quantity="one">%1$s दिन</item>
@@ -44,7 +43,6 @@
     <string name="total_saved">कुल बचत</string>
     <string name="day_of_challenge">दिन %1$s / %2$s</string>
     <string name="tap_to_open">टैप करके खोलें</string>
-    <string name="day_of_year">साल का दिन %1$s</string>
     <string name="amount_saved">%1$s बच गए</string>
     <string name="confirm_saved">%1$s बचा लिए</string>
     <plurals name="days_pending">
@@ -60,9 +58,9 @@
     <string name="share_failed">तस्वीर नहीं बन पाई।</string>
     <string name="share_done">चैलेंज पूरा</string>
     <string name="share_saved_and_done">बचा लिए, चैलेंज %1$s पूरा</string>
-    <string name="share_days">दिन पूरे</string>
-    <string name="share_best_streak">सबसे लंबी स्ट्रीक</string>
-    <string name="share_motto">एक रैंडम दिन, उतनी ही बचत</string>
+    <string name="share_days">चैलेंज</string>
+    <string name="share_best_streak">सबसे ज़्यादा लगातार</string>
+    <string name="share_motto">रोज़ नई रकम</string>
     <string name="color_green">हरा</string>
     <string name="color_dark">गहरा</string>
     <string name="color_white">सफ़ेद</string>
@@ -75,12 +73,12 @@
     <string name="chart_so_far">अब तक</string>
     <string name="chart_year">पूरा साल</string>
     <string name="chart_months">महीने</string>
-    <string name="consistency">नियमितता</string>
+    <string name="consistency">दिन पूरे</string>
     <plurals name="consistency_text">
         <item quantity="one">%1$s में से %2$s दिन</item>
         <item quantity="other">%1$s में से %2$s दिन</item>
     </plurals>
-    <string name="streak">स्ट्रीक</string>
+    <string name="streak">लगातार दिन</string>
     <plurals name="streak_best">
         <item quantity="one">सबसे लंबी %1$s दिन</item>
         <item quantity="other">सबसे लंबी %1$s दिन</item>
@@ -128,7 +126,6 @@
     <string name="update_text">ऐप थोड़ी देर के लिए फिर से शुरू होगा। आपकी बचत वैसी ही रहेगी।</string>
     <string name="update_restart">अभी रीस्टार्ट करें</string>
     <string name="turn_off">बंद करें</string>
-    <string name="reminder_text">आज का दिन खोलें</string>
     <string name="reminder_set">रिमाइंडर %1$s पर सेट है।</string>
     <string name="reminder_channel">रोज़ का रिमाइंडर</string>
     <string name="notifications_denied">नोटिफ़िकेशन बंद है। फ़ोन की सेटिंग में चालू करें।</string>
@@ -190,7 +187,7 @@
     <string name="share_app_text">365 दिन, रोज़ थोड़ी बचत। 365Saver आज़माएँ:</string>
     <string name="rate_app">रेटिंग दें</string>
     <string name="notify_save">आज %1$s बचाना है</string>
-    <string name="notify_streak">%1$s दिन की स्ट्रीक चल रही है। आज भी जारी रखें।</string>
+    <string name="notify_streak">लगातार %1$s दिन हो गए। आज भी जारी रखें।</string>
     <string name="notify_plain">देखें आज कितना बचाना है।</string>
     <string name="notify_open">खोलें</string>
     <string name="notify_later">1 घंटे बाद</string>
@@ -208,12 +205,10 @@
     <string name="from_today">आज से</string>
     <string name="from_tomorrow">कल से</string>
     <string name="up_to">%1$s तक</string>
-    <string name="smallest_day">छोटा दिन</string>
-    <string name="biggest_day">बड़ा दिन</string>
     <string name="custom_title">दिन का अधिकतम कितना?</string>
     <string name="starting_soon">शुरू होने वाला है</string>
     <string name="tomorrow">कल</string>
-    <string name="first_day_on">%1$s को पहला दिन खुलेगा</string>
+    <string name="first_day_on">%1$s को पहली रकम खुलेगी</string>
     <string name="start_today">आज ही शुरू करें</string>
     <string name="close">बंद करें</string>
     <!-- Monday first. -->
@@ -309,4 +304,5 @@
     <string name="help_goal_fill">बचत बढ़ेगी तो तस्वीर भरेगी</string>
     <string name="help_goal_when">कब तक पूरा होगा, यहाँ दिखेगा</string>
     <string name="how_changed">कम या ज़्यादा बचाया? \"रकम बदलें\" दबाकर लिखें।</string>
+    <string name="part_of">%2$s में से %1$s</string>
 </resources>

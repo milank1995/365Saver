@@ -18,7 +18,6 @@
     <string name="plan_light">Light</string>
     <string name="plan_classic">Classic</string>
     <string name="plan_double">Double</string>
-    <string name="plan_custom">Custom</string>
     <string name="amount_range">%1$s to %2$s</string>
     <plurals name="days_count">
         <item quantity="one">%1$s day</item>
@@ -44,25 +43,24 @@
     <string name="total_saved">Total saved</string>
     <string name="day_of_challenge">Day %1$s / %2$s</string>
     <string name="tap_to_open">Tap to open</string>
-    <string name="day_of_year">Day %1$s of the year</string>
     <string name="amount_saved">%1$s saved</string>
     <string name="confirm_saved">I saved %1$s</string>
     <plurals name="days_pending">
-        <item quantity="one">%1$s day pending</item>
-        <item quantity="other">%1$s days pending</item>
+        <item quantity="one">%1$s day still to do</item>
+        <item quantity="other">%1$s days still to do</item>
     </plurals>
     <string name="entry_removed">Entry removed.</string>
     <string name="status_saved">Saved</string>
-    <string name="status_pending">Pending</string>
+    <string name="status_pending">Still to do</string>
     <string name="kept_in">Kept in</string>
     <string name="share_progress">Share your progress</string>
     <string name="share">Share</string>
     <string name="share_failed">The picture could not be made.</string>
     <string name="share_done">of the challenge done</string>
     <string name="share_saved_and_done">saved, %1$s of the challenge done</string>
-    <string name="share_days">Days done</string>
-    <string name="share_best_streak">Best streak</string>
-    <string name="share_motto">One random day, that much saved</string>
+    <string name="share_days">Challenge</string>
+    <string name="share_best_streak">Most days in a row</string>
+    <string name="share_motto">A new amount every day</string>
     <string name="color_green">Green</string>
     <string name="color_dark">Dark</string>
     <string name="color_white">White</string>
@@ -75,12 +73,12 @@
     <string name="chart_so_far">So far</string>
     <string name="chart_year">Full year</string>
     <string name="chart_months">Months</string>
-    <string name="consistency">Consistency</string>
+    <string name="consistency">Days saved</string>
     <plurals name="consistency_text">
         <item quantity="one">%2$s of %1$s day</item>
         <item quantity="other">%2$s of %1$s days</item>
     </plurals>
-    <string name="streak">Streak</string>
+    <string name="streak">Days in a row</string>
     <plurals name="streak_best">
         <item quantity="one">Best %1$s day</item>
         <item quantity="other">Best %1$s days</item>
@@ -128,7 +126,6 @@
     <string name="update_text">The app restarts for a moment. Your savings stay as they are.</string>
     <string name="update_restart">Restart now</string>
     <string name="turn_off">Turn off</string>
-    <string name="reminder_text">Open today\'s day</string>
     <string name="reminder_set">Reminder set for %1$s.</string>
     <string name="reminder_channel">Daily reminder</string>
     <string name="notifications_denied">Notifications are off. Turn them on in phone settings.</string>
@@ -191,7 +188,7 @@
     <string name="share_app_text">365 days, a little saved every day. Try 365Saver:</string>
     <string name="rate_app">Rate app</string>
     <string name="notify_save">Save %1$s today</string>
-    <string name="notify_streak">You are on a %1$s-day streak. Keep it going.</string>
+    <string name="notify_streak">%1$s days in a row. Keep going today.</string>
     <string name="notify_plain">See how much to save today.</string>
     <string name="notify_open">Open</string>
     <string name="notify_later">In 1 hour</string>
@@ -209,12 +206,10 @@
     <string name="from_today">Today</string>
     <string name="from_tomorrow">Tomorrow</string>
     <string name="up_to">Up to %1$s</string>
-    <string name="smallest_day">Smallest</string>
-    <string name="biggest_day">Biggest</string>
     <string name="custom_title">Your daily max?</string>
     <string name="starting_soon">Starting soon</string>
     <string name="tomorrow">Tomorrow</string>
-    <string name="first_day_on">First day opens on %1$s</string>
+    <string name="first_day_on">First amount opens on %1$s</string>
     <string name="start_today">Start today instead</string>
     <string name="close">Close</string>
     <!-- Monday first. -->
@@ -243,7 +238,7 @@
         <item quantity="one">%1$s saved</item>
         <item quantity="other">%1$s saved</item>
     </plurals>
-    <string name="count_pending">%1$s pending</string>
+    <string name="count_pending">%1$s still to do</string>
     <string name="could_up_to">You could save up to %1$s</string>
     <string name="edit">Edit</string>
     <string name="edit_goal">Edit goal</string>
@@ -310,4 +305,5 @@
     <string name="help_goal_fill">The picture fills up as you save</string>
     <string name="help_goal_when">See when you can reach it</string>
     <string name="how_changed">Saved more or less? Tap \"Change\" and enter it.</string>
+    <string name="part_of">%1$s of %2$s</string>
 </resources>

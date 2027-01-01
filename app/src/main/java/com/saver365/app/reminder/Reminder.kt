@@ -119,7 +119,7 @@ object Reminder {
         val title = when {
             day.saved -> texts.getString(R.string.amount_saved, amount)
             day.opened -> texts.getString(R.string.notify_save, amount)
-            else -> texts.getString(R.string.reminder_text)
+            else -> texts.getString(R.string.open_todays)
         }
         val line = when {
             stats.streak > 1 && !day.saved -> texts.getString(R.string.notify_streak, stats.streak.toString())

@@ -18,7 +18,6 @@
     <string name="plan_light">Halka</string>
     <string name="plan_classic">Classic</string>
     <string name="plan_double">Double</string>
-    <string name="plan_custom">Apna</string>
     <string name="amount_range">%1$s se %2$s tak</string>
     <plurals name="days_count">
         <item quantity="one">%1$s din</item>
@@ -44,25 +43,24 @@
     <string name="total_saved">Kul bachat</string>
     <string name="day_of_challenge">Din %1$s / %2$s</string>
     <string name="tap_to_open">Tap karke kholo</string>
-    <string name="day_of_year">Saal ka din %1$s</string>
     <string name="amount_saved">%1$s bach gaye</string>
     <string name="confirm_saved">%1$s bacha liye</string>
     <plurals name="days_pending">
-        <item quantity="one">%1$s din pending</item>
-        <item quantity="other">%1$s din pending</item>
+        <item quantity="one">%1$s din baaki</item>
+        <item quantity="other">%1$s din baaki</item>
     </plurals>
     <string name="entry_removed">Entry wapas li.</string>
     <string name="status_saved">Saved</string>
-    <string name="status_pending">Pending</string>
+    <string name="status_pending">Baaki</string>
     <string name="kept_in">Kahan rakha</string>
     <string name="share_progress">Apni progress share karo</string>
     <string name="share">Share karo</string>
     <string name="share_failed">Photo nahi ban paayi.</string>
     <string name="share_done">challenge poora</string>
     <string name="share_saved_and_done">bacha liye, challenge %1$s poora</string>
-    <string name="share_days">Din poore</string>
-    <string name="share_best_streak">Best streak</string>
-    <string name="share_motto">Ek random din, utni hi bachat</string>
+    <string name="share_days">Challenge</string>
+    <string name="share_best_streak">Sabse zyada lagataar</string>
+    <string name="share_motto">Roz naya amount</string>
     <string name="color_green">Green</string>
     <string name="color_dark">Dark</string>
     <string name="color_white">White</string>
@@ -75,12 +73,12 @@
     <string name="chart_so_far">Ab tak</string>
     <string name="chart_year">Poora saal</string>
     <string name="chart_months">Mahine</string>
-    <string name="consistency">Niyamit</string>
+    <string name="consistency">Din poore</string>
     <plurals name="consistency_text">
         <item quantity="one">%1$s mein se %2$s din</item>
         <item quantity="other">%1$s mein se %2$s din</item>
     </plurals>
-    <string name="streak">Streak</string>
+    <string name="streak">Lagataar din</string>
     <plurals name="streak_best">
         <item quantity="one">Best %1$s din</item>
         <item quantity="other">Best %1$s din</item>
@@ -128,7 +126,6 @@
     <string name="update_text">App thodi der ke liye phir se shuru hoga. Aapki saving waisi hi rahegi.</string>
     <string name="update_restart">Abhi restart karein</string>
     <string name="turn_off">Band karo</string>
-    <string name="reminder_text">Aaj ka din kholo</string>
     <string name="reminder_set">Reminder %1$s par set hai.</string>
     <string name="reminder_channel">Roz ka reminder</string>
     <string name="notifications_denied">Notification band hai. Phone ki settings mein on karo.</string>
@@ -190,7 +187,7 @@
     <string name="share_app_text">365 din, roz thodi bachat. 365Saver try karo:</string>
     <string name="rate_app">Rating do</string>
     <string name="notify_save">Aaj %1$s bachana hai</string>
-    <string name="notify_streak">%1$s din ki streak chal rahi hai. Aaj bhi jaari rakho.</string>
+    <string name="notify_streak">Lagataar %1$s din ho gaye. Aaj bhi jaari rakho.</string>
     <string name="notify_plain">Dekho aaj kitna bachana hai.</string>
     <string name="notify_open">Kholo</string>
     <string name="notify_later">1 ghante baad</string>
@@ -208,12 +205,10 @@
     <string name="from_today">Aaj se</string>
     <string name="from_tomorrow">Kal se</string>
     <string name="up_to">%1$s tak</string>
-    <string name="smallest_day">Chhota din</string>
-    <string name="biggest_day">Bada din</string>
     <string name="custom_title">Din ka zyada se zyada?</string>
     <string name="starting_soon">Shuru hone wala hai</string>
     <string name="tomorrow">Kal</string>
-    <string name="first_day_on">%1$s ko pehla din khulega</string>
+    <string name="first_day_on">%1$s ko pehla amount khulega</string>
     <string name="start_today">Aaj hi shuru karo</string>
     <string name="close">Band karo</string>
     <!-- Monday first. -->
@@ -242,7 +237,7 @@
         <item quantity="one">%1$s saved</item>
         <item quantity="other">%1$s saved</item>
     </plurals>
-    <string name="count_pending">%1$s pending</string>
+    <string name="count_pending">%1$s baaki</string>
     <string name="could_up_to">%1$s tak ban sakta hai</string>
     <string name="edit">Badlo</string>
     <string name="edit_goal">Goal badlo</string>
@@ -309,4 +304,5 @@
     <string name="help_goal_fill">Bachat badhegi to tasveer bharegi</string>
     <string name="help_goal_when">Kab tak poora hoga, yahan dikhega</string>
     <string name="how_changed">Kam ya zyada bachaya? \"Amount badlo\" dabakar likho.</string>
+    <string name="part_of">%2$s mein se %1$s</string>
 </resources>
