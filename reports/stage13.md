@@ -36,7 +36,7 @@ Looked up in the finished, unsigned release APK:
 - The upload task ran without a signing key and reported "Mapping file uploaded". It is part of `bundleRelease`, the task behind Generate Signed App Bundle.
 - The signed bundle itself was not built. A readable crash report in the Firebase console was not checked.
 - The build needs internet, because it stops when the upload fails. `-PnoUpload` leaves the upload out for a build that is only looked at.
-- Android Studio must use Java 21 for Gradle, not its own Java 25: Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK.
+- Android Studio must use Java 21 for Gradle, not its own Java 25. This project is already set to 21. The setting is in Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK.
 
 ## 4. The phone
 
