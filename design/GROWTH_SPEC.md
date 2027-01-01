@@ -23,7 +23,7 @@ so screens never call Firebase directly and tests use a fake.
 
 - The advertising ID is not collected by Analytics: switch it off, and switch ad personalisation signals off.
 - Crashlytics: upload the R8 mapping file for release builds. Debug builds send nothing.
-- Settings gets one new switch "Share usage data" (all three languages) with one line: "Helps fix problems. Never includes
+- (Hidden since January 2027: the switch is no longer shown, only the default by region counts.) Settings gets one new switch "Share usage data" (all three languages) with one line: "Helps fix problems. Never includes
   your amounts." It controls Analytics and Crashlytics.
   Default: on. Default off when the phone's region or the country chosen in the app is in the EEA, the UK or Switzerland.
 

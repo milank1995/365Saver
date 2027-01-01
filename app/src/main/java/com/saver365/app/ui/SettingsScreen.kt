@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.saver365.app.R
 import com.saver365.app.ads.DebugTools
 import com.saver365.app.growth.Tap
-import com.saver365.app.growth.sharesUsage
 import com.saver365.app.logic.BASE_MAX
 import com.saver365.app.logic.DOUBLE_MAX
 import com.saver365.app.logic.LIGHT_MAX
@@ -105,11 +104,6 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         Line()
         ItemRow(R.drawable.ic_vibration, Accent.GREEN, stringResource(R.string.vibration), null, Modifier.switchable(Tap.VIBRATION, settings.vibration) { vm.setVibration(it) }) {
             OnOff(settings.vibration)
-        }
-        Line()
-        val shares = sharesUsage(settings, vm.phoneCountry)
-        ItemRow(R.drawable.ic_chart, Accent.TEAL, stringResource(R.string.usage_data), stringResource(R.string.usage_data_text), Modifier.switchable(Tap.USAGE_DATA, shares) { vm.setShareUsage(it) }) {
-            OnOff(shares)
         }
         // Google says where the consent question must stay in reach.
         if (vm.ads.needsChoices) {

@@ -36,7 +36,7 @@ data class Settings(
     val shareAmount: Boolean = false,
     val shareColor: CardColor = CardColor.GREEN,
     val vibration: Boolean = true,
-    /** "Share usage data". Null until the user touched the switch; then the region decides, see sharesUsage. */
+    /** Usage data. The switch for it is hidden. Null: the region decides, see sharesUsage. A choice made while the switch was there still counts. */
     val shareUsage: Boolean? = null,
     /** What was already reported as reached for the first time, see Milestones.kt. */
     val counted: Set<String> = emptySet(),

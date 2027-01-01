@@ -135,7 +135,8 @@ text keys in English. Before a big change to the design or the rules, say what y
   notifications, the reminder comes back switched off.
 - Usage data (`growth/`): off by default when the phone's region or the chosen country is in the EEA, the UK or Switzerland. Off means that nothing
   at all is sent, so Remote Config is not fetched then either. A choice that was made stays after "Delete all data" and wins over a backup file.
-- A tap on the switch "Share usage data" itself is never reported: before it is on, nothing may be sent.
+- The switch "Share usage data" is hidden since January 2027, because the owner asked for it. The region decides (`sharesUsage`); a choice made before still counts.
+  The privacy policy still describes the switch.
 - `streak_7` and the like are sent once per phone (`Settings.counted`), `challenge_complete` once per challenge.
 - Share card (`ShareScreen.kt`): a 1080 x 1350 PNG in the cache folder, shared through FileProvider, no permission. The
   amount is hidden by default. Its % counts saved days, like the figures below it, with one decimal so that the first days are

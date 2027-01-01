@@ -115,8 +115,6 @@
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>
     <string name="vibration">वाइब्रेशन</string>
-    <string name="usage_data">इस्तेमाल का डेटा भेजें</string>
-    <string name="usage_data_text">गड़बड़ियाँ ठीक करने में मदद करता है। आपकी रकम कभी नहीं जाती।</string>
     <string name="reminder">रिमाइंडर</string>
     <string name="reminder_question">रोज़ याद दिलाएँ?</string>
     <string name="reminder_start">हाँ, याद दिलाएँ</string>
@@ -176,7 +174,7 @@
     <string name="how_missed">कोई दिन छूट जाए तो कैलेंडर में बाद में भरें।</string>
     <string name="privacy">प्राइवेसी</string>
     <string name="privacy_phone">आपकी रकम, लक्ष्य और तारीखें इसी फ़ोन में रहती हैं। Google बैकअप चालू हो तो आपके अपने Google खाते में भी। हमारे पास कभी नहीं आतीं।</string>
-    <string name="privacy_usage">“इस्तेमाल का डेटा भेजें” चालू हो तो Google Firebase को यह जाता है: कौन से पेज, बटन और विकल्प इस्तेमाल हुए, क्रैश की रिपोर्ट, फ़ोन का मॉडल, Android वर्शन और भाषा, इंस्टॉल का एक रैंडम नंबर, इंटरनेट पते से मोटे तौर पर जगह, और ऐप कहाँ से इंस्टॉल हुआ। इसे सेटिंग में बंद कर सकते हैं।</string>
+    <string name="privacy_usage">गड़बड़ियाँ ढूँढने के लिए Google Firebase को यह जाता है: कौन से पेज, बटन और विकल्प इस्तेमाल हुए, क्रैश की रिपोर्ट, फ़ोन का मॉडल, Android वर्शन और भाषा, इंस्टॉल का एक रैंडम नंबर, इंटरनेट पते से मोटे तौर पर जगह, और ऐप कहाँ से इंस्टॉल हुआ। यूरोप (EEA), UK और स्विट्ज़रलैंड में यह बंद है।</string>
     <string name="privacy_ads">विज्ञापन Google AdMob से आते हैं। इसके लिए Google फ़ोन की विज्ञापन ID और मोटे तौर पर उसकी जगह इस्तेमाल करता है। आपकी बचत की जानकारी इसमें कभी नहीं जाती।</string>
     <string name="privacy_choices">प्राइवेसी के विकल्प</string>
     <string name="privacy_no_bank">ऐप आपके बैंक से नहीं जुड़ता और पैसा नहीं रखता।</string>

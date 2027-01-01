@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** The only way to Firebase. Screens and the view model know nothing else, and tests use a fake. Nothing here may throw or make the app wait. */
 interface Growth {
-    /** Follows the switch "Share usage data". Until the first call nothing is sent. */
+    /** Follows `sharesUsage`. Until the first call nothing is sent. */
     fun allow(on: Boolean)
     /** Starts Firebase, which takes a while: after the first page, and not on the main thread. True when it was started by this call. */
     fun begin(): Boolean

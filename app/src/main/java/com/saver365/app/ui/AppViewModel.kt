@@ -703,7 +703,6 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         buzz(Buzz.SAVED, s.settings.copy(vibration = on))
     }
 
-    fun setShareUsage(on: Boolean) = write { repository.updateSettings { it.copy(shareUsage = on) } }
 
     fun setShareAmount(show: Boolean) = write { repository.updateSettings { it.copy(shareAmount = show) } }
     fun setShareColor(color: CardColor) = write { repository.updateSettings { it.copy(shareColor = color) } }
