@@ -42,6 +42,6 @@ A change of the theme inside the app is told to Android at once.
   on Android 8 splash and main pages right, the rest was not reached.
 - The no internet page on a small screen, and that the falling coin of the splash looks as before.
 - Tapping "Full privacy policy", and the Privacy panel without internet. Its text is part of the app.
-- The phone: it still has the version of stage 11, with the old address that leads nowhere.
+- The phone: it got this version as an update (debug build); the savings file was identical before and after. The app was not opened or tested there.
 
 Pictures in `reports/stage12/` are all from before the fixes.
