@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -30,6 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.testing.FakeAppUpdateManager
@@ -38,12 +45,14 @@ import com.google.android.play.core.review.ReviewInfo
 import com.google.android.play.core.review.ReviewManager
 import com.google.android.play.core.review.testing.FakeReviewManager
 import com.google.android.ump.ConsentDebugSettings
+import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 import com.saver365.app.SaverApp
 import com.saver365.app.growth.FirebaseGrowth
 import com.saver365.app.growth.OWN_UNITS
 import com.saver365.app.growth.Remote
 import com.saver365.app.growth.StrictOnline
+import com.saver365.app.ui.findActivity
 
 /** The debug menu: hold the version line at the end of Settings. Only in the debug build, and in English only. Choices count from the next start. */
 object DebugTools {
@@ -130,7 +139,7 @@ object DebugTools {
         Line("strict", "Strict online", "off", "medium", "hard"),
         Line("announcement", "Announcement", "off", "test-1", "test-2"),
         Line("start", "Start of the app", "normal", "slow"),
-        Line("days", "Saved days first", "needed", "skip"),
+        Line("days", "Saved days before ads", "skip", "needed"),
         Line("region", "Consent test region", "real", "EEA", "elsewhere"),
         Line("answer", "Answer to a request", "real", "no ad", "error", "no answer"),
         Line("store", "Google Play", "real", "rating", "optional update", "demanded update"),
@@ -152,13 +161,53 @@ object DebugTools {
                 }
                 Row("Forget the consent answer") { UserMessagingPlatform.getConsentInformation(context).reset() }
                 Row("Firebase says now: strict online off") { ((context.applicationContext as SaverApp).growth as? FirebaseGrowth)?.strictArrived(StrictOnline()) }
-                Row("Restart the app now") {
-                    store.edit(commit = true) {}
-                    context.startActivity(Intent.makeRestartActivityTask(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.component))
-                    Runtime.getRuntime().exit(0)
-                }
+                Row("Show the ad at the start now") { context.findActivity()?.let(::showAppOpen) }
+                Row("Show a video now (no reward)") { context.findActivity()?.let(::showVideo) }
+                Row("Restart the app now") { context.findActivity()?.let(::restart) }
             }
         }
+    }
+
+    /** Ads need Google's consent answer from an earlier start. It is fetched here, so that the ads come right after this restart. */
+    private fun restart(activity: Activity) {
+        store.edit(commit = true) {}
+        // The limits for one day start again.
+        activity.getSharedPreferences("phone", Context.MODE_PRIVATE).edit(commit = true) {
+            listOf("video_day", "video_count", "splash_ad_day", "splash_ad_count", "ad_click_day", "ad_click_count", "ad_click_at").forEach { remove(it) }
+        }
+        val again = {
+            activity.startActivity(Intent.makeRestartActivityTask(activity.packageManager.getLaunchIntentForPackage(activity.packageName)!!.component))
+            Runtime.getRuntime().exit(0)
+        }
+        if (choice("ads") == "off") return again()
+        say(activity, "Asking Google for the consent, then restarting")
+        val request = ConsentRequestParameters.Builder().setConsentDebugSettings(consentSettings(activity)).build()
+        UserMessagingPlatform.getConsentInformation(activity).requestConsentInfoUpdate(
+            activity, request, { UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { again() } },
+            { say(activity, "No consent answer, so no ads: ${it.message}"); Handler(Looper.getMainLooper()).postDelayed({ again() }, 3000) },
+        )
+    }
+
+    private fun say(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+
+    private fun withAds(activity: Activity, then: () -> Unit) {
+        say(activity, "Loading a test ad")
+        MobileAds.initialize(activity) { activity.runOnUiThread(then) }
+    }
+
+    /** Always Google's test ads, whatever is chosen above. */
+    private fun showAppOpen(activity: Activity) = withAds(activity) {
+        AppOpenAd.load(activity, AdKind.APP_OPEN.testUnit, AdRequest.Builder().build(), object : AppOpenAd.AppOpenAdLoadCallback() {
+            override fun onAdLoaded(ad: AppOpenAd) { ad.show(activity) }
+            override fun onAdFailedToLoad(error: LoadAdError) { say(activity, "No ad: ${error.message}") }
+        })
+    }
+
+    private fun showVideo(activity: Activity) = withAds(activity) {
+        RewardedAd.load(activity, AdKind.REWARDED.testUnit, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+            override fun onAdLoaded(ad: RewardedAd) { ad.show(activity) { say(activity, "Watched to the end. Nothing was changed.") } }
+            override fun onAdFailedToLoad(error: LoadAdError) { say(activity, "No video: ${error.message}") }
+        })
     }
 
     @Composable

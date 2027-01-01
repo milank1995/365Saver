@@ -39,6 +39,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - When the PC is short of memory (emulator and Android Studio open) a build dies with "daemon disappeared". Then add
   `"-Dorg.gradle.jvmargs=-Xmx1800m -XX:MaxMetaspaceSize=700m" -Pkotlin.compiler.execution.strategy=in-process --max-workers=3`.
 - Debug menu, only in the debug build: hold the version line at the end of Settings. Ads, JSON settings, strict online, announcement, slow start, consent region, "no ad", rating, updates.
+  "Restart the app now" in it first gets the consent answer, so that ads come right after it. Two lines show a test ad at once.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
   on their own phone.
