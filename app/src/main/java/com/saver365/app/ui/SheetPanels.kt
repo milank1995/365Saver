@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
-import com.saver365.app.growth.Remote
 import com.saver365.app.growth.Tap
 import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Engine
@@ -319,7 +318,7 @@ fun LighterPlanPanel(vm: AppViewModel, state: UiState, stats: Stats) {
 @Composable
 fun VideoPanel(vm: AppViewModel) {
     val activity = LocalContext.current.findActivity()
-    PanelHead(R.drawable.ic_play, Accent.ORANGE, stringResource(R.string.video_title), stringResource(R.string.video_text))
+    PanelHead(R.drawable.ic_play, Accent.ORANGE, stringResource(R.string.video_title), stringResource(R.string.video_text) + " " + countResource(R.plurals.video_per_day, vm.videosPerDay))
     PrimaryButton(Tap.VIDEO_WATCH, stringResource(R.string.video_watch), icon = R.drawable.ic_play) { if (activity != null) vm.watchVideo(activity) }
     SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
 }
@@ -332,6 +331,12 @@ fun UpdatePanel(vm: AppViewModel) {
         vm.updates.install()
     }
     SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
+}
+
+@Composable
+fun AnnouncementPanel(vm: AppViewModel, panel: Panel.Announcement) {
+    PanelHead(R.drawable.ic_notifications_fill, Accent.GREEN, panel.title.ifEmpty { stringResource(R.string.app_name) }, panel.message.ifEmpty { null })
+    PrimaryButton(Tap.OK, stringResource(R.string.got_it)) { vm.panel = null }
 }
 
 @Composable
@@ -355,7 +360,7 @@ fun PrivacyPanel(vm: AppViewModel) {
     PanelHead(R.drawable.ic_shield, Accent.GREEN, stringResource(R.string.privacy))
     Point(R.drawable.ic_phone, Accent.BLUE, stringResource(R.string.privacy_phone))
     Point(R.drawable.ic_chart, Accent.TEAL, stringResource(R.string.privacy_usage))
-    if (vm.ads.isOn(Remote.ADS_ENABLED)) Point(R.drawable.ic_public, Accent.ORANGE, stringResource(R.string.privacy_ads))
+    if (vm.growth.values.ads.adsEnabled) Point(R.drawable.ic_public, Accent.ORANGE, stringResource(R.string.privacy_ads))
     Point(R.drawable.ic_bank, Accent.VIOLET, stringResource(R.string.privacy_no_bank))
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
     val context = LocalContext.current

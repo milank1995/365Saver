@@ -14,17 +14,14 @@ plugins {
 // Crashlytics needs the mapping file to show readable names. It is sent to Firebase only when asked for: gradlew ... -PuploadMapping
 val uploadMapping = providers.gradleProperty("uploadMapping").isPresent
 
-// AdMob: the IDs of the owner. Only the release build uses them; the debug and check builds always use Google's official test IDs.
+// AdMob: only the release build uses the app ID of the owner and real ads; the debug and check builds always use Google's official test IDs.
+// The IDs of the ads themselves are in RemoteValues.kt, because Remote Config can change them.
 val adMobApp = "ca-app-pub-8262479902787896~6322629366"
-val adMobBanner = "ca-app-pub-8262479902787896/5301191732"
-val adMobRewarded = "ca-app-pub-8262479902787896/8815620282"
-val testAds = listOf("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/9214589741", "ca-app-pub-3940256099942544/5224354917")
-val realAds = listOf(adMobApp, adMobBanner, adMobRewarded)
+val adMobTestApp = "ca-app-pub-3940256099942544~3347511713"
 
-fun ApplicationVariantDimension.adIds(ids: List<String>) {
-    manifestPlaceholders["adMobApp"] = ids[0]
-    buildConfigField("String", "AD_BANNER", "\"${ids[1]}\"")
-    buildConfigField("String", "AD_REWARDED", "\"${ids[2]}\"")
+fun ApplicationVariantDimension.ads(real: Boolean) {
+    manifestPlaceholders["adMobApp"] = if (real) adMobApp else adMobTestApp
+    buildConfigField("boolean", "REAL_ADS", real.toString())
 }
 
 android {
@@ -35,17 +32,17 @@ android {
         applicationId = "com.saver365.app" // Permanent after the first Play Store release.
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
+        versionCode = 8
         versionName = "1.0.0"
         buildConfigField("boolean", "SENDS_USAGE", "true")
         buildConfigField("boolean", "TEST_CRASH", "false")
-        adIds(testAds)
+        ads(real = false)
     }
     buildTypes {
         // Never sends anything to Firebase.
         debug { buildConfigField("boolean", "SENDS_USAGE", "false") }
         release {
-            adIds(realAds)
+            ads(real = true)
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -57,7 +54,7 @@ android {
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "TEST_CRASH", "true")
-            adIds(testAds)
+            ads(real = false)
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadMapping }
         }
     }

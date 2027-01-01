@@ -29,7 +29,14 @@
     <string name="swapped">%1$s ki jagah %2$s mila. Bada amount baad mein aayega.</string>
     <string name="smaller_video">Chhota: video</string>
     <string name="video_title">Ek aur chhota amount?</string>
-    <string name="video_text">Is mahine ke 3 chhote amount ho chuke hain. Ek ad video poora dekhein, to aaj ek aur chhota amount milega. Aisa din mein ek baar ho sakta hai.</string>
+    <string name="video_text">Is mahine ke 3 chhote amount ho chuke hain. Ek ad video poora dekhein, to aaj ek aur chhota amount milega.</string>
+    <plurals name="video_per_day">
+        <item quantity="one">Aisa din mein ek baar ho sakta hai.</item>
+        <item quantity="other">Aisa din mein %s baar ho sakta hai.</item>
+    </plurals>
+    <string name="offline_title">Internet chahiye</string>
+    <string name="offline_text">Aapki saving is phone mein safe hai.</string>
+    <string name="try_again">Phir try karein</string>
     <string name="video_watch">Video dekhein</string>
     <string name="video_failed">Video nahi dikhaya ja saka. Baad mein phir try karein.</string>
     <string name="start_challenge">Shuru karo</string>

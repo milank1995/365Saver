@@ -7,10 +7,40 @@ import androidx.core.content.edit
 class PhoneNotes(context: Context) {
     private val store = context.getSharedPreferences("phone", Context.MODE_PRIVATE)
 
-    /** The day of the last smaller amount for a video; there is one a day. */
-    var videoDay: Long
-        get() = store.getLong("video_day", -1)
-        set(value) = store.edit { putLong("video_day", value) }
+    /** Counts something for one day only. The next day, or after a change of the date, it starts from 0 again. */
+    inner class PerDay(private val dayKey: String, private val countKey: String) {
+        fun on(day: Long): Int = if (store.getLong(dayKey, -1) == day) store.getInt(countKey, 1) else 0
+        fun add(day: Long) {
+            val count = on(day) + 1
+            store.edit { putLong(dayKey, day); putInt(countKey, count) }
+        }
+    }
+
+    /** Smaller amounts for a video. */
+    val videos = PerDay("video_day", "video_count")
+    /** Ads at the start of the app. */
+    val splashAds = PerDay("splash_ad_day", "splash_ad_count")
+    val adClicks = PerDay("ad_click_day", "ad_click_count")
+
+    /** When an ad was tapped last, in milliseconds. */
+    var lastAdClick: Long
+        get() = store.getLong("ad_click_at", 0)
+        set(value) = store.edit { putLong("ad_click_at", value) }
+
+    /** The announcement that was shown last. */
+    var announced: String
+        get() = store.getString("announced", null).orEmpty()
+        set(value) = store.edit { putString("announced", value) }
+
+    /** When there was internet for the last time, in milliseconds. 0 when that is not known. */
+    var lastOnline: Long
+        get() = store.getLong("last_online", 0)
+        set(value) = store.edit { putLong("last_online", value) }
+
+    /** The theme of the app. The first picture needs it before the settings are read. */
+    var theme: ThemeMode
+        get() = ThemeMode.entries.find { it.name == store.getString("theme", null) } ?: ThemeMode.SYSTEM
+        set(value) = store.edit { putString("theme", value.name) }
 
     /** The day of the last rating question. */
     var reviewDay: Long

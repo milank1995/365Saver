@@ -275,7 +275,7 @@ private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, r
         val left = vm.swapsLeft(state.settings)
         val smaller = c.smallerDays(i).isNotEmpty()
         val offer = left == 0 && smaller && vm.mayOfferVideo()
-        if (offer) LaunchedEffect(Unit) { vm.video.prepare() }
+        if (offer) LaunchedEffect(Unit) { vm.prepareVideo() }
         if (offer && vm.video.ready) CornerButton(Tap.SMALLER_VIDEO, stringResource(R.string.smaller_video), R.drawable.ic_play) { vm.panel = Panel.VideoOffer }
         else CornerButton(Tap.SMALLER, stringResource(R.string.smaller) + " ($left)", R.drawable.ic_down, left > 0 && smaller, vm::swapToday)
     }

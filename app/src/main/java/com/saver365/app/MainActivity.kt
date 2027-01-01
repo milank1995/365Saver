@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -19,13 +20,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import com.saver365.app.ads.OpenedFrom
 import com.saver365.app.growth.Event
 import com.saver365.app.reminder.Reminder
 import com.saver365.app.ui.App
 import com.saver365.app.ui.AppViewModel
 import com.saver365.app.ui.ProvideTexts
+import com.saver365.app.widget.TodayWidget
 import java.time.LocalDate
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 
 /** AppCompatActivity is needed to store the language on Android 12 and older. */
@@ -49,9 +54,14 @@ class MainActivity : AppCompatActivity() {
         val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
         super.onCreate(savedInstanceState)
+        if (!viewModel.opened) viewModel.from = openedFrom(savedInstanceState != null)
+        app.wasOpen = true
         if (savedInstanceState == null) cameFrom(intent)
         show(resources.configuration)
-        lifecycleScope.launch { viewModel.openAds(this@MainActivity) }
+        // Android's own first picture has the same plain colour as ours. It goes away at once, without moving.
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
+        lifecycleScope.launch { viewModel.openApp(this@MainActivity) }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.watchInternet() } }
         setContent { ProvideTexts(configuration, app.pickedLanguage) { App(viewModel) } }
     }
 
@@ -61,9 +71,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Opening the app again from the list of recent apps brings the old intent back; that does not count. */
+    private fun fromHistory(intent: Intent) = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+
+    private fun openedFrom(restored: Boolean): OpenedFrom = when {
+        restored || app.wasOpen -> OpenedFrom.BACK
+        fromHistory(intent) -> OpenedFrom.ICON
+        intent.getBooleanExtra(Reminder.EXTRA_OPENED, false) -> OpenedFrom.REMINDER
+        intent.getBooleanExtra(TodayWidget.EXTRA_OPENED, false) -> OpenedFrom.WIDGET
+        else -> OpenedFrom.ICON
+    }
+
     private fun cameFrom(intent: Intent) {
-        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!again && intent.getBooleanExtra(Reminder.EXTRA_OPENED, false)) app.growth.send(Event.reminderOpened)
+        if (!fromHistory(intent) && intent.getBooleanExtra(Reminder.EXTRA_OPENED, false)) app.growth.send(Event.reminderOpened)
         // For check 8 in design/GROWTH_SPEC.md. Only the build type "check" has it.
         if (BuildConfig.TEST_CRASH && intent.getBooleanExtra("test_crash", false)) throw IllegalStateException("Test crash")
     }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -50,7 +51,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.saver365.app.R
 import com.saver365.app.ads.Banner
 import com.saver365.app.ads.BannerState
-import com.saver365.app.growth.Remote
+import com.saver365.app.ads.Cap
+import com.saver365.app.growth.AdsConfig
+import com.saver365.app.growth.BannerPlace
 import kotlinx.coroutines.flow.first
 import kotlin.random.Random
 
@@ -58,25 +61,35 @@ import kotlin.random.Random
 private val LINE = 1.dp
 private val GAP = 12.dp
 
-/** The main pages, each with its own key in Remote Config. All other pages never have a banner. */
-fun bannerKey(screen: Screen): Remote? = when (screen) {
-    Screen.TODAY -> Remote.ADS_BANNER_TODAY
-    Screen.CALENDAR -> Remote.ADS_BANNER_CALENDAR
-    Screen.PROGRESS -> Remote.ADS_BANNER_PROGRESS
-    Screen.GOAL -> Remote.ADS_BANNER_GOAL
-    Screen.SETTINGS -> Remote.ADS_BANNER_SETTINGS
+/** The main pages, each with its own entry in Remote Config. All other pages never have a banner. */
+fun bannerEntry(ads: AdsConfig, screen: Screen): BannerPlace? = when (screen) {
+    Screen.TODAY -> ads.today
+    Screen.CALENDAR -> ads.calendar
+    Screen.PROGRESS -> ads.progress
+    Screen.GOAL -> ads.goal
+    Screen.SETTINGS -> ads.settings
     else -> null
 }
 
-/** The banner of this session, or null when it has none. It lives above the pages and stays the same on all of them. */
+fun bannerPlace(vm: AppViewModel, screen: Screen): BannerPlace? = bannerEntry(vm.growth.values.ads, screen)?.let(vm.ads::place)
+
+/** The banners of this session by unit id, empty when it has none. They live above the pages, and pages with the same unit id share one. */
 @Composable
-fun rememberBanner(vm: AppViewModel): Banner? {
-    if (vm.ads.hasSlot != true) return null
+fun rememberBanners(vm: AppViewModel): Map<String, Banner> {
+    if (vm.ads.hasSlot != true) return emptyMap()
+    val units = remember { Screen.entries.mapNotNull { bannerPlace(vm, it)?.unitId }.distinct() }
+    return units.mapNotNull { unit -> key(unit) { rememberBanner(vm, unit) }?.let { unit to it } }.toMap()
+}
+
+@Composable
+private fun rememberBanner(vm: AppViewModel, unitId: String): Banner? {
     val activity = LocalContext.current.findActivity() ?: return null
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }.value.toInt()
-    val banner = remember(activity, width) { Banner(activity, vm.ads, width) }
+    val banner = remember(activity, width) { Banner(activity, vm.ads, unitId, width) }
     val life = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(banner) { banner.run { life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) } } }
+    val capped = vm.ads.cap != Cap.NONE
+    if (capped) LaunchedEffect(banner) { banner.stop() }
+    else if (banner.wanted) LaunchedEffect(banner) { banner.run { life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) } } }
     LifecycleResumeEffect(banner) {
         banner.resume()
         onPauseOrDispose { banner.pause() }
@@ -91,7 +104,7 @@ fun slotHeight(banner: Banner): Dp = with(LocalDensity.current) { banner.heightP
 
 /** The place of the banner at the very bottom. It keeps its size, whatever is in it. While it is not [shown] it takes no space, but the ad stays loaded. */
 @Composable
-fun BannerSlot(banner: Banner, covered: Boolean, modifier: Modifier, shown: () -> Boolean) {
+fun BannerSlot(banner: Banner, shimmer: Boolean, covered: Boolean, modifier: Modifier, shown: () -> Boolean) {
     val height = with(LocalDensity.current) { banner.heightPx.toDp() }
     val view = banner.view
     val hidden = covered || !shown()
@@ -107,7 +120,7 @@ fun BannerSlot(banner: Banner, covered: Boolean, modifier: Modifier, shown: () -
         Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
             val here by animateFloatAsState(if (banner.state == BannerState.SHOWN) 1f else 0f, if (LocalMotion.current) tween(150) else snap(), label = "ad")
             if (here < 1f) {
-                if (banner.state == BannerState.TIP) Tip() else Shimmer(moving = !hidden && banner.state == BannerState.LOADING)
+                if (banner.state == BannerState.TIP) Tip() else Shimmer(moving = shimmer && !hidden && banner.state == BannerState.LOADING)
             }
             if (view != null) {
                 AndroidView({ (view.parent as? ViewGroup)?.removeView(view); view }, Modifier.graphicsLayer { alpha = here })

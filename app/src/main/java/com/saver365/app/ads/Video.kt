@@ -12,7 +12,6 @@ import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
-import com.saver365.app.BuildConfig
 
 /** Google throws a loaded video away after an hour. */
 private const val GOOD_FOR_MS = 55 * 60_000L
@@ -27,7 +26,7 @@ class Video(private val context: Context, private val ads: Ads) {
     private var loading = false
 
     /** Call it while the button may be shown. */
-    suspend fun prepare() {
+    suspend fun prepare(unitId: String) {
         if (ad != null && SystemClock.elapsedRealtime() - loadedAt < GOOD_FOR_MS) return
         ad = null
         ready = false
@@ -35,7 +34,7 @@ class Video(private val context: Context, private val ads: Ads) {
         loading = true
         try { ads.awaitStart() } finally { loading = false }
         loading = true
-        RewardedAd.load(context, BuildConfig.AD_REWARDED, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+        RewardedAd.load(context, unitFor(AdKind.REWARDED, unitId), AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
             override fun onAdLoaded(loaded: RewardedAd) {
                 ad = loaded
                 loadedAt = SystemClock.elapsedRealtime()
@@ -56,6 +55,7 @@ class Video(private val context: Context, private val ads: Ads) {
         video.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() = onClosed(true)
             override fun onAdFailedToShowFullScreenContent(error: AdError) = onClosed(false)
+            override fun onAdClicked() = ads.clicked()
         }
         video.show(activity) { onEarned() }
     }

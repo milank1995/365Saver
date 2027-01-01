@@ -1,0 +1,2 @@
+<!-- Android 12 and newer: the system shows only the plain colour, then the app draws its own first picture. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#00000000" /></shape>

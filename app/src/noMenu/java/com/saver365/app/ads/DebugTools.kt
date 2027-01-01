@@ -16,7 +16,8 @@ object DebugTools {
     fun reviews(context: Context): ReviewManager? = null
     fun updates(context: Context): AppUpdateManager? = null
     fun load(context: Context) = Unit
-    fun isOn(key: Remote): Boolean? = null
+    const val slowStartMs = 0L
+    fun json(key: Remote): String? = null
     fun consentSettings(context: Context): ConsentDebugSettings? = null
     fun entry(modifier: Modifier): Modifier = modifier
     @Composable fun Menu() = Unit

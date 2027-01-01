@@ -7,9 +7,11 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.saver365.app.BuildConfig
+import com.saver365.app.ads.DebugTools
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The manifest switches all collection off, so nothing leaves the phone before [allow] was called with true. Debug builds never send. */
 class FirebaseGrowth(context: Context) : Growth {
@@ -23,7 +25,10 @@ class FirebaseGrowth(context: Context) : Growth {
     private val waiting = mutableListOf<() -> Unit>()
 
     private val known = CompletableDeferred<Unit>()
-    @Volatile private var values: Map<Remote, Any> = emptyMap()
+    /** Until something was read, and always while nothing may be sent, the defaults of the app count. */
+    @Volatile override var values = RemoteValues.read(DebugTools::json)
+        private set
+    override val strict = MutableStateFlow(values.strict)
 
     @Synchronized
     override fun allow(on: Boolean) {
@@ -40,6 +45,7 @@ class FirebaseGrowth(context: Context) : Growth {
             // What was kept for later must not go out when the switch comes back on.
             crashes.deleteUnsentReports()
             if (before == true) analytics.resetAnalyticsData()
+            use(RemoteValues.read(DebugTools::json))
             known.complete(Unit)
         }
         waiting.clear()
@@ -67,20 +73,26 @@ class FirebaseGrowth(context: Context) : Growth {
         Dispatchers.IO.asExecutor().execute {
             runCatching {
                 if (!known.isCompleted) {
-                    values = Remote.entries.mapNotNull { key ->
-                        val value = config.getValue(key.key)
-                        if (value.source != FirebaseRemoteConfig.VALUE_SOURCE_REMOTE) return@mapNotNull null
-                        // A value of the wrong kind is ignored.
-                        runCatching { key to if (key.default is Boolean) value.asBoolean() else value.asLong() }.getOrNull()
-                    }.toMap()
+                    use(stored())
                 }
             }
             known.complete(Unit)
-            runCatching { config.fetchAndActivate() }
+            runCatching { config.fetchAndActivate().addOnSuccessListener { strictArrived(stored().strict) } }
         }
     }
 
+    /** What was fetched last. Firebase keeps it on the phone. */
+    private fun stored() = RemoteValues.read { key ->
+        DebugTools.json(key) ?: config.getValue(key.key).takeIf { it.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE }?.asString()
+    }
+
+    private fun use(new: RemoteValues) {
+        values = new
+        strict.value = new.strict
+    }
+
+    /** Only switching it off counts at once. Also called from the debug menu. */
+    fun strictArrived(new: StrictOnline) { if (!new.enabled) strict.value = new }
+
     override suspend fun ready() = known.await()
-    override fun isOn(key: Remote): Boolean = (values[key] ?: key.default) as Boolean
-    override fun number(key: Remote): Long = (values[key] ?: key.default) as Long
 }

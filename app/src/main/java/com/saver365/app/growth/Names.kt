@@ -21,9 +21,12 @@ enum class Page(override val id: String) : Name {
     PANEL_CUSTOM_PLAN("panel_custom_plan"), PANEL_DAY("panel_day"), PANEL_EXTRA("panel_extra"), PANEL_WITHDRAWAL("panel_withdrawal"),
     PANEL_GOAL("panel_goal"), PANEL_REMINDER("panel_reminder"), PANEL_THEME("panel_theme"), PANEL_BACKUP("panel_backup"),
     PANEL_LIGHTER_PLAN("panel_lighter_plan"), PANEL_HOW("panel_how"), PANEL_PRIVACY("panel_privacy"), PANEL_VIDEO("panel_video"), PANEL_UPDATE("panel_update"),
+    PANEL_ANNOUNCEMENT("panel_announcement"),
     DIALOG_REMOVE_DAY("dialog_remove_day"), DIALOG_REMOVE_ENTRY("dialog_remove_entry"), DIALOG_NEW_CHALLENGE("dialog_new_challenge"),
     DIALOG_DELETE_ALL("dialog_delete_all"), DIALOG_RESTORE("dialog_restore"),
     CELEBRATION_DAYS("celebration_days"), CELEBRATION_GOAL("celebration_goal"),
+    /** Strict online: the message that internet is needed. */
+    OFFLINE("offline"),
     /** The two buttons in the reminder. They are tapped outside the app. */
     NOTIFICATION("notification"),
 }
@@ -47,7 +50,7 @@ enum class Tap(override val id: String) : Name {
     WIDGET("widget"), WIDGET_ADD("widget_add"), LANGUAGE("language"), THEME("theme"), THEME_CHOICE("theme_choice"), VIBRATION("vibration"),
     USAGE_DATA("usage_data"), HOW_IT_WORKS("how_it_works"), SHARE_APP("share_app"), RATE_APP("rate_app"), PRIVACY("privacy"), PRIVACY_POLICY("privacy_policy"), PRIVACY_CHOICES("privacy_choices"),
     BACKUP("backup"), BACKUP_SAVE("backup_save"), BACKUP_OPEN("backup_open"), BACKUP_SHEET("backup_sheet"), DELETE_ALL("delete_all"),
-    CONFIRM("confirm"), UPDATE_INSTALL("update_install"),
+    CONFIRM("confirm"), UPDATE_INSTALL("update_install"), TRY_AGAIN("try_again"),
 }
 
 enum class PlanName(override val id: String) : Name {
@@ -127,21 +130,8 @@ class Event private constructor(val name: String, vararg params: Pair<String, Na
         fun backupMade(type: FileKind) = Event("backup_made", "type" to type)
         fun backupRestored(type: FileKind) = Event("backup_restored", "type" to type)
         fun bannerResult(result: BannerResult) = Event("banner_result", "result" to result)
+        fun offlineBlocked(mode: StrictMode) = Event("offline_blocked", "mode" to mode)
         val challengeComplete = Event("challenge_complete")
         val challengeRestarted = Event("challenge_restarted")
     }
-}
-
-/** Switches in Firebase Remote Config, with the value that counts until one was fetched. Most of them are for the ads. */
-enum class Remote(val key: String, val default: Any) {
-    ADS_ENABLED("ads_enabled", false),
-    ADS_BANNER_TODAY("ads_banner_today", true),
-    ADS_BANNER_CALENDAR("ads_banner_calendar", true),
-    ADS_BANNER_PROGRESS("ads_banner_progress", true),
-    ADS_BANNER_GOAL("ads_banner_goal", true),
-    ADS_BANNER_SETTINGS("ads_banner_settings", true),
-    ADS_REWARDED_SMALLER("ads_rewarded_smaller", true),
-    ADS_MIN_SAVED_DAYS("ads_min_saved_days", 7L),
-    REVIEW_ENABLED("review_enabled", true),
-    UPDATE_MIN_VERSION("update_min_version", 0L),
 }

@@ -7,6 +7,8 @@
         <item name="colorAccent">@color/brand</item>
         <item name="android:windowLightStatusBar">@bool/dark_bar_icons</item>
         <item name="android:statusBarColor">@color/window</item>
+        <!-- Android would show the colour of the phone's theme, not that of the app. So nothing shows until the app draws. -->
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowLightNavigationBar">@bool/dark_bar_icons</item>
         <item name="android:navigationBarColor">@color/window</item>
     </style>

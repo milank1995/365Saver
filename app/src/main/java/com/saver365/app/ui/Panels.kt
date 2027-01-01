@@ -105,7 +105,7 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
     is Panel.GoalReached -> accentOf(state.settings.goalKind)
     is Panel.RestoreBackup -> Accent.VIOLET
     is Panel.HowItWorks -> Accent.BLUE
-    is Panel.ThemeChoice, is Panel.Privacy, is Panel.UpdateReady -> Accent.GREEN
+    is Panel.ThemeChoice, is Panel.Privacy, is Panel.UpdateReady, is Panel.Announcement -> Accent.GREEN
 }
 
 /** A sheet is its own window. Its bars must follow the app's theme, not that of the phone. */
@@ -136,6 +136,7 @@ private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: St
         Panel.Privacy -> PrivacyPanel(vm)
         Panel.VideoOffer -> VideoPanel(vm)
         Panel.UpdateReady -> UpdatePanel(vm)
+        is Panel.Announcement -> AnnouncementPanel(vm, panel)
         Panel.LighterPlan -> if (stats != null) LighterPlanPanel(vm, state, stats)
         else -> Unit
     }

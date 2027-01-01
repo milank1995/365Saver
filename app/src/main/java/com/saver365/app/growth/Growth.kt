@@ -1,5 +1,8 @@
 package com.saver365.app.growth
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
 /** The only way to Firebase. Screens and the view model know nothing else, and tests use a fake. Nothing here may throw or make the app wait. */
 interface Growth {
     /** Follows the switch "Share usage data". Until the first call nothing is sent. */
@@ -8,8 +11,10 @@ interface Growth {
     fun describe(property: UserProperty, value: Name)
     /** Returns when the values of Remote Config that this phone has are known. Reads only the phone, never waits for the internet. */
     suspend fun ready()
-    fun isOn(key: Remote): Boolean
-    fun number(key: Remote): Long
+    /** The values of this start. New ones count from the next start. */
+    val values: RemoteValues
+    /** The one value that can change while the app is open: once it is switched off in Firebase it helps at once. */
+    val strict: StateFlow<StrictOnline>
 }
 
 /** Used when Firebase cannot start, and in the tests. */
@@ -18,6 +23,6 @@ open class NoGrowth : Growth {
     override fun send(event: Event) = Unit
     override fun describe(property: UserProperty, value: Name) = Unit
     override suspend fun ready() = Unit
-    override fun isOn(key: Remote): Boolean = key.default as Boolean
-    override fun number(key: Remote): Long = key.default as Long
+    override val values = RemoteValues()
+    override val strict = MutableStateFlow(values.strict)
 }

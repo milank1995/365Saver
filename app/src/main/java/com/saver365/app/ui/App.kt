@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -73,7 +74,6 @@ import com.saver365.app.growth.PlanName
 import com.saver365.app.growth.Tap
 import com.saver365.app.growth.ThemeName
 import com.saver365.app.growth.UserProperty
-import com.saver365.app.data.ThemeMode
 import com.saver365.app.logic.Stats
 import com.saver365.app.widget.TodayWidget
 import kotlinx.coroutines.launch
@@ -90,12 +90,17 @@ fun App(vm: AppViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val current = state
     val stored = current?.settings?.theme
-    if (stored != null) TellAndroid(stored)
+    if (stored != null) {
+        TellAndroid(stored)
+        LaunchedEffect(stored) { vm.rememberTheme(stored) }
+    }
     LaunchedEffect(stored, vm.pickedTheme) { if (stored == vm.pickedTheme) vm.pickedTheme = null }
-    SaverTheme(vm.pickedTheme ?: stored ?: ThemeMode.SYSTEM, covered = vm.panel != null) {
+    SaverTheme(vm.pickedTheme ?: stored ?: vm.firstTheme, covered = vm.panel != null) {
         CompositionLocalProvider(LocalMotion provides motionAllowed()) {
-            // Until the settings are read the window shows its own colour.
-            if (current != null && vm.ads.hasSlot != null) Content(vm, current)
+            if (current != null && vm.opened) Content(vm, current)
+            // The page is drawn below the first picture before that goes away.
+            if (!vm.splashGone) SplashPage(vm)
+            if (vm.blocked && vm.opened) OfflineCover(vm)
             DebugTools.Menu()
         }
     }
@@ -127,13 +132,19 @@ private fun Content(vm: AppViewModel, state: UiState) {
     LaunchedEffect(context) { vm.reviews.collect { context.findActivity()?.let(vm.review::ask) } }
     BackHandler(enabled = vm.canGoBack) { vm.back() }
 
-    val banner = rememberBanner(vm)
+    val announceIn = currentLanguage()
+    LaunchedEffect(Unit) { vm.announce(announceIn) }
+
+    val banners = rememberBanners(vm)
+    val place = if (setup) null else bannerPlace(vm, screen)
+    val banner = place?.let { banners[it.unitId] }
     // The part of the page that the ad takes; nothing without an ad or on a page that has none.
-    val slot = if (banner != null && !setup && bannerKey(screen)?.let(vm.ads::isOn) == true) slotHeight(banner) else 0.dp
+    val slot = if (banner != null) slotHeight(banner) else 0.dp
     // Today finds out while it is measured if it has room for an ad. The menu and the slot are placed after that, in the same frame.
     val todayFits = remember { mutableStateOf(false) }
     val font = LocalDensity.current.fontScale
     val slotShown = { slot > 0.dp && (screen != Screen.TODAY || todayFits.value) }
+    LaunchedEffect(banner) { if (banner != null) snapshotFlow { slotShown() }.collect { if (it) banner.wanted = true } }
     val aboveSlot = Modifier.offset { IntOffset(0, if (slotShown()) -slot.roundToPx() else 0) }
 
     val scope = rememberCoroutineScope()
@@ -240,9 +251,9 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         vm::openTab,
                     )
                 }
-                if (banner != null) {
+                banners.values.forEach { each ->
                     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-                    BannerSlot(banner, covered = keyboard || isCelebration(vm.panel), Modifier.align(Alignment.BottomCenter), slotShown)
+                    BannerSlot(each, place?.shimmer != false, covered = keyboard || isCelebration(vm.panel), Modifier.align(Alignment.BottomCenter)) { each === banner && slotShown() }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).then(aboveSlot).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
                     val shape = RoundedCornerShape(24.dp)

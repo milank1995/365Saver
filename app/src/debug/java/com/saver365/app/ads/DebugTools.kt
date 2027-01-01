@@ -39,7 +39,11 @@ import com.google.android.play.core.review.ReviewManager
 import com.google.android.play.core.review.testing.FakeReviewManager
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.UserMessagingPlatform
+import com.saver365.app.SaverApp
+import com.saver365.app.growth.FirebaseGrowth
+import com.saver365.app.growth.OWN_UNITS
 import com.saver365.app.growth.Remote
+import com.saver365.app.growth.StrictOnline
 
 /** The debug menu: hold the version line at the end of Settings. Only in the debug build, and in English only. Choices count from the next start. */
 object DebugTools {
@@ -54,10 +58,33 @@ object DebugTools {
     val skipDays: Boolean get() = choice("days") == "skip"
     val forced: Forced? get() = when (choice("answer")) { "no ad" -> Forced.NO_AD; "error" -> Forced.ERROR; "no answer" -> Forced.NO_ANSWER; else -> null }
 
-    fun isOn(key: Remote): Boolean? = when {
-        key == Remote.ADS_ENABLED -> choice("ads") == "on"
-        key.key == "ads_banner_" + choice("without") -> false
-        else -> null
+    val slowStartMs: Long get() = if (choice("start") == "slow") 4000 else 0
+
+    /** What takes the place of Firebase. A test script can store any text under `json_` and the key; that wins over the menu. */
+    fun json(key: Remote): String? = store.getString("json_" + key.key, null) ?: when (choice("json")) {
+        "broken" -> "{ \"ads_enabled\": true, \"enabled\": tr"
+        "empty" -> "{}"
+        "wrong types" -> WrongTypes
+        else -> when (key) {
+            Remote.ADS -> ads(choice("ads"))
+            Remote.APP -> null
+            Remote.ANNOUNCEMENT -> if (choice("announcement") == "off") null else
+                """{"active":true,"id":"${choice("announcement")}","title":{"en":"Hello","hi":"नमस्ते"},"message":{"en":"This is a test.","hi":"यह एक टेस्ट है।","hi-Latn":"Yeh ek test hai."}}"""
+            Remote.STRICT -> choice("strict").let { if (it == "off") null else """{"enabled":true,"mode":"$it"}""" }
+        }
+    }
+
+    private const val WrongTypes = """{"ads_enabled":"yes","min_saved_days":"7","click_cap":[2,3],"calendar_bottom_banner":true,"splash_appopen":{"enabled":1,"load_timeout_ms":"fast"},
+        "min_version_code":"new","review_enabled":0,"active":"true","id":5,"title":"Hello","enabled":"true","mode":7,"offline_days_allowed":null}"""
+
+    private fun ads(which: String): String? {
+        if (which == "off") return null
+        fun on(name: String) = which == name || which.startsWith("all")
+        // With "own units" every page has another unit id. With "foreign unit" they belong to somebody else, so the built-in one counts.
+        fun unit(n: Int) = when (which) { "all, own units" -> OWN_UNITS + n; "all, foreign unit" -> "ca-app-pub-1111111111111111/$n"; else -> "" }
+        val banners = listOf("today", "calendar", "progress", "goal", "setting").mapIndexed { n, page -> """"${page}_bottom_banner":{"enabled":${on(page)},"unit_id":"${unit(n)}"}""" }
+        return """{"ads_enabled":true,"app_open_ads_enabled":true,${banners.joinToString(",")},
+            "smaller_amount_rewarded":{"enabled":${on("video")}},"splash_appopen":{"enabled":${on("splash")}}}"""
     }
 
     fun consentSettings(context: Context): ConsentDebugSettings? {
@@ -98,12 +125,15 @@ object DebugTools {
     private class Line(val key: String, val title: String, vararg val values: String)
 
     private val Lines = listOf(
-        Line("ads", "Ads", "off", "on"),
-        Line("days", "7 saved days first", "needed", "skip"),
+        Line("ads", "Ads", "off", "all", "today", "calendar", "progress", "goal", "setting", "video", "splash", "all, own units", "all, foreign unit"),
+        Line("json", "Settings from Firebase", "as chosen here", "broken", "empty", "wrong types"),
+        Line("strict", "Strict online", "off", "medium", "hard"),
+        Line("announcement", "Announcement", "off", "test-1", "test-2"),
+        Line("start", "Start of the app", "normal", "slow"),
+        Line("days", "Saved days first", "needed", "skip"),
         Line("region", "Consent test region", "real", "EEA", "elsewhere"),
         Line("answer", "Answer to a request", "real", "no ad", "error", "no answer"),
         Line("store", "Google Play", "real", "rating", "optional update", "demanded update"),
-        Line("without", "Page without banner", "none", "today", "calendar", "progress", "goal", "settings"),
     )
 
     @Composable
@@ -121,6 +151,7 @@ object DebugTools {
                     }
                 }
                 Row("Forget the consent answer") { UserMessagingPlatform.getConsentInformation(context).reset() }
+                Row("Firebase says now: strict online off") { ((context.applicationContext as SaverApp).growth as? FirebaseGrowth)?.strictArrived(StrictOnline()) }
                 Row("Restart the app now") {
                     store.edit(commit = true) {}
                     context.startActivity(Intent.makeRestartActivityTask(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.component))

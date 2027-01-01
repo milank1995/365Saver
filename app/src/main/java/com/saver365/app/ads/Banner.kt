@@ -10,7 +10,6 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
-import com.saver365.app.BuildConfig
 import com.saver365.app.growth.BannerResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -31,8 +30,11 @@ fun nextWait(before: Long): Long = (before * 2).coerceAtMost(LONGEST_RETRY_MS)
 
 fun answerOf(code: Int): BannerResult = if (code == AdRequest.ERROR_CODE_NO_FILL || code == AdRequest.ERROR_CODE_MEDIATION_NO_FILL) BannerResult.EMPTY else BannerResult.ERROR
 
-/** The one banner that all pages share. Changing the page does not touch it. */
-class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int) {
+/** All pages with the same [unitId] share one banner. Changing the page does not touch it. */
+class Banner(private val activity: Activity, private val ads: Ads, private val unitId: String, widthDp: Int) {
+    /** The first page that shows it was opened. Before that nothing is asked for. */
+    var wanted by mutableStateOf(false)
+
     // The large kind is newer, but takes up to a fifth of the screen. The spec asks for the standard one.
     @Suppress("DEPRECATION")
     private val size = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
@@ -78,10 +80,11 @@ class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int)
         answer = CompletableDeferred()
         val banner = view ?: AdView(activity).also {
             it.setAdSize(size)
-            it.adUnitId = BuildConfig.AD_BANNER
+            it.adUnitId = unitFor(AdKind.BANNER, unitId)
             it.adListener = object : AdListener() {
                 override fun onAdLoaded() { answer.complete(BannerResult.SHOWN) }
                 override fun onAdFailedToLoad(error: LoadAdError) { answer.complete(answerOf(error.code)) }
+                override fun onAdClicked() = ads.clicked()
             }
             view = it
         }
@@ -94,5 +97,11 @@ class Banner(private val activity: Activity, private val ads: Ads, widthDp: Int)
 
     fun resume() { view?.resume() }
     fun pause() { view?.pause() }
+    /** Too many taps: the saving tip takes the place of the ad. */
+    fun stop() {
+        close()
+        state = BannerState.TIP
+    }
+
     fun close() { view?.destroy(); view = null }
 }

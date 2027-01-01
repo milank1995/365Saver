@@ -13,11 +13,10 @@ import com.saver365.app.BuildConfig
 import com.saver365.app.ads.DebugTools
 import com.saver365.app.data.PhoneNotes
 import com.saver365.app.growth.Growth
-import com.saver365.app.growth.Remote
 
 enum class UpdateStep { NOTHING, OFFER, DEMAND, INSTALL }
 
-/** [must]: this version is older than `update_min_version`. An optional update is offered once per version. */
+/** [must]: this version is older than `min_version_code`. An optional update is offered once per version. */
 fun updateStep(must: Boolean, available: Boolean, running: Boolean, canDemand: Boolean, canOffer: Boolean, downloaded: Boolean, version: Int, offered: Int, inSetup: Boolean): UpdateStep = when {
     downloaded -> UpdateStep.INSTALL
     must && (available || running) && canDemand -> UpdateStep.DEMAND
@@ -36,7 +35,7 @@ class Updates(context: Context, private val growth: Growth, private val notes: P
     fun check(launcher: ActivityResultLauncher<IntentSenderRequest>, inSetup: Boolean) {
         manager.appUpdateInfo.addOnSuccessListener { info ->
             val step = updateStep(
-                must = BuildConfig.VERSION_CODE < (DebugTools.minVersion ?: growth.number(Remote.UPDATE_MIN_VERSION)),
+                must = BuildConfig.VERSION_CODE < (DebugTools.minVersion ?: growth.values.app.minVersionCode.toLong()),
                 available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE,
                 running = info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS,
                 canDemand = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE), canOffer = info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE),

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.annotation.StringRes
@@ -19,6 +20,9 @@ import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
 import com.saver365.app.SaverApp
 import com.saver365.app.ads.Ads
+import com.saver365.app.ads.AppOpen
+import com.saver365.app.ads.DebugTools
+import com.saver365.app.ads.OpenedFrom
 import com.saver365.app.ads.Video
 import com.saver365.app.data.BadBackupException
 import com.saver365.app.data.Backup
@@ -30,10 +34,10 @@ import com.saver365.app.growth.GoalName
 import com.saver365.app.growth.Growth
 import com.saver365.app.growth.OnOffName
 import com.saver365.app.growth.PlanName
-import com.saver365.app.growth.Remote
 import com.saver365.app.growth.ShareMode
 import com.saver365.app.growth.SmallerBy
 import com.saver365.app.growth.StartName
+import com.saver365.app.growth.StrictMode
 import com.saver365.app.data.GoalKind
 import com.saver365.app.data.NewerBackupException
 import com.saver365.app.data.PhoneNotes
@@ -55,13 +59,16 @@ import com.saver365.app.logic.Place
 import com.saver365.app.logic.SWAPS_PER_MONTH
 import com.saver365.app.logic.StartRules
 import com.saver365.app.logic.Stats
+import com.saver365.app.online.Internet
 import com.saver365.app.reminder.Reminder
 import com.saver365.app.store.Review
 import com.saver365.app.store.Updates
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -79,9 +86,6 @@ import kotlin.random.Random
 
 /** The total on the Today page runs for about a second before anything else comes up. */
 private const val CELEBRATE_AFTER_MS = 1700L
-
-/** A streak of this many days is a good moment for the rating question. */
-private const val REVIEW_STREAK = 7
 
 /** Should reading the phone ever hang, the app opens without ads. */
 private const val VALUES_WITHIN_MS = 1000L
@@ -104,6 +108,8 @@ sealed interface Panel {
     data object LighterPlan : Panel
     data object VideoOffer : Panel
     data object UpdateReady : Panel
+    /** Written in Firebase. Plain text. */
+    data class Announcement(val title: String, val message: String) : Panel
     data class RemoveDay(val index: Int) : Panel
     data class RemoveEntry(val entry: Entry) : Panel
     data object ReplaceChallenge : Panel
@@ -166,9 +172,11 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     private val repository = (app as SaverApp).repository
     val growth: Growth = (app as SaverApp).growth
     val phoneCountry: String get() = repository.phoneCountry
-    val ads = Ads(app, growth)
-    val video = Video(app, ads)
     private val notes = PhoneNotes(app)
+    val ads = Ads(app, growth, notes)
+    val video = Video(app, ads)
+    private val splashAd = AppOpen(app, ads)
+    private val internet = Internet(app, notes)
     val review = Review(growth, notes)
     val updates = Updates(app, growth, notes) { updateReady() }
 
@@ -220,6 +228,92 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         choice = PlanChoice(place.getInt("standard").takeIf { it > 0 }, place.getString("typed").orEmpty())
     }
 
+    // The start of the app
+
+    /** How the app was opened. Set before anything is drawn. */
+    var from = OpenedFrom.ICON
+    /** The theme from last time, until the settings are read. */
+    val firstTheme: ThemeMode = notes.theme
+    fun rememberTheme(theme: ThemeMode) { if (notes.theme != theme) notes.theme = theme }
+
+    /** The first page may be shown. */
+    var opened by mutableStateOf(false)
+        private set
+    /** The first picture is gone. */
+    var splashGone by mutableStateOf(false)
+    private val played = CompletableDeferred<Unit>()
+
+    /** The animation has ended; from now on the picture only waits. */
+    fun splashPlayed() { played.complete(Unit) }
+
+    /** Strict online: everything is covered until there is internet. */
+    var blocked by mutableStateOf(false)
+        private set
+
+    /** Nothing lies over the page, so something may come up by itself. */
+    private val free: Boolean get() = panel == null && !blocked
+
+    /** Waits for what is stored on the phone and, when it is switched on, for internet and the ad at the start. */
+    suspend fun openApp(activity: Activity) {
+        if (opened) return
+        val began = SystemClock.elapsedRealtime()
+        val s = state.first { it != null }
+        withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
+        delay(DebugTools.slowStartMs)
+        internet.remember()
+        if (internet.mustAsk(growth.strict.value)) block()
+        snapshotFlow { blocked }.first { !it }
+        ads.open(activity, s?.challenge?.let { Stats(it, it.indexOf(today)).savedIndices.size }, from)
+        val place = growth.values.ads.splash
+        val ad = if (ads.maySplashAd()) splashAd.load(place, until = began + place.loadTimeoutMs) else null
+        played.await()
+        if (ad != null && !blocked && splashAd.show(activity, ad)) {
+            notes.splashAds.add(LocalDate.now().toEpochDay())
+            splashGone = true
+        }
+        opened = true
+        ads.pageShown()
+    }
+
+    /** Runs while the app is in front. Short gaps in the connection are not noticed, and a save that has begun is finished first. */
+    suspend fun watchInternet() = growth.strict.collectLatest { strict ->
+        blocked = blocked && strict.enabled
+        if (!strict.enabled) return@collectLatest
+        internet.there.collectLatest { online ->
+            if (online) blocked = false
+            else if (!blocked && internet.mustAsk(strict)) {
+                if (opened && strict.mode == StrictMode.HARD) delay(strict.graceSeconds * 1000L)
+                job?.join()
+                block()
+            }
+        }
+    }
+
+    private fun block() {
+        if (blocked) return
+        blocked = true
+        growth.send(Event.offlineBlocked(growth.strict.value.mode))
+    }
+
+    fun tryInternetAgain() {
+        internet.checkAgain()
+        if (!internet.mustAsk(growth.strict.value)) blocked = false
+    }
+
+    /** A message from Firebase, once for each id. Not in a start that begins with the setup. */
+    suspend fun announce(language: String) {
+        val new = growth.values.announcement
+        val title = new.title.of(language)
+        val message = new.message.of(language)
+        if (state.value?.challenge == null || !new.active || new.id == notes.announced || title.isEmpty() && message.isEmpty()) return
+        do {
+            snapshotFlow { splashGone && free }.first { it }
+            delay(600)
+        } while (!free)
+        notes.announced = new.id
+        panel = Panel.Announcement(title, message)
+    }
+
     private val messageChannel = Channel<Message>(Channel.BUFFERED)
     val messages = messageChannel.receiveAsFlow()
 
@@ -233,29 +327,24 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     /** True once after the [moment] happened. */
     fun take(moment: Moment): Boolean = moments.remove(moment)
 
-    /** Waits for what is stored on the phone. The first page is shown after it. */
-    suspend fun openAds(activity: Activity) {
-        val s = state.first { it != null }
-        withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
-        ads.open(activity, s?.challenge?.let { Stats(it, it.indexOf(today)).savedIndices.size })
-    }
-
     suspend fun checkUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
-        val s = state.first { it != null }
-        withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
-        updates.check(launcher, inSetup = s?.challenge == null)
+        snapshotFlow { opened }.first { it }
+        updates.check(launcher, inSetup = state.value?.challenge == null)
     }
 
     private var updateShown = false
 
     /** Asks once while the app is open, and never on top of something else. */
     private fun updateReady() {
-        if (updateShown || panel != null) return
+        if (updateShown || !free) return
         updateShown = true
         panel = Panel.UpdateReady
     }
 
-    override fun onCleared() = updates.close()
+    override fun onCleared() {
+        updates.close()
+        ads.close()
+    }
 
     // Navigation
 
@@ -294,7 +383,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         val s = state.value ?: return
         val c = s.challenge ?: return
         viewModelScope.launch { getApplication<SaverApp>().reportLostStreak(c) }
-        if (panel != null) return
+        if (!free) return
         val index = c.indexOf(today)
         if (Stats(c, index).needsLighterPlan && index - s.settings.helpShownOn >= 14) {
             panel = Panel.LighterPlan
@@ -406,7 +495,8 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         val after = c.copy(days = c.days.toMutableList().also { it[index] = day })
         getApplication<SaverApp>().reportSaved(after, index)
         val streak = Stats(after, after.indexOf(today)).streak
-        if (streak >= REVIEW_STREAK && Stats(c, c.indexOf(today)).streak < REVIEW_STREAK) reviewLater()
+        val enough = growth.values.app.reviewMinStreak
+        if (streak >= enough && Stats(c, c.indexOf(today)).streak < enough) reviewLater()
         if (onCard) {
             buzz(Buzz.SAVED, s.settings)
             celebrateLater(index, c)
@@ -453,8 +543,10 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         return Message(R.string.swapped, s.money.text(c.amountAt(i)), s.money.units(Engine.amount(c.days[other].number, c.planAt(i))))
     }
 
-    /** One more smaller amount for a video, once a day. Only asked when the free ones of the month are used up. */
-    fun mayOfferVideo(): Boolean = ads.allowed && ads.isOn(Remote.ADS_REWARDED_SMALLER) && notes.videoDay != today.toEpochDay()
+    /** One more smaller amount for a video, as often a day as Firebase allows. Only asked when the free ones of the month are used up. */
+    fun mayOfferVideo(): Boolean = ads.mayShowVideo()
+    val videosPerDay: Int get() = growth.values.ads.smallerAmount.maxPerDay
+    suspend fun prepareVideo() = video.prepare(growth.values.ads.smallerAmount.unitId)
 
     fun watchVideo(activity: Activity) {
         panel = null
@@ -467,7 +559,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
                 val now = state.value
                 if (now != null && mayOfferVideo()) {
                     message = swap(now, SmallerBy.VIDEO)
-                    if (message != null) notes.videoDay = today.toEpochDay()
+                    if (message != null) notes.videos.add(today.toEpochDay())
                 }
             }
         }, onClosed = { shown ->
@@ -507,13 +599,13 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         }
     }
 
-    /** After a week without a gap: when the total has finished and everything on top of the page was closed. */
+    /** After some days without a gap, a week by default: when the total has finished and everything on top of the page was closed. */
     private fun reviewLater() {
         viewModelScope.launch {
             delay(CELEBRATE_AFTER_MS + 500)
-            snapshotFlow { panel }.first { it == null }
+            snapshotFlow { free }.first { it }
             delay(500)
-            if (panel == null) reviewChannel.trySend(Unit)
+            if (free) reviewChannel.trySend(Unit)
         }
     }
 
@@ -524,7 +616,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         later?.cancel()
         later = viewModelScope.launch {
             delay(CELEBRATE_AFTER_MS)
-            snapshotFlow { panel }.first { it == null }
+            snapshotFlow { free }.first { it }
             val now = state.value ?: return@launch
             val c = now.challenge ?: return@launch
             if (c.start == saved.start && c.days.getOrNull(index)?.saved == true) celebrate(now, c, buzzed = true)

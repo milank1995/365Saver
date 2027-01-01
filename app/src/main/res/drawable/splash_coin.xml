@@ -1,0 +1,15 @@
+<!-- From the app icon, for the first picture. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.140625" android:scaleY="0.140625" android:translateX="18" android:translateY="18">
+        <path android:pathData="M168,172a88,88 0 1 0 176,0a88,88 0 1 0 -176,0z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="231" android:centerY="137" android:gradientRadius="150">
+                    <item android:offset="0" android:color="#FFFFE3A8" />
+                    <item android:offset="0.55" android:color="#FFFFB84D" />
+                    <item android:offset="1" android:color="#FFF08F1F" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#D9FFF3D6" android:strokeWidth="10.6" android:pathData="M194,172a62,62 0 1 0 124,0a62,62 0 1 0 -124,0z" />
+    </group>
+</vector>

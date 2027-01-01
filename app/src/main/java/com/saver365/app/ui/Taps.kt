@@ -65,6 +65,7 @@ fun pageName(panel: Panel?, screen: Screen, setup: Boolean): Page = when (panel)
     is Panel.Privacy -> Page.PANEL_PRIVACY
     is Panel.VideoOffer -> Page.PANEL_VIDEO
     is Panel.UpdateReady -> Page.PANEL_UPDATE
+    is Panel.Announcement -> Page.PANEL_ANNOUNCEMENT
     is Panel.RemoveDay -> Page.DIALOG_REMOVE_DAY
     is Panel.RemoveEntry -> Page.DIALOG_REMOVE_ENTRY
     is Panel.ReplaceChallenge -> Page.DIALOG_NEW_CHALLENGE

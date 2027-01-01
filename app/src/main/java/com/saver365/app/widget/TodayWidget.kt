@@ -73,6 +73,8 @@ class TodayWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = inBackground { refresh(context) }
 
     companion object {
+        const val EXTRA_OPENED = "from_widget"
+
         /** From this width on, in dp, the total fits next to its bar. */
         private const val WIDE = 220
 
@@ -105,7 +107,10 @@ class TodayWidget : AppWidgetProvider() {
 
         private fun layout(context: Context, id: Int) = RemoteViews(context.packageName, id).apply {
             val open = PendingIntent.getActivity(
-                context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                context, 1,
+                // The app that is still in memory comes back as it is.
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_OPENED, true),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             setOnClickPendingIntent(R.id.widget_root, open)
         }

@@ -29,7 +29,14 @@
     <string name="swapped">%1$s की जगह %2$s मिला। बड़ी रकम बाद में आएगी।</string>
     <string name="smaller_video">छोटी: वीडियो</string>
     <string name="video_title">एक और छोटी रकम?</string>
-    <string name="video_text">इस महीने की 3 छोटी रकमें हो चुकी हैं। एक विज्ञापन वीडियो पूरा देखें, तो आज एक और छोटी रकम मिलेगी। ऐसा दिन में एक बार हो सकता है।</string>
+    <string name="video_text">इस महीने की 3 छोटी रकमें हो चुकी हैं। एक विज्ञापन वीडियो पूरा देखें, तो आज एक और छोटी रकम मिलेगी।</string>
+    <plurals name="video_per_day">
+        <item quantity="one">ऐसा दिन में एक बार हो सकता है।</item>
+        <item quantity="other">ऐसा दिन में %s बार हो सकता है।</item>
+    </plurals>
+    <string name="offline_title">इंटरनेट चाहिए</string>
+    <string name="offline_text">आपकी बचत इस फ़ोन में सुरक्षित है।</string>
+    <string name="try_again">फिर कोशिश करें</string>
     <string name="video_watch">वीडियो देखें</string>
     <string name="video_failed">वीडियो नहीं दिखाया जा सका। बाद में फिर कोशिश करें।</string>
     <string name="start_challenge">शुरू करें</string>

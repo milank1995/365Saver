@@ -35,6 +35,9 @@ class SaverApp : Application() {
     /** Picked on the language page and not stored by Android yet. */
     var pickedLanguage: String? by mutableStateOf(null)
 
+    /** A page was open since the app is in memory. */
+    var wasOpen = false
+
     val repository: Repository by lazy {
         Repository(
             dao = SaverDb.open(this).dao(),
