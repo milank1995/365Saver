@@ -9,7 +9,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.0 (versionCode 10). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 87 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
+- Builds without errors; all 94 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
   settings, the six-month test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
@@ -22,7 +22,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Stage 11: four JSON settings in Remote Config, own splash, ad at the start, strict online, announcement, click limit. See `reports/stage11.md`.
 - Stage 12: bar icons, no internet page on small screens, new policy address. Written and built, but not looked at on a screen; `reports/stage12.md`
   lists what to check.
-- Stage 13 prepared the release: versionCode 9, names file for Crashlytics, 3 seconds for the ad at the start. See `reports/stage13.md`.
+- Stage 13 prepared the release: names file for Crashlytics, 3 seconds for the ad at the start. See `reports/stage13.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
