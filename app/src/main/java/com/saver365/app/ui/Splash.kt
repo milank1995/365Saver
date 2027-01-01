@@ -6,13 +6,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -97,7 +102,7 @@ fun SplashPage(vm: AppViewModel) = PageTheme {
         withFrameNanos { }
         vm.splashGone = true
     }
-    Frame(Modifier.graphicsLayer { alpha = page.value }.pointerInput(Unit) {}, visible || vm.blocked, { part }, { breath }) {
+    Frame(Modifier.graphicsLayer { alpha = page.value }.pointerInput(Unit) {}, visible || vm.blocked, vm.blocked && !vm.opened, { part }, { breath }) {
         if (vm.blocked && !vm.opened) OfflineMessage(vm)
     }
 }
@@ -107,17 +112,22 @@ fun SplashPage(vm: AppViewModel) = PageTheme {
 fun OfflineCover(vm: AppViewModel) {
     val activity = LocalActivity.current
     Dialog({ activity?.moveTaskToBack(true) }, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        PageTheme { Frame(Modifier, true, { 1f }, { 0f }) { OfflineMessage(vm) } }
+        BarIcons(top = LocalDark.current, bottom = LocalDark.current)
+        PageTheme { Frame(Modifier, true, true, { 1f }, { 0f }) { OfflineMessage(vm) } }
     }
 }
 
-/** The picture is always in the same place, with or without a message. */
+/** The picture is always in the same place, with or without a message. When the message is too long for the screen, both scroll together. */
 @Composable
-private fun Frame(modifier: Modifier, visible: Boolean, part: () -> Float, breath: () -> Float, below: @Composable () -> Unit) {
-    Column(modifier.fillMaxSize().background(colors.background), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(if (isTight()) .2f else .7f))
-        if (visible) Picture(part, breath) else Spacer(Modifier.size(PICTURE))
-        Box(Modifier.weight(1.3f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { below() }
+private fun Frame(modifier: Modifier, visible: Boolean, message: Boolean, part: () -> Float, breath: () -> Float, below: @Composable () -> Unit) {
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.background)) {
+        val above = ((maxHeight - PICTURE) * (if (isTight()) .07f else .35f) - statusBar).coerceAtLeast(0.dp)
+        Column(Modifier.fillMaxSize().systemBarsPadding().then(if (message) Modifier.verticalScroll(rememberScrollState()) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(above))
+            if (visible) Picture(part, breath) else Spacer(Modifier.size(PICTURE))
+            below()
+        }
     }
 }
 
@@ -135,7 +145,7 @@ private fun OfflineMessage(vm: AppViewModel) {
     LaunchedEffect(Unit) { vm.growth.send(Event.screenView(Page.OFFLINE)) }
     CompositionLocalProvider(LocalTaps provides taps) {
         Column(
-            Modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // With a very large font the button matters more.
