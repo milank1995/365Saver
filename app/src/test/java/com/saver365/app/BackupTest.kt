@@ -19,7 +19,7 @@ class BackupTest {
             countryCode = "IN", theme = ThemeMode.DARK, reminderOn = true, reminderMinute = 1290, reminderAsked = true, place = Place.UPI,
             goalKind = GoalKind.OTHER, goalName = "माँ का \"gift\" \\ 🎁\n", goalMinor = 12_345_678_901, celebrated = setOf("days30", "goal100PHONE"),
             helpShownOn = 14, shareAmount = true, shareColor = CardColor.WHITE, vibration = false,
-            shareUsage = false, counted = setOf("first_day", "streak_7"), lostStreakOn = 9,
+            shareUsage = false, counted = setOf("first_day", "streak_7"), lostStreakOn = 9, ownPlan = 700,
         ),
     )
     private val file = BackupFile.write(full)
@@ -35,10 +35,10 @@ class BackupTest {
     private fun old(version: Int, vararg missing: String) = changed {
         put("version", version)
         before6()
-        (listOf("shareUsage", "counted", "lostStreakOn") + missing).forEach { getJSONObject("settings").remove(it) }
+        (listOf("shareUsage", "counted", "lostStreakOn", "ownPlan") + missing).forEach { getJSONObject("settings").remove(it) }
     }
-    private val old6 = full.copy(days = full.days.map { it.copy(ownMinor = null) })
-    private val before5 = full.settings.copy(shareUsage = null, counted = emptySet(), lostStreakOn = -1)
+    private val old6 = full.copy(days = full.days.map { it.copy(ownMinor = null) }, settings = full.settings.copy(ownPlan = 0))
+    private val before5 = full.settings.copy(shareUsage = null, counted = emptySet(), lostStreakOn = -1, ownPlan = 0)
     private fun JSONObject.first(list: String) = getJSONArray(list).getJSONObject(0)
     private fun assertBad(text: String, what: String) {
         try {
@@ -76,6 +76,10 @@ class BackupTest {
         assertEquals(old6, BackupFile.read(changed { put("version", 5); before6() }))
         assertBad(changed { put("version", 5); before6(); getJSONObject("settings").remove("swapCount") }, "version 5 without its counter")
     }
+
+    @Test fun sixthVersionCanStillBeRead() = assertEquals(
+        full.copy(settings = full.settings.copy(ownPlan = 0)), BackupFile.read(changed { put("version", 6); getJSONObject("settings").remove("ownPlan") }),
+    )
 
     @Test fun aWrongOwnAmountIsRefused() {
         fun own(value: Any, day: Int = 0) = changed { getJSONArray("days").getJSONObject(day).put("ownMinor", value) }

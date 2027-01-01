@@ -42,6 +42,8 @@ data class Settings(
     val counted: Set<String> = emptySet(),
     /** The missed day that ended the last reported streak. */
     val lostStreakOn: Int = -1,
+    /** The own daily maximum in units, kept while a standard plan counts. 0 without one. */
+    val ownPlan: Int = 0,
 ) {
     /** Marks in [celebrated] that this goal was reached. */
     val goalKey: String get() = "goal$goalMinor$goalKind"
@@ -75,6 +77,7 @@ class SettingsStore(private val context: Context) {
             if (s.shareUsage != null) p[SHARE_USAGE] = s.shareUsage else p.remove(SHARE_USAGE)
             p[COUNTED] = s.counted
             p[LOST_STREAK] = s.lostStreakOn
+            p[OWN_PLAN] = s.ownPlan
         }
     }
 
@@ -98,6 +101,7 @@ class SettingsStore(private val context: Context) {
             shareUsage = p[SHARE_USAGE],
             counted = p[COUNTED] ?: d.counted,
             lostStreakOn = p[LOST_STREAK] ?: d.lostStreakOn,
+            ownPlan = p[OWN_PLAN] ?: d.ownPlan,
         )
     }
 
@@ -119,5 +123,6 @@ class SettingsStore(private val context: Context) {
         val SHARE_USAGE = booleanPreferencesKey("share_usage")
         val COUNTED = stringSetPreferencesKey("counted")
         val LOST_STREAK = intPreferencesKey("lost_streak")
+        val OWN_PLAN = intPreferencesKey("own_plan")
     }
 }

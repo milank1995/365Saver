@@ -12,6 +12,9 @@ const val DOUBLE_MAX = 730
 const val CUSTOM_MIN = 10
 const val CUSTOM_MAX = 5000
 
+/** Everything else is the user's own plan. */
+val STANDARD_PLANS = listOf(LIGHT_MAX, BASE_MAX, DOUBLE_MAX)
+
 /** Creates the challenge. The order is made once and then stored, so it never changes later. */
 object Engine {
     fun lengthOf(start: LocalDate, thisYearOnly: Boolean): Int =
@@ -140,6 +143,12 @@ data class Challenge(
 
     /** The plan that counts from the next free day on. */
     fun nextPlan(today: Int): Int = planAt(max(0, lastFixed(today) + 1))
+
+    /** The own plan of this challenge, also after a change to a standard one: the one that counts, else the [kept] one, else the last one it had. */
+    fun ownPlan(today: Int, kept: Int): Int? {
+        val now = nextPlan(today)
+        return now.takeIf { it !in STANDARD_PLANS } ?: kept.takeIf { it > 0 } ?: plans.sortedBy { it.fromIndex }.lastOrNull { it.maxUnits !in STANDARD_PLANS }?.maxUnits
+    }
 
     /** Figures if this plan starts on the next free day after [now]. */
     fun figuresAfter(now: Int, maxUnits: Int): PlanFigures {

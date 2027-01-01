@@ -245,7 +245,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         Screen.LANGUAGE -> Footer(if (setup) Tap.CONTINUE else Tap.SAVE, stringResource(if (setup) R.string.start_challenge else R.string.save)) { if (setup) vm.open(Screen.PLAN) else vm.back() }
                         Screen.START -> Footer(Tap.SAVE, stringResource(R.string.save)) { vm.back() }
                         Screen.PLAN -> Footer(Tap.START_CHALLENGE, stringResource(R.string.start_challenge), maxUnits != null) { vm.requestStart() }
-                        Screen.CHANGE_PLAN -> Footer(Tap.APPLY_PLAN, stringResource(R.string.apply_tomorrow), maxUnits != null) { vm.changePlan(maxUnits) }
+                        Screen.CHANGE_PLAN -> Footer(Tap.APPLY_PLAN, stringResource(R.string.apply_tomorrow), maxUnits != null && maxUnits != stats?.let { it.challenge.nextPlan(it.today) }) { vm.changePlan(maxUnits) }
                         Screen.SHARE -> Footer(Tap.SHARE_SEND, stringResource(R.string.share), !sharing, R.drawable.ic_share) {
                             sharing = true
                             scope.launch {
@@ -371,7 +371,6 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
                 RoundIcon(Tap.SETTINGS, R.drawable.ic_settings, stringResource(R.string.settings)) { vm.open(Screen.SETTINGS) }
             }
         }
-        if (screen == Screen.CHANGE_PLAN) Muted(stringResource(R.string.past_stays))
     }
 }
 

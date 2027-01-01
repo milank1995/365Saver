@@ -1,5 +1,6 @@
 package com.saver365.app.ui
 
+import com.saver365.app.logic.STANDARD_PLANS
 import android.app.Activity
 import android.app.Application
 import android.net.Uri
@@ -50,7 +51,6 @@ import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Countries
 import com.saver365.app.logic.Country
 import com.saver365.app.logic.Csv
-import com.saver365.app.logic.DOUBLE_MAX
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Entry
 import com.saver365.app.logic.LIGHT_MAX
@@ -171,6 +171,14 @@ data class PlanChoice(val standard: Int? = BASE_MAX, val typed: String = "") {
         val unit = money.country.unitMinor
         val units = ((money.parse(typed) ?: return null) + unit / 2) / unit
         return units.toInt().takeIf { units in CUSTOM_MIN..CUSTOM_MAX }
+    }
+
+    /** The same plan in the money of another country. */
+    fun moved(from: Money, to: Money) = copy(typed = customUnits(from)?.let { to.input(it * to.country.unitMinor) }.orEmpty())
+
+    companion object {
+        /** For a running challenge. [own] is its own plan, which keeps its box while another one counts. */
+        fun of(now: Int, own: Int?, money: Money) = PlanChoice(now.takeIf { it in STANDARD_PLANS }, own?.let { money.input(it * money.country.unitMinor) }.orEmpty())
     }
 }
 
@@ -485,7 +493,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     fun setLanguage(tag: String) { getApplication<SaverApp>().pickedLanguage = tag }
 
     fun setCountry(country: Country) = write { s ->
-        choice = PlanChoice()
+        choice = choice.moved(s.money, Money(country))
         repository.setCountry(s.country, country)
         if (country.code != "IN" && s.settings.place == Place.UPI) repository.updateSettings { it.copy(place = Place.BANK) }
         back()
@@ -494,8 +502,8 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     fun openChangePlan() {
         val s = state.value ?: return
         val c = s.challenge ?: return
-        val now = c.nextPlan(c.indexOf(today))
-        choice = if (now in STANDARD_PLANS) PlanChoice(now) else PlanChoice(null, s.money.input(now * s.country.unitMinor))
+        val i = c.indexOf(today)
+        choice = PlanChoice.of(c.nextPlan(i), c.ownPlan(i, s.settings.ownPlan), s.money)
         open(Screen.CHANGE_PLAN)
     }
 
@@ -503,7 +511,9 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         val c = s.challenge ?: return@write
         val value = maxUnits ?: return@write
         panel = null
+        val own = choice.customUnits(s.money).takeIf { screen == Screen.CHANGE_PLAN } ?: c.ownPlan(c.indexOf(today), s.settings.ownPlan) ?: 0
         repository.changePlan((c.lastFixed(c.indexOf(today)) + 1).coerceAtLeast(0), value)
+        repository.updateSettings { it.copy(ownPlan = own) }
         if (screen == Screen.CHANGE_PLAN) back()
         say(R.string.plan_applied, s.money.units(value.toLong()))
     }
@@ -805,7 +815,6 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     fun shared() { growth.send(Event.shareSent(if (state.value?.settings?.shareAmount == true) ShareMode.AMOUNT else ShareMode.PERCENT)) }
 
     companion object {
-        val STANDARD_PLANS = listOf(LIGHT_MAX, BASE_MAX, DOUBLE_MAX)
         fun allCountries(phone: String): List<Country> = Countries.all.sortedByDescending { it.code == phone }
     }
 }

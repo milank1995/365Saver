@@ -53,7 +53,7 @@ class Repository(private val dao: SaverDao, private val store: SettingsStore, va
 
     suspend fun startNew(start: LocalDate, order: List<Int>, maxUnits: Int) {
         dao.startNew(start.toEpochDay(), order, maxUnits)
-        store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, counted = marksForNewChallenge(it.counted), lostStreakOn = -1) }
+        store.update { it.copy(celebrated = emptySet(), helpShownOn = -100, counted = marksForNewChallenge(it.counted), lostStreakOn = -1, ownPlan = 0) }
     }
 
     suspend fun startEarlier(start: LocalDate, order: List<Int>, maxUnits: Int) = dao.startEarlier(start.toEpochDay(), order, maxUnits)

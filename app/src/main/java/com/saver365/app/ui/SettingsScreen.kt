@@ -179,7 +179,7 @@ private fun ChallengeCard(vm: AppViewModel, state: UiState, stats: Stats) {
         Line()
         if (stats.today < c.length - 1) {
             val plan = c.nextPlan(stats.today)
-            Item(Tap.CHANGE_PLAN, R.drawable.ic_tune, Accent.GREEN, stringResource(R.string.plan), planName(plan) ?: stringResource(R.string.daily_max, state.money.units(plan.toLong()))) { vm.openChangePlan() }
+            Item(Tap.CHANGE_PLAN, R.drawable.ic_tune, Accent.GREEN, stringResource(R.string.plan), planName(plan) ?: stringResource(R.string.own_plan_up_to, state.money.units(plan.toLong()))) { vm.openChangePlan() }
             Line()
         }
         Item(Tap.NEW_CHALLENGE, R.drawable.ic_restart, Accent.ORANGE, stringResource(R.string.new_challenge)) { vm.prepareNewChallenge() }

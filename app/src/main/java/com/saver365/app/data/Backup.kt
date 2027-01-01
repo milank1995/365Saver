@@ -28,8 +28,8 @@ class NewerBackupException : Exception()
 /** Writes and reads the backup file. Reading checks every value, so a wrong file never reaches the saved data. */
 object BackupFile {
     /** 2 added the choices for the share card, 3 the vibration switch, 4 two more colours of the share card, 5 the switch for usage data and what was counted,
-     * 6 the own amount of a day; it dropped the counter of the smaller amounts. Raise this when the format changes, and keep [read] able to read the older versions. */
-    const val VERSION = 6
+     * 6 the own amount of a day; it dropped the counter of the smaller amounts, 7 the own plan that is kept beside a standard one. Raise this when the format changes, and keep [read] able to read the older versions. */
+    const val VERSION = 7
     const val MAX_BYTES = 2_000_000
 
     private const val APP = "365Saver"
@@ -66,6 +66,7 @@ object BackupFile {
         .put("shareUsage", s.shareUsage ?: JSONObject.NULL)
         .put("counted", JSONArray(s.counted.sorted()))
         .put("lostStreakOn", s.lostStreakOn)
+        .put("ownPlan", s.ownPlan)
 
     private fun <T> array(items: List<T>, toJson: (T) -> JSONObject) = JSONArray().apply { items.forEach { put(toJson(it)) } }
 
@@ -133,6 +134,7 @@ object BackupFile {
             shareUsage = if (version < 5 || (s.has("shareUsage") && s.isNull("shareUsage"))) null else s.bool("shareUsage"),
             counted = if (version >= 5) s.texts("counted") else emptySet(),
             lostStreakOn = if (version >= 5) s.int("lostStreakOn", -1..366) else -1,
+            ownPlan = if (version >= 7) s.int("ownPlan", 0..CUSTOM_MAX) else 0,
         )
     }
 

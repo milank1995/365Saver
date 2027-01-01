@@ -39,7 +39,6 @@
     <string name="progress">हिसाब</string>
     <string name="goal">लक्ष्य</string>
     <string name="settings">सेटिंग</string>
-    <string name="daily_max">दिन का अधिकतम %1$s</string>
     <string name="total_saved">कुल बचत</string>
     <string name="day_of_challenge">दिन %1$s / %2$s</string>
     <string name="tap_to_open">टैप करके खोलें</string>
@@ -307,4 +306,5 @@
     <string name="each_month">हर महीने</string>
     <string name="your_amount">अपनी रकम</string>
     <string name="change_it">बदलें</string>
+    <string name="own_plan_up_to">अपना, %1$s तक</string>
 </resources>
