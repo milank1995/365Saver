@@ -1,6 +1,0 @@
-{
-  "hosting": {
-    "public": "web",
-    "ignore": ["firebase.json", "**/.*"]
-  }
-}

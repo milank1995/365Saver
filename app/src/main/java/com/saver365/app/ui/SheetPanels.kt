@@ -361,8 +361,8 @@ fun HowItWorksPanel(vm: AppViewModel, state: UiState, stats: Stats?) {
     PrimaryButton(Tap.OK, stringResource(R.string.got_it), Modifier.padding(top = 12.dp)) { vm.panel = null }
 }
 
-/** The page in `web/`. Google Play shows the same address. */
-private const val PRIVACY_POLICY_URL = "https://saver-d94a3.web.app/privacy.html"
+/** The owner's page. Google Play shows the same address. */
+private const val PRIVACY_POLICY_URL = "https://sites.google.com/view/365-saver/home"
 
 @Composable
 fun PrivacyPanel(vm: AppViewModel) {

@@ -92,7 +92,8 @@ text keys in English. Before a big change to the design or the rules, say what y
   a Wi-Fi icon, "Try again" and "Open Wi-Fi settings". The owner asked for this look. Reminder and widget go on working.
 - Splash (`Splash.kt`): Android's own first picture is only the plain colour, then our icon with the falling coin. At the end it is made
   invisible before it is taken away; without that the picture stayed on the screen when animations were off.
-- Privacy policy: `design/store/privacy-policy.html`, copied to `web/privacy.html` for Firebase Hosting; the app opens `PRIVACY_POLICY_URL`.
+- Privacy policy: the owner keeps it online at https://sites.google.com/view/365-saver/home, its text is `design/store/privacy-policy.html`. The app opens
+  `PRIVACY_POLICY_URL`. Nothing is deployed from this project.
 - Order: consent (UMP), start of the SDK, first request. If the banner has a place is decided once when the app opens (`Ads.open`), so no page ever
   jumps. The consent must be known by then, so the banner comes from the second start on.
 - One banner for all main pages with the same unit id, below the menu, also while the page changes. Today has none by default. No ad: a saving tip in the same place. Today gives up gaps and
@@ -172,7 +173,6 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Next
 
-0. The owner puts the privacy policy online; do not deploy it. If its address is not `PRIVACY_POLICY_URL` in `SheetPanels.kt`, change that.
 1. The rest of the checklist on the phone, with opening and saving a real day, also the reminder after a restart (Xiaomi may block it until autostart is allowed).
 2. Signed release bundle for Google Play, targeting API 36.
 3. Store text and screenshots.
