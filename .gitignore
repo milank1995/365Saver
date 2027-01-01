@@ -8,3 +8,7 @@ local.properties
 *.keystore
 keystore.properties
 .kotlin/
+
+# Cache and logs of the Firebase tool
+.firebase/
+firebase-debug.log
