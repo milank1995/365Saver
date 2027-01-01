@@ -2,6 +2,7 @@ package com.saver365.app.ui
 
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -222,6 +223,14 @@ private fun NotificationPreview(time: String) {
 
 fun Context.openNotificationSettings() {
     startActivity(Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(SystemSettings.EXTRA_APP_PACKAGE, packageName))
+}
+
+fun Context.openWifiSettings() {
+    try {
+        startActivity(Intent(SystemSettings.ACTION_WIFI_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        startActivity(Intent(SystemSettings.ACTION_SETTINGS))
+    }
 }
 
 fun themeName(mode: ThemeMode): Int = when (mode) {

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -111,7 +113,7 @@ fun OfflineCover(vm: AppViewModel) {
 @Composable
 private fun Frame(modifier: Modifier, visible: Boolean, part: () -> Float, breath: () -> Float, below: @Composable () -> Unit) {
     Column(modifier.fillMaxSize().background(colors.background), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(.7f))
+        Spacer(Modifier.weight(if (isTight()) .2f else .7f))
         if (visible) Picture(part, breath) else Spacer(Modifier.size(PICTURE))
         Box(Modifier.weight(1.3f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { below() }
     }
@@ -120,6 +122,7 @@ private fun Frame(modifier: Modifier, visible: Boolean, part: () -> Float, breat
 @Composable
 private fun OfflineMessage(vm: AppViewModel) {
     val taps: (Tap) -> Unit = remember(vm) { { vm.growth.send(Event.buttonTap(it, Page.OFFLINE)) } }
+    val context = LocalContext.current
     var checking by remember { mutableStateOf(false) }
     LaunchedEffect(checking) {
         if (!checking) return@LaunchedEffect
@@ -130,12 +133,17 @@ private fun OfflineMessage(vm: AppViewModel) {
     LaunchedEffect(Unit) { vm.growth.send(Event.screenView(Page.OFFLINE)) }
     CompositionLocalProvider(LocalTaps provides taps) {
         Column(
-            Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 24.dp),
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // With a very large font the button matters more.
+            if (!isTight()) Box(Modifier.padding(bottom = 12.dp).size(56.dp).background(colors.surfaceVariant, CircleShape), contentAlignment = Alignment.Center) {
+                AppIcon(R.drawable.ic_wifi_off, size = 28, tint = colors.onSurfaceVariant)
+            }
             Text(stringResource(R.string.offline_title), color = colors.onSurface, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(stringResource(R.string.offline_text), Modifier.padding(top = 4.dp, bottom = 20.dp), color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             PrimaryButton(Tap.TRY_AGAIN, stringResource(R.string.try_again), enabled = !checking) { checking = true }
+            SecondaryButton(Tap.WIFI_SETTINGS, stringResource(R.string.wifi_settings), Modifier.padding(top = 10.dp).flatBox(CircleShape), color = colors.onSurface) { context.openWifiSettings() }
         }
     }
 }

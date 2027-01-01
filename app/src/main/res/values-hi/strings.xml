@@ -37,6 +37,7 @@
     <string name="offline_title">इंटरनेट चाहिए</string>
     <string name="offline_text">आपकी बचत इस फ़ोन में सुरक्षित है।</string>
     <string name="try_again">फिर कोशिश करें</string>
+    <string name="wifi_settings">वाई-फ़ाई सेटिंग खोलें</string>
     <string name="video_watch">वीडियो देखें</string>
     <string name="video_failed">वीडियो नहीं दिखाया जा सका। बाद में फिर कोशिश करें।</string>
     <string name="start_challenge">शुरू करें</string>

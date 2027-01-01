@@ -50,7 +50,7 @@ enum class Tap(override val id: String) : Name {
     WIDGET("widget"), WIDGET_ADD("widget_add"), LANGUAGE("language"), THEME("theme"), THEME_CHOICE("theme_choice"), VIBRATION("vibration"),
     USAGE_DATA("usage_data"), HOW_IT_WORKS("how_it_works"), SHARE_APP("share_app"), RATE_APP("rate_app"), PRIVACY("privacy"), PRIVACY_POLICY("privacy_policy"), PRIVACY_CHOICES("privacy_choices"),
     BACKUP("backup"), BACKUP_SAVE("backup_save"), BACKUP_OPEN("backup_open"), BACKUP_SHEET("backup_sheet"), DELETE_ALL("delete_all"),
-    CONFIRM("confirm"), UPDATE_INSTALL("update_install"), TRY_AGAIN("try_again"),
+    CONFIRM("confirm"), UPDATE_INSTALL("update_install"), TRY_AGAIN("try_again"), WIFI_SETTINGS("wifi_settings"),
 }
 
 enum class PlanName(override val id: String) : Name {
