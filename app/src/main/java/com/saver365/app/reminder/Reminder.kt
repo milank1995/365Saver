@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.saver365.app.MainActivity
 import com.saver365.app.R
 import com.saver365.app.SaverApp
+import com.saver365.app.data.PhoneNotes
 import com.saver365.app.growth.Event
 import com.saver365.app.growth.Page
 import com.saver365.app.growth.Tap
@@ -30,15 +31,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 
 object Reminder {
     private const val CHANNEL = "daily_reminder"
     private const val OLD_CHANNEL = "daily"
     private const val ID = 365
-    private const val HOUR = 3_600_000L
 
     const val ACTION_DAILY = "com.saver365.app.DAILY"
     const val ACTION_SNOOZED = "com.saver365.app.SNOOZED"
@@ -52,19 +50,39 @@ object Reminder {
      * exact alarms would need a special permission that this app does not need.
      */
     fun schedule(context: Context, minuteOfDay: Int) {
-        val time = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
-        val now = LocalDateTime.now()
-        var next = LocalDateTime.of(now.toLocalDate(), time)
-        if (!next.isAfter(now)) next = next.plusDays(1)
-        alarm(context, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), ACTION_DAILY)
+        daily(context, nextDaily(minuteOfDay, System.currentTimeMillis(), ZoneId.systemDefault()))
     }
 
-    fun snooze(context: Context) = alarm(context, System.currentTimeMillis() + HOUR, ACTION_SNOOZED)
+    private fun daily(context: Context, at: Long) {
+        PhoneNotes(context).reminderAt = at
+        alarm(context, at, ACTION_DAILY)
+    }
+
+    fun snooze(context: Context) {
+        val at = System.currentTimeMillis() + SNOOZE_MS
+        PhoneNotes(context).snoozedUntil = at
+        alarm(context, at, ACTION_SNOOZED)
+    }
+
+    /**
+     * Sets both alarms again, because Android forgets them without telling: when the phone stops the app, restarts or changes its clock,
+     * and on a new phone with the old backup. An alarm that is still there is only replaced by the same one.
+     */
+    fun restore(context: Context, minuteOfDay: Int) {
+        val notes = PhoneNotes(context)
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        daily(context, dailyAgain(minuteOfDay, notes.reminderAt, now, zone))
+        val snoozed = snoozeAgain(notes.snoozedUntil, now, zone)
+        notes.snoozedUntil = snoozed
+        if (snoozed != null) alarm(context, snoozed, ACTION_SNOOZED)
+    }
 
     fun cancel(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         alarms.cancel(broadcast(context, ACTION_DAILY))
         alarms.cancel(broadcast(context, ACTION_SNOOZED))
+        PhoneNotes(context).run { reminderAt = null; snoozedUntil = null }
         hide(context)
     }
 
@@ -202,8 +220,10 @@ class ReminderReceiver : BroadcastReceiver() {
             }
 
             else -> {
+                val snoozed = intent.action == Reminder.ACTION_SNOOZED
+                if (snoozed) PhoneNotes(context).snoozedUntil = null
                 if (!settings.reminderOn) return@inBackground
-                Reminder.schedule(context, settings.reminderMinute)
+                if (snoozed) Reminder.restore(context, settings.reminderMinute) else Reminder.schedule(context, settings.reminderMinute)
                 val challenge = repository.challenge.first() ?: return@inBackground
                 val today = challenge.indexOf(LocalDate.now())
                 // Quiet when today is already saved or the challenge is not running.
@@ -217,7 +237,7 @@ class ReminderReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = inBackground(context) {
         val settings = (context.applicationContext as SaverApp).repository.settings.first()
-        if (settings.reminderOn) Reminder.schedule(context, settings.reminderMinute)
+        if (settings.reminderOn) Reminder.restore(context, settings.reminderMinute)
         TodayWidget.refresh(context) // Another date may mean another day.
     }
 }

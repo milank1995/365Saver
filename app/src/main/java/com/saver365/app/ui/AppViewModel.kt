@@ -719,6 +719,16 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         say(R.string.reminder_set, timeText)
     }
 
+    /** Whenever the app comes to the front, after the first page is shown. The alarm may be gone although the reminder is on. */
+    suspend fun keepReminder() {
+        snapshotFlow { splashGone }.first { it }
+        delay(REST_AFTER_MS)
+        withContext(Dispatchers.IO) {
+            val settings = repository.settings.first()
+            if (settings.reminderOn) Reminder.restore(getApplication(), settings.reminderMinute)
+        }
+    }
+
     fun reminderDenied() {
         panel = null
         say(R.string.notifications_denied)

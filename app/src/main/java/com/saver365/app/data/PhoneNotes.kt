@@ -42,6 +42,19 @@ class PhoneNotes(context: Context) {
         get() = store.getLong("last_online", 0)
         set(value) = store.edit { putLong("last_online", value) }
 
+    /** When the daily reminder rings next, in milliseconds. In the past while it has not rung yet. Null when nothing was planned on this phone. */
+    var reminderAt: Long?
+        get() = time("reminder_at")
+        set(value) = time("reminder_at", value)
+
+    /** When the reminder that was put off for an hour rings. Null when there is none. */
+    var snoozedUntil: Long?
+        get() = time("snoozed_until")
+        set(value) = time("snoozed_until", value)
+
+    private fun time(key: String): Long? = store.getLong(key, 0).takeIf { it > 0 }
+    private fun time(key: String, value: Long?) = store.edit { if (value != null) putLong(key, value) else remove(key) }
+
     /** The theme of the app. The first picture needs it before the settings are read. */
     var theme: ThemeMode
         get() = ThemeMode.entries.find { it.name == store.getString("theme", null) } ?: ThemeMode.SYSTEM

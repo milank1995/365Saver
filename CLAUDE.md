@@ -136,7 +136,9 @@ text keys in English. Before a big change to the design or the rules, say what y
   saved still count and keep their amounts; a new plan starts after them (`lastFixed`).
 - A new country keeps the units and rounds the extras to whole units, so that the total is right (`rescaleAll`). Paise that a
   country does not have are lost for good, also after changing back.
-- Known limits: a reminder is skipped when the phone is off at that time, a snoozed one is lost on a restart, and with the app
+- The alarms of the reminder are set again whenever the app comes to the front, after a restart, an update and a clock change (`Reminder.restore`, times in
+  `reminder/Times.kt`). A reminder that is up to an hour late, as Android allows itself, rings at once instead of moving to tomorrow, a snoozed one for the whole day.
+- Known limits: a daily reminder is skipped when the phone is off at that time, and with the app
   closed the widget can be up to 30 minutes late after midnight.
 
 ## Design

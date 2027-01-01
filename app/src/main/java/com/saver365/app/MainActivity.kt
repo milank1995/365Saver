@@ -115,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         viewModel.refreshDate()
         lifecycleScope.launch { viewModel.checkUpdate(updateScreen) }
+        lifecycleScope.launch { viewModel.keepReminder() }
     }
 
     /** Android can redraw the whole app when it stores a language, so that waits until the app is out of sight. */
