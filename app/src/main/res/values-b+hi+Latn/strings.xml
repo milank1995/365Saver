@@ -124,8 +124,8 @@
     <string name="usage_data">Usage data bhejein</string>
     <string name="usage_data_text">Problems theek karne mein madad karta hai. Aapki amount kabhi nahi jaati.</string>
     <string name="reminder">Reminder</string>
-    <string name="reminder_question">Roz kab yaad dilayein?</string>
-    <string name="reminder_start">Yaad dilao</string>
+    <string name="reminder_question">Roz yaad dilayein?</string>
+    <string name="reminder_start">Haan, yaad dilao</string>
     <string name="not_now">Abhi nahi</string>
     <string name="update_title">Update taiyaar hai</string>
     <string name="update_text">App thodi der ke liye phir se shuru hoga. Aapki saving waisi hi rahegi.</string>
@@ -133,7 +133,6 @@
     <string name="turn_off">Band karo</string>
     <string name="reminder_text">Aaj ka din kholo</string>
     <string name="reminder_set">Reminder %1$s par set hai.</string>
-    <string name="reminder_own_time">Apna time</string>
     <string name="reminder_channel">Roz ka reminder</string>
     <string name="notifications_denied">Notification band hai. Phone ki settings mein on karo.</string>
     <string name="backup_text">Phone mein Google backup on ho to naye phone par hisaab wapas aa jata hai.</string>
@@ -165,7 +164,7 @@
     <string name="widget_description">Aaj ka amount aur kul bachat</string>
     <string name="open_app">App kholo</string>
     <string name="save_today">Aaj bachana hai</string>
-    <string name="reminder_test">Notification dekho</string>
+    <string name="reminder_test">Notification dikhao</string>
     <string name="phone_notifications">Phone ki notification settings</string>
     <string name="challenge_not_running">Challenge abhi chal nahi raha.</string>
     <string name="restore_title">Ye backup wapas laana hai?</string>
@@ -268,10 +267,6 @@
     <string name="add_to_home">Home screen par lagao</string>
     <string name="save_file">File banao</string>
     <string name="spreadsheet">Excel file</string>
-    <string name="morning">Subah</string>
-    <string name="noon">Dopahar</string>
-    <string name="evening">Shaam</string>
-    <string name="night">Raat</string>
     <string name="saved_in">%1$s mein saved</string>
     <string name="share_it">Dosto ko dikhao</string>
     <string name="share_percent" formatted="false">Challenge %</string>
@@ -300,4 +295,5 @@
     <string name="open_todays">Aaj ka amount kholo</string>
     <string name="where_kept">Paisa kahan rakha?</string>
     <string name="next_tomorrow">Agla amount kal khulega</string>
+    <string name="change_time">Time badlo, %1$s</string>
 </resources>

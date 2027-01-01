@@ -124,8 +124,8 @@
     <string name="usage_data">इस्तेमाल का डेटा भेजें</string>
     <string name="usage_data_text">गड़बड़ियाँ ठीक करने में मदद करता है। आपकी रकम कभी नहीं जाती।</string>
     <string name="reminder">रिमाइंडर</string>
-    <string name="reminder_question">रोज़ कब याद दिलाएँ?</string>
-    <string name="reminder_start">याद दिलाएँ</string>
+    <string name="reminder_question">रोज़ याद दिलाएँ?</string>
+    <string name="reminder_start">हाँ, याद दिलाएँ</string>
     <string name="not_now">अभी नहीं</string>
     <string name="update_title">अपडेट तैयार है</string>
     <string name="update_text">ऐप थोड़ी देर के लिए फिर से शुरू होगा। आपकी बचत वैसी ही रहेगी।</string>
@@ -133,7 +133,6 @@
     <string name="turn_off">बंद करें</string>
     <string name="reminder_text">आज का दिन खोलें</string>
     <string name="reminder_set">रिमाइंडर %1$s पर सेट है।</string>
-    <string name="reminder_own_time">अपना समय</string>
     <string name="reminder_channel">रोज़ का रिमाइंडर</string>
     <string name="notifications_denied">नोटिफ़िकेशन बंद है। फ़ोन की सेटिंग में चालू करें।</string>
     <string name="backup_text">फ़ोन में Google बैकअप चालू हो तो नए फ़ोन पर हिसाब वापस आ जाता है।</string>
@@ -165,7 +164,7 @@
     <string name="widget_description">आज की रकम और कुल बचत</string>
     <string name="open_app">ऐप खोलें</string>
     <string name="save_today">आज बचाना है</string>
-    <string name="reminder_test">नोटिफ़िकेशन देखें</string>
+    <string name="reminder_test">नोटिफ़िकेशन दिखाएँ</string>
     <string name="phone_notifications">फ़ोन की नोटिफ़िकेशन सेटिंग</string>
     <string name="challenge_not_running">चैलेंज अभी चल नहीं रहा।</string>
     <string name="restore_title">यह बैकअप वापस लाना है?</string>
@@ -268,10 +267,6 @@
     <string name="add_to_home">होम स्क्रीन पर लगाएँ</string>
     <string name="save_file">फ़ाइल बनाएँ</string>
     <string name="spreadsheet">एक्सेल फ़ाइल</string>
-    <string name="morning">सुबह</string>
-    <string name="noon">दोपहर</string>
-    <string name="evening">शाम</string>
-    <string name="night">रात</string>
     <string name="saved_in">%1$s में बचाया</string>
     <string name="share_it">दोस्तों को दिखाएँ</string>
     <string name="share_percent" formatted="false">चैलेंज %</string>
@@ -300,4 +295,5 @@
     <string name="open_todays">आज की रकम खोलें</string>
     <string name="where_kept">पैसा कहाँ रखा?</string>
     <string name="next_tomorrow">अगली रकम कल खुलेगी</string>
+    <string name="change_time">समय बदलें, %1$s</string>
 </resources>

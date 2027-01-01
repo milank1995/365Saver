@@ -1,5 +1,10 @@
 package com.saver365.app.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import android.Manifest
@@ -16,13 +21,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -175,86 +176,41 @@ fun EntryPanel(vm: AppViewModel, state: UiState, stats: Stats, withdraw: Boolean
     ) { vm.addEntry(typed, withdraw) }
 }
 
-private class DayTime(val minute: Int, val icon: Int, val accent: Accent, val name: Int)
-
-private val DayTimes = listOf(
-    DayTime(9 * 60, R.drawable.ic_morning, Accent.ORANGE, R.string.morning),
-    DayTime(13 * 60, R.drawable.ic_noon, Accent.BLUE, R.string.noon),
-    DayTime(20 * 60, R.drawable.ic_evening, Accent.ROSE, R.string.evening),
-    DayTime(21 * 60 + 30, R.drawable.ic_night, Accent.VIOLET, R.string.night),
-)
-
+/** After the very first saving only one question. Opened from Settings there is also what only matters there. */
 @Composable
-fun ReminderPanel(vm: AppViewModel, state: UiState) {
+fun ColumnScope.ReminderPanel(vm: AppViewModel, state: UiState) {
     val context = LocalContext.current
+    val inSettings = vm.screen == Screen.SETTINGS
     var minute by rememberSaveable { mutableIntStateOf(state.settings.reminderMinute) }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         if (allowed) vm.setReminder(minute, timeText(minute)) else vm.reminderDenied()
     }
-    PanelHead(R.drawable.ic_notifications_fill, Accent.ORANGE, stringResource(R.string.reminder_question))
-    NotificationPreview(timeText(minute))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DayTimes.chunked(if (isTight()) 2 else 4).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { time ->
-                    val on = time.minute == minute
-                    val shape = RoundedCornerShape(20.dp)
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 92.dp).clip(shape).background(if (on) time.accent.tint(.16f) else colors.surfaceVariant)
-                            .then(if (on) Modifier.border(2.dp, time.accent.color, shape) else Modifier)
-                            .choosable(Tap.REMINDER_TIME, on) { minute = time.minute }.padding(horizontal = 4.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                    ) {
-                        AppIcon(time.icon, size = 26, tint = time.accent.color)
-                        FitText(timeText(time.minute), 13, colors.onSurface, FontWeight.SemiBold)
-                        FitText(stringResource(time.name), 13, colors.onSurfaceVariant, FontWeight.Normal)
-                    }
-                }
-            }
-        }
+    PanelHead(R.drawable.ic_notifications, Accent.ORANGE, stringResource(R.string.reminder_question))
+    val time = timeText(minute)
+    val spoken = stringResource(R.string.change_time, time)
+    Row(
+        Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(24.dp)).background(colors.surfaceVariant)
+            .tappable(Tap.REMINDER_OWN_TIME) { TimePickerDialog(context, { _, h, m -> minute = h * 60 + m }, minute / 60, minute % 60, false).show() }
+            .clearAndSetSemantics { contentDescription = spoken; role = Role.Button }.padding(horizontal = 26.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        FitText(time, 36, colors.onSurface, FontWeight.Bold, Modifier.weight(1f, fill = false), maxScale = 1.5f)
+        AppIcon(R.drawable.ic_edit, size = 22, tint = Accent.GREEN.color)
     }
-    PlainRow(stringResource(R.string.reminder_own_time), Modifier.padding(top = 8.dp), Tap.REMINDER_OWN_TIME, onClick = {
-        TimePickerDialog(context, { _, h, m -> minute = h * 60 + m }, minute / 60, minute % 60, false).show()
-    }) {
-        Text(timeText(minute), fontWeight = FontWeight.SemiBold)
-        AppIcon(R.drawable.ic_schedule, size = 18)
-    }
-    PrimaryButton(Tap.REMINDER_START, stringResource(R.string.reminder_start), Modifier.padding(top = 16.dp)) {
+    PrimaryButton(Tap.REMINDER_START, stringResource(R.string.reminder_start), Modifier.padding(top = 28.dp)) {
         if (Build.VERSION.SDK_INT >= 33 && !Reminder.hasPermission(context)) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         else vm.setReminder(minute, timeText(minute))
     }
-    if (state.settings.reminderOn) SecondaryButton(Tap.REMINDER_STOP, stringResource(R.string.turn_off), Modifier.padding(top = 4.dp)) { vm.stopReminder() }
+    if (inSettings && state.settings.reminderOn) SecondaryButton(Tap.REMINDER_STOP, stringResource(R.string.turn_off), Modifier.padding(top = 4.dp)) { vm.stopReminder() }
     else SecondaryButton(Tap.NOT_NOW, stringResource(R.string.not_now), Modifier.padding(top = 4.dp)) { vm.panel = null }
 
+    if (!inSettings) return
     // Before the first permission there is nothing to try yet.
     if (Reminder.canNotify(context)) {
         PlainRow(stringResource(R.string.reminder_test), Modifier.padding(top = 8.dp), Tap.REMINDER_TEST, onClick = { vm.testReminder() }) { AppIcon(R.drawable.ic_ring, size = 20, tint = colors.onSurfaceVariant) }
     }
     PlainRow(stringResource(R.string.phone_notifications), Modifier.padding(top = 8.dp), Tap.PHONE_NOTIFICATIONS, onClick = { context.openNotificationSettings() }) {
         AppIcon(R.drawable.ic_next, size = 20, tint = colors.onSurfaceVariant)
-    }
-}
-
-/** What will show up on the phone at that time. */
-@Composable
-private fun NotificationPreview(time: String) {
-    val shape = RoundedCornerShape(20.dp)
-    val light = palette.light
-    val tight = isTight()
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 20.dp).then(if (light) Modifier.shadow(6.dp, shape) else Modifier)
-            .background(if (light) colors.surface else colors.surfaceVariant, shape).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(40.dp).background(Brand, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            AppIcon(R.drawable.ic_check_circle, tint = OnBrand)
-        }
-        Column(Modifier.weight(1f)) {
-            FitText(stringResource(R.string.app_name), 15, colors.onSurface, FontWeight.SemiBold)
-            Text(stringResource(R.string.reminder_text), fontSize = 13.sp, lineHeight = 18.sp)
-            if (tight) Muted(time)
-        }
-        if (!tight) Muted(time, Modifier.align(Alignment.Top))
     }
 }
 

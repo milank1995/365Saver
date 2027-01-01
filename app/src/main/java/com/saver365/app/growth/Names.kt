@@ -44,7 +44,7 @@ enum class Tap(override val id: String) : Name {
     EXTRA("extra"), WITHDRAWAL("withdrawal"), REMOVE("remove"), CHART_VIEW("chart_view"),
     GOAL_KIND("goal_kind"), GOAL_EDIT("goal_edit"),
     SHARE("share"), SHARE_SEND("share_send"), SHARE_MODE("share_mode"), SHARE_COLOR("share_color"),
-    REMINDER("reminder"), REMINDER_SWITCH("reminder_switch"), REMINDER_TIME("reminder_time"), REMINDER_OWN_TIME("reminder_own_time"),
+    REMINDER("reminder"), REMINDER_SWITCH("reminder_switch"), REMINDER_OWN_TIME("reminder_own_time"),
     REMINDER_START("reminder_start"), REMINDER_STOP("reminder_stop"), REMINDER_TEST("reminder_test"), REMINDER_LATER("reminder_later"),
     PHONE_NOTIFICATIONS("phone_notifications"),
     WIDGET("widget"), WIDGET_ADD("widget_add"), LANGUAGE("language"), THEME("theme"), THEME_CHOICE("theme_choice"), VIBRATION("vibration"),

@@ -124,8 +124,8 @@
     <string name="usage_data">Share usage data</string>
     <string name="usage_data_text">Helps fix problems. Never includes your amounts.</string>
     <string name="reminder">Reminder</string>
-    <string name="reminder_question">When should we remind you?</string>
-    <string name="reminder_start">Remind me</string>
+    <string name="reminder_question">Remind you every day?</string>
+    <string name="reminder_start">Yes, remind me</string>
     <string name="not_now">Not now</string>
     <string name="update_title">The update is ready</string>
     <string name="update_text">The app restarts for a moment. Your savings stay as they are.</string>
@@ -133,7 +133,6 @@
     <string name="turn_off">Turn off</string>
     <string name="reminder_text">Open today\'s day</string>
     <string name="reminder_set">Reminder set for %1$s.</string>
-    <string name="reminder_own_time">Your time</string>
     <string name="reminder_channel">Daily reminder</string>
     <string name="notifications_denied">Notifications are off. Turn them on in phone settings.</string>
     <string name="backup_text">With Google backup on in your phone, your record comes back on a new phone.</string>
@@ -166,8 +165,8 @@
     <string name="widget_description">Today\'s amount and your total</string>
     <string name="open_app">Open the app</string>
     <string name="save_today">Save today</string>
-    <string name="reminder_test">Try the notification</string>
-    <string name="phone_notifications">Phone notification settings</string>
+    <string name="reminder_test">Show the notification</string>
+    <string name="phone_notifications">Phone\'s notification settings</string>
     <string name="challenge_not_running">The challenge is not running now.</string>
     <string name="restore_title">Restore this backup?</string>
     <string name="restore_text">Your current record (saved days: %1$s), your goal and your settings will be replaced by the backup (saved days: %2$s). This cannot be undone.</string>
@@ -269,10 +268,6 @@
     <string name="add_to_home">Add to home screen</string>
     <string name="save_file">Save file</string>
     <string name="spreadsheet">Spreadsheet</string>
-    <string name="morning">Morning</string>
-    <string name="noon">Noon</string>
-    <string name="evening">Evening</string>
-    <string name="night">Night</string>
     <string name="saved_in">Saved in %1$s</string>
     <string name="share_it">Share it</string>
     <string name="share_percent" formatted="false">Challenge %</string>
@@ -301,4 +296,5 @@
     <string name="open_todays">Open today\'s amount</string>
     <string name="where_kept">Where did you keep it?</string>
     <string name="next_tomorrow">Next amount opens tomorrow</string>
+    <string name="change_time">Change the time, %1$s</string>
 </resources>

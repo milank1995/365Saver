@@ -1,5 +1,6 @@
 package com.saver365.app.ui
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,7 +128,7 @@ private fun panelAccent(panel: Panel, state: UiState, stats: Stats?): Accent = w
 }
 
 @Composable
-private fun SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: Stats?) {
+private fun ColumnScope.SheetPanel(panel: Panel, vm: AppViewModel, state: UiState, stats: Stats?) {
     when (panel) {
         Panel.CustomPlan -> CustomPlanPanel(vm, state)
         is Panel.DayInfo -> if (stats != null) DayPanel(vm, state, stats, panel.index)
