@@ -308,4 +308,6 @@
     <string name="your_amount">your amount</string>
     <string name="change_it">Change</string>
     <string name="own_plan_up_to">Own, up to %1$s</string>
+    <string name="at_least">At least %1$s</string>
+    <string name="at_most">At most %1$s</string>
 </resources>

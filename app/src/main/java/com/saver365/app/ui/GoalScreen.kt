@@ -237,7 +237,7 @@ fun GoalPanel(panel: Panel.EditGoal, vm: AppViewModel, state: UiState, stats: St
         )
     }
     if (!panel.new) Spacer(Modifier.height(12.dp))
-    AmountInput(state.country.symbol, typed, label, typeNow = panel.new) { typed = it }
+    AmountInput(state.money, typed, label, typeNow = panel.new) { typed = it }
     val goal = money.parse(typed)
     val date = goal?.let { stats.daysToGoal(it, orPlan = true) }?.let { stats.goalDate(it) }?.long(appLocale())
     when {

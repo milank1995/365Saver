@@ -1,5 +1,7 @@
 package com.saver365.app.ui
 
+import com.saver365.app.logic.BASE_MAX
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -159,11 +161,28 @@ private fun CustomPlanPanel(vm: AppViewModel, state: UiState) {
     val units = PlanChoice(null, typed).customUnits(money)
     val title = stringResource(R.string.custom_title)
     PanelHead(R.drawable.ic_tune, Accent.VIOLET, title, small = true)
-    AmountInput(state.country.symbol, typed, title) { typed = it }
-    if (units == null) LiveLine(stringResource(R.string.amount_range, money.units(CUSTOM_MIN.toLong()), money.units(CUSTOM_MAX.toLong())))
-    else {
-        val total = money.text(planFigures(vm, state, units, changing).total)
-        LiveLine(stringResource(R.string.until_date, planEnd(vm, state, changing).long(appLocale())) + ": " + total, total)
+    AmountInput(state.money, typed, title) { typed = it }
+    // The daily maximum sounds harmless. What it means for a month must be seen before it is saved.
+    val font = LocalDensity.current.fontScale
+    Column(Modifier.fillMaxWidth().heightIn(min = (96 * font.coerceIn(1f, 1.5f)).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (units == null) {
+            val least = money.units(CUSTOM_MIN.toLong())
+            val most = money.units(CUSTOM_MAX.toLong())
+            when (PlanChoice(null, typed).wrongBy(money)) {
+                -1 -> stringResource(R.string.at_least, least).let { LiveLine(it, it, wrong = true) }
+                1 -> stringResource(R.string.at_most, most).let { LiveLine(it, it, wrong = true) }
+                else -> LiveLine(stringResource(R.string.amount_range, least, most))
+            }
+        } else {
+            val figures = planFigures(vm, state, units, changing)
+            val month = money.text(twoDigits(figures.monthly))
+            val total = money.text(figures.total)
+            FitText(stringResource(R.string.month_about), 15, colors.onSurfaceVariant, FontWeight.Normal)
+            FittedNumber(month, month, 32, 1.4f, color = colors.primary)
+            val untilWhen = if (!changing && vm.draft.order.size >= BASE_MAX) stringResource(R.string.one_year)
+            else stringResource(R.string.until_date, planEnd(vm, state, changing).long(appLocale()))
+            LiveLine("$untilWhen: $total")
+        }
     }
     QuickAmounts(state, listOf(100L, 200L, 500L, 1000L).map { it * state.country.unitMinor }, typed) { typed = it }
     PrimaryButton(Tap.SAVE, stringResource(R.string.save), enabled = units != null) {

@@ -307,4 +307,6 @@
     <string name="your_amount">apna amount</string>
     <string name="change_it">Badlo</string>
     <string name="own_plan_up_to">Khud ka, %1$s tak</string>
+    <string name="at_least">Kam se kam %1$s</string>
+    <string name="at_most">Zyada se zyada %1$s</string>
 </resources>

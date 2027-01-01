@@ -307,4 +307,6 @@
     <string name="your_amount">अपनी रकम</string>
     <string name="change_it">बदलें</string>
     <string name="own_plan_up_to">अपना, %1$s तक</string>
+    <string name="at_least">कम से कम %1$s</string>
+    <string name="at_most">ज़्यादा से ज़्यादा %1$s</string>
 </resources>

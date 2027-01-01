@@ -126,7 +126,7 @@ fun ChangeAmountPanel(vm: AppViewModel, state: UiState, stats: Stats, index: Int
         BoxWithConstraints(Modifier.weight(1f)) {
             val room = maxWidth
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                AmountInput(state.country.symbol, typed, stringResource(R.string.amount_with_symbol, state.country.symbol), typeNow = false, room = room, onType = change)
+                AmountInput(state.money, typed, stringResource(R.string.amount_with_symbol, state.country.symbol), typeNow = false, room = room, onType = change)
                 Box(Modifier.fillMaxWidth(.85f).height(3.dp).background(colors.primary, CircleShape))
             }
         }
@@ -159,7 +159,7 @@ fun EntryPanel(vm: AppViewModel, state: UiState, stats: Stats, withdraw: Boolean
         if (withdraw) R.drawable.ic_remove else R.drawable.ic_add, if (withdraw) Accent.ORANGE else Accent.GREEN,
         stringResource(if (withdraw) R.string.withdrawal else R.string.extra_saving), small = true,
     )
-    AmountInput(state.country.symbol, typed, stringResource(R.string.amount_with_symbol, state.country.symbol)) { typed = it }
+    AmountInput(state.money, typed, stringResource(R.string.amount_with_symbol, state.country.symbol)) { typed = it }
     val now = money.text(stats.saved)
     when {
         withdraw && (amount == null || tooMuch) ->

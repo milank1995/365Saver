@@ -100,9 +100,30 @@ class Money(val country: Country) {
         return minor.takeIf { it > 0 }
     }
 
+    /**
+     * How a typed amount looks while it is typed: 4,500 or 1,00,000. Only the picture changes, [parse] still gets what was typed.
+     * What is no amount is shown as it is.
+     */
+    fun typed(input: String): TypedAmount {
+        val parts = Regex("""(\d+)([.,]\d{0,2})?""").matchEntire(input)
+        val rest = parts?.groupValues?.get(2).orEmpty()
+        if (parts == null || (country.decimals == 0 && rest.isNotEmpty())) return TypedAmount(input, IntArray(input.length + 1) { it })
+        val whole = parts.groupValues[1]
+        val shown = group(whole) + if (rest.isEmpty()) "" else (if (country.grouping == Grouping.DOT) "," else ".") + rest.drop(1)
+        val marks = group(whole).withIndex().filter { it.value.isDigit() }.map { it.index }
+        val end = group(whole).length
+        return TypedAmount(shown, IntArray(input.length + 1) { if (it < marks.size) marks[it] else end + it - marks.size })
+    }
+
     /** For an input field: no symbol and no grouping. */
     fun input(minor: Long): String =
         BigDecimal(minor).divide(BigDecimal(country.minorPerMajor)).stripTrailingZeros().toPlainString()
+}
+
+/** [text] is shown. [places] says for each typed character, and for the end, where it stands in it. */
+class TypedAmount(val text: String, private val places: IntArray) {
+    fun toShown(cursor: Int): Int = places[cursor.coerceIn(places.indices)]
+    fun toTyped(cursor: Int): Int = (0 until places.size - 1).count { places[it] < cursor }
 }
 
 /**

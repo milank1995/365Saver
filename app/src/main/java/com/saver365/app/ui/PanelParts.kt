@@ -1,5 +1,10 @@
 package com.saver365.app.ui
 
+import com.saver365.app.logic.Money
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.AnnotatedString
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,16 +82,28 @@ fun PanelHead(@DrawableRes icon: Int, accent: Accent, title: String, text: Strin
     }
 }
 
+/** Shows 4,500 while 4500 is typed. The cursor stays beside the same digit. */
+private fun separators(money: Money) = VisualTransformation { typed ->
+    val amount = money.typed(typed.text)
+    TransformedText(AnnotatedString(amount.text), object : OffsetMapping {
+        override fun originalToTransformed(offset: Int) = amount.toShown(offset)
+        override fun transformedToOriginal(offset: Int) = amount.toTyped(offset)
+    })
+}
+
 /** One big amount in the middle. The keyboard comes up at once when it is the only thing to do ([typeNow]). With little [room] the figures get smaller. */
 @Composable
-fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean = true, room: Dp = Dp.Unspecified, onType: (String) -> Unit) {
+fun AmountInput(money: Money, typed: String, label: String, typeNow: Boolean = true, room: Dp = Dp.Unspecified, onType: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (typeNow) focus.requestFocus() }
     var field by remember { mutableStateOf(TextFieldValue(typed, TextRange(typed.length))) }
     // A quick amount was tapped.
     if (field.text != typed) field = TextFieldValue(typed, TextRange(typed.length))
-    val size = when { typed.length > 9 -> 30; typed.length > 6 -> 40; else -> 52 }
-    val style = LocalTextStyle.current.merge(color = colors.onSurface, fontSize = if (room == Dp.Unspecified) size.sp else with(LocalDensity.current) { min(size.dp, (room - 14.dp * symbol.length - 6.dp) / (.62f * typed.length.coerceAtLeast(2))).toSp() }, lineHeight = 1.15.em, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em)
+    val symbol = money.country.symbol
+    val length = remember(money, typed) { money.typed(typed).text.length }
+    val look = remember(money) { separators(money) }
+    val size = when { length > 10 -> 30; length > 7 -> 40; else -> 52 }
+    val style = LocalTextStyle.current.merge(color = colors.onSurface, fontSize = if (room == Dp.Unspecified) size.sp else with(LocalDensity.current) { min(size.dp, (room - 14.dp * symbol.length - 6.dp) / (.62f * length.coerceAtLeast(2))).toSp() }, lineHeight = 1.15.em, fontWeight = FontWeight.Bold, letterSpacing = (-.03).em)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -95,7 +112,7 @@ fun AmountInput(symbol: String, typed: String, label: String, typeNow: Boolean =
         BasicTextField(
             field, { if (it.text.length <= 13) { field = it; onType(it.text) } },
             Modifier.width(IntrinsicSize.Min).widthIn(min = 36.dp).focusRequester(focus).semantics { contentDescription = label },
-            textStyle = style, singleLine = true, cursorBrush = SolidColor(colors.primary),
+            textStyle = style, singleLine = true, visualTransformation = look, cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             decorationBox = { inner -> Box { if (typed.isEmpty()) Text("0", style = style, color = colors.outlineVariant); inner() } },
         )

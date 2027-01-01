@@ -167,10 +167,22 @@ data class PlanChoice(val standard: Int? = BASE_MAX, val typed: String = "") {
     fun maxUnits(money: Money): Int? = standard ?: customUnits(money)
 
     /** What was typed, also while a standard plan is chosen. Null when it is not a valid maximum. */
-    fun customUnits(money: Money): Int? {
+    fun customUnits(money: Money): Int? = typedUnits(money)?.takeIf { it in CUSTOM_MIN..CUSTOM_MAX }?.toInt()
+
+    private fun typedUnits(money: Money): Long? {
         val unit = money.country.unitMinor
-        val units = ((money.parse(typed) ?: return null) + unit / 2) / unit
-        return units.toInt().takeIf { units in CUSTOM_MIN..CUSTOM_MAX }
+        return ((money.parse(typed) ?: return null) + unit / 2) / unit
+    }
+
+    /** Why there is no valid maximum: -1 too small, 1 too large, 0 when nothing or no amount was typed. */
+    fun wrongBy(money: Money): Int {
+        val units = typedUnits(money)
+        return when {
+            units != null -> if (units < CUSTOM_MIN) -1 else if (units > CUSTOM_MAX) 1 else 0
+            typed.any { it == '0' } && typed.all { it in "0.," } -> -1
+            typed.length > 10 && typed.all(Char::isDigit) -> 1
+            else -> 0
+        }
     }
 
     /** The same plan in the money of another country. */
