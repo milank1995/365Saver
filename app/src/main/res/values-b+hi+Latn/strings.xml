@@ -239,16 +239,12 @@
         <item>Sa</item>
         <item>Ra</item>
     </string-array>
-    <string name="could_save">Itna ban sakta hai</string>
-    <string name="could_by_now">%1$s tak. Abhi %2$s</string>
     <string name="possible_by">%1$s tak itna ho sakta hai</string>
     <string name="slide_to_explore">Ungli ghumao</string>
-    <string name="open_first_day">Pehla din kholo</string>
-    <string name="open_today">Aaj ka din kholo</string>
+    <string name="open_first_day">Pehla amount kholo</string>
     <string name="save_todays">Aaj ke %1$s bachao</string>
     <string name="saved_before">Pehle se kuch bachaya hai? Jodo</string>
     <string name="dots_colour">Save karte hi dot rangeen hoga</string>
-    <string name="month_could">Is mahine itna ban sakta hai</string>
     <plurals name="count_saved">
         <item quantity="one">%1$s saved</item>
         <item quantity="other">%1$s saved</item>
@@ -296,4 +292,7 @@
     <string name="where_kept">Paisa kahan rakha?</string>
     <string name="next_tomorrow">Agla amount kal khulega</string>
     <string name="change_time">Time badlo, %1$s</string>
+    <string name="possible_in_year">Saal mein %1$s ban sakta hai</string>
+    <string name="possible_this_month">Is mahine %1$s ban sakta hai</string>
+    <string name="possible_until">%2$s tak %1$s ban sakta hai</string>
 </resources>

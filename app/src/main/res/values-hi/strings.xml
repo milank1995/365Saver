@@ -239,16 +239,12 @@
         <item>श</item>
         <item>र</item>
     </string-array>
-    <string name="could_save">इतना बच सकता है</string>
-    <string name="could_by_now">%1$s तक। अभी %2$s</string>
     <string name="possible_by">%1$s तक इतना संभव</string>
     <string name="slide_to_explore">उंगली घुमाएँ</string>
-    <string name="open_first_day">पहला दिन खोलें</string>
-    <string name="open_today">आज का दिन खोलें</string>
+    <string name="open_first_day">पहली रकम खोलें</string>
     <string name="save_todays">आज के %1$s बचाएँ</string>
     <string name="saved_before">पहले से कुछ बचाया है? जोड़ें</string>
     <string name="dots_colour">बचाते ही बिंदु रंगीन होगा</string>
-    <string name="month_could">इस महीने इतना बच सकता है</string>
     <plurals name="count_saved">
         <item quantity="one">%1$s बचाया</item>
         <item quantity="other">%1$s बचाए</item>
@@ -296,4 +292,7 @@
     <string name="where_kept">पैसा कहाँ रखा?</string>
     <string name="next_tomorrow">अगली रकम कल खुलेगी</string>
     <string name="change_time">समय बदलें, %1$s</string>
+    <string name="possible_in_year">साल में %1$s बन सकता है</string>
+    <string name="possible_this_month">इस महीने %1$s बन सकता है</string>
+    <string name="possible_until">%2$s तक %1$s बन सकता है</string>
 </resources>

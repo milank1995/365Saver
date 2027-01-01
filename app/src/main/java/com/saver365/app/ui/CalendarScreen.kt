@@ -155,7 +155,8 @@ private fun MonthCard(vm: AppViewModel, state: UiState, stats: Stats, heights: H
             RoundIcon(Tap.PREVIOUS_MONTH, R.drawable.ic_prev, stringResource(R.string.previous_month), shown > 0) { vm.monthOffset = shown - 1 }
             RoundIcon(Tap.NEXT_MONTH, R.drawable.ic_next, stringResource(R.string.next_month), shown < months.size - 1) { vm.monthOffset = shown + 1 }
         }
-        val target = if (month.saved > 0) month.saved else month.possible
+        // Always real money, also when that is nothing.
+        val target = month.saved
         val number by rememberFollowingNumber(target, state.country.unitMinor)
         FittedNumber(
             state.money.text(number), state.money.text(target), if (state.money.text(target).length > 9) heights.longNumberSize else heights.numberSize, 1.2f,
@@ -170,7 +171,7 @@ private fun MonthCard(vm: AppViewModel, state: UiState, stats: Stats, heights: H
 @Composable
 private fun MonthLine(state: UiState, month: MonthSum, accent: Accent, modifier: Modifier) {
     if (month.saved <= 0) {
-        Box(modifier) { FitText(stringResource(R.string.month_could), 15, colors.onSurfaceVariant, FontWeight.Normal) }
+        Box(modifier) { FitText(stringResource(R.string.possible_this_month, state.money.text(month.possible)), 15, colors.onSurfaceVariant, FontWeight.Normal) }
         return
     }
     val track = colors.outlineVariant

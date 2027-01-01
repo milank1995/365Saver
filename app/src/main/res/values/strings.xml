@@ -240,16 +240,12 @@
         <item>Sa</item>
         <item>Su</item>
     </string-array>
-    <string name="could_save">You could save</string>
-    <string name="could_by_now">By %1$s. Now %2$s</string>
     <string name="possible_by">Possible by %1$s</string>
     <string name="slide_to_explore">Slide to explore</string>
-    <string name="open_first_day">Open your first day</string>
-    <string name="open_today">Open today</string>
+    <string name="open_first_day">Open your first amount</string>
     <string name="save_todays">Save today\'s %1$s</string>
     <string name="saved_before">Already saved some? Add it</string>
     <string name="dots_colour">A dot gets its colour when you save</string>
-    <string name="month_could">You could save this much this month</string>
     <plurals name="count_saved">
         <item quantity="one">%1$s saved</item>
         <item quantity="other">%1$s saved</item>
@@ -297,4 +293,7 @@
     <string name="where_kept">Where did you keep it?</string>
     <string name="next_tomorrow">Next amount opens tomorrow</string>
     <string name="change_time">Change the time, %1$s</string>
+    <string name="possible_in_year">%1$s is possible in a year</string>
+    <string name="possible_this_month">%1$s is possible this month</string>
+    <string name="possible_until">%1$s is possible by %2$s</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.saver365.app.ui
 
+import com.saver365.app.logic.BASE_MAX
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +81,7 @@ fun ProgressScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
 // The card
 
-/** What the plan can bring, while nothing is saved. */
+/** Nothing is saved yet. The number says so; the line and the chart show what the plan can bring. */
 @Composable
 private fun FirstCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCard {
     val c = stats.challenge
@@ -88,10 +89,10 @@ private fun FirstCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
     val locale = appLocale()
     val finger = remember(stats) { Finger() }
     val growth = remember(stats) { Growth(stats, wholeYear = true) }
-    CardHead { HeadLabel(R.drawable.ic_trending_up, stringResource(R.string.could_save), Accent.GREEN) }
-    Reading(
-        finger, growth.values, money::headline, stats.total, stringResource(R.string.could_by_now, c.end.long(locale), money.text(0)), Accent.GREEN.color,
-    ) { stringResource(R.string.until_date, c.dateAt(it).long(locale)) }
+    CardHead { HeadLabel(R.drawable.ic_savings, stringResource(R.string.total_saved), Accent.GREEN) }
+    val possible = if (c.length >= BASE_MAX) stringResource(R.string.possible_in_year, money.headline(stats.total))
+    else stringResource(R.string.possible_until, money.headline(stats.total), c.end.long(locale))
+    Reading(finger, growth.values, money::headline, 0L, possible, colors.onSurface) { stringResource(R.string.possible_by, c.dateAt(it).long(locale)) }
     GrowthChart(vm, growth, finger, money::headline, hollowEnd = true)
     ChartEnds(vm, c.start.dayMonth(locale), c.end.dayMonth(locale))
     val day = c.days.getOrNull(stats.today)
@@ -102,7 +103,7 @@ private fun FirstCard(vm: AppViewModel, state: UiState, stats: Stats) = GlassCar
         day?.opened == true ->
             PrimaryButton(Tap.GO_TO_TODAY, stringResource(R.string.save_todays, money.text(c.amountAt(stats.today))), gap, icon = R.drawable.ic_check) { vm.openTab(Screen.TODAY) }
         else ->
-            PrimaryButton(Tap.GO_TO_TODAY, stringResource(if (stats.today > 0) R.string.open_today else R.string.open_first_day), gap, icon = R.drawable.ic_tap) { vm.openTab(Screen.TODAY) }
+            PrimaryButton(Tap.GO_TO_TODAY, stringResource(if (stats.today > 0) R.string.open_todays else R.string.open_first_day), gap, icon = R.drawable.ic_tap) { vm.openTab(Screen.TODAY) }
     }
 }
 
