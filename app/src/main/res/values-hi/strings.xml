@@ -213,8 +213,7 @@
     <string name="goal_next_step">%1$s%% के लिए %2$s और</string>
     <string name="goal_last_step">बस %1$s और</string>
     <string name="all_countries">सभी देश</string>
-    <string name="first_headline">रोज़ एक दिन खुलेगा। उतना ही बचाएँ।</string>
-    <string name="after_a_year">365 दिन बाद</string>
+    <string name="first_headline">रोज़ नई रकम बचाएँ</string>
     <string name="day_short">दिन %1$s</string>
     <string name="starts">शुरू</string>
     <string name="from_today">आज से</string>
@@ -293,4 +292,6 @@
     <string name="more">ज़्यादा</string>
     <string name="lighter_own">आप अक्सर कार्ड से कम बचा रहे हैं। कल से हल्का प्लान कर दें?</string>
     <string name="remove_saving">यह बचत हटानी है?</string>
+    <string name="in_one_year">1 साल में</string>
+    <string name="you_keep_it">पैसा आपके पास, ऐप सिर्फ़ हिसाब रखे</string>
 </resources>

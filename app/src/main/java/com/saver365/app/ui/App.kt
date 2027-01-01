@@ -200,7 +200,8 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         Header(vm, state, stats, screen, setup, compact = height <= 700.dp)
                         // A new scroll position for every screen.
                         key(screen) {
-                            if (fixed && stats != null) {
+                            if (setup && screen == Screen.LANGUAGE) FirstPage(vm, state, phoneCountry)
+                            else if (fixed && stats != null) {
                                 Box(
                                     Modifier.fillMaxSize().bottomBarPadding().padding(bottom = MENU_HEIGHT + MENU_GAP).layout { measurable, constraints ->
                                         val space = constraints.maxHeight.toDp()
@@ -220,7 +221,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                                         .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                                 ) {
                                     when (screen) {
-                                        Screen.LANGUAGE -> LanguageScreen(state, setup, phoneCountry, vm::setLanguage) { vm.open(Screen.COUNTRY) }
+                                        Screen.LANGUAGE -> LanguageTiles(phoneCountry, vm::setLanguage)
                                         Screen.COUNTRY -> CountryScreen(state, phoneCountry, vm::setCountry)
                                         Screen.START -> StartDateScreen(vm)
                                         Screen.PLAN -> PlanScreen(vm, state, changing = false)
@@ -238,7 +239,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     }
                     val maxUnits = vm.choice.maxUnits(state.money)
                     when (screen) {
-                        Screen.LANGUAGE -> Footer(if (setup) Tap.CONTINUE else Tap.SAVE, stringResource(if (setup) R.string.next else R.string.save)) { if (setup) vm.open(Screen.PLAN) else vm.back() }
+                        Screen.LANGUAGE -> Footer(if (setup) Tap.CONTINUE else Tap.SAVE, stringResource(if (setup) R.string.start_challenge else R.string.save)) { if (setup) vm.open(Screen.PLAN) else vm.back() }
                         Screen.START -> Footer(Tap.SAVE, stringResource(R.string.save)) { vm.back() }
                         Screen.PLAN -> Footer(Tap.START_CHALLENGE, stringResource(R.string.start_challenge), maxUnits != null) { vm.requestStart() }
                         Screen.CHANGE_PLAN -> Footer(Tap.APPLY_PLAN, stringResource(R.string.apply_tomorrow), maxUnits != null) { vm.changePlan(maxUnits) }
@@ -358,6 +359,7 @@ private fun Header(vm: AppViewModel, state: UiState, stats: Stats?, screen: Scre
                 Text(if (setup && screen == Screen.LANGUAGE) stringResource(R.string.app_name) else stringResource(title), fontSize = if (isTab) 24.sp else 20.sp, lineHeight = if (isTab) 30.sp else 26.sp, fontWeight = FontWeight.Bold)
                 if (isTab) Muted(vm.today.long(appLocale()))
             }
+            if (setup && screen == Screen.LANGUAGE) CountryButton(state) { vm.open(Screen.COUNTRY) }
             if (isTab && stats != null) {
                 if (stats.streak > 0) Tag(stats.streak.toString(), R.drawable.ic_fire, Accent.ORANGE)
                 RoundIcon(Tap.SETTINGS, R.drawable.ic_settings, stringResource(R.string.settings)) { vm.open(Screen.SETTINGS) }

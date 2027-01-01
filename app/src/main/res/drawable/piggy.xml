@@ -1,0 +1,27 @@
+<!-- Made from design/update-1.0.1/piggy.svg. It looks the same in both themes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="340dp" android:height="300dp" android:viewportWidth="340" android:viewportHeight="300">
+    <path android:fillColor="#45000000" android:pathData="M52,284a118,11 0 1,0 236,0a118,11 0 1,0 -236,0z" />
+    <path android:strokeColor="#D4708A" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M62,176c-24,-4 -34,-26 -17,-34c12,-5 18,9 7,14" />
+    <path android:fillColor="#C9647E" android:pathData="M112,236h8a14,14 0 0,1 14,14v18a14,14 0 0,1 -14,14h-8a14,14 0 0,1 -14,-14v-18a14,14 0 0,1 14,-14z" />
+    <path android:fillColor="#C9647E" android:pathData="M220,236h8a14,14 0 0,1 14,14v18a14,14 0 0,1 -14,14h-8a14,14 0 0,1 -14,-14v-18a14,14 0 0,1 14,-14z" />
+    <path android:pathData="M56,180a112,82 0 1,0 224,0a112,82 0 1,0 -224,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="136" android:centerY="139" android:gradientRadius="184">
+                <item android:offset="0" android:color="#FFD3DC" />
+                <item android:offset="0.55" android:color="#F59DB1" />
+                <item android:offset="1" android:color="#D4708A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#D4708A" android:pathData="M216,112c4,-26 24,-36 42,-32c-2,20 -8,36 -20,50z" />
+    <path android:fillColor="#F7AEBF" android:pathData="M272,164h4a20,20 0 0,1 20,20v12a20,20 0 0,1 -20,20h-4a20,20 0 0,1 -20,-20v-12a20,20 0 0,1 20,-20z" />
+    <path android:fillColor="#B4526D" android:pathData="M277.5,182a4.5,7 0 1,0 9,0a4.5,7 0 1,0 -9,0z" />
+    <path android:fillColor="#B4526D" android:pathData="M277.5,200a4.5,7 0 1,0 9,0a4.5,7 0 1,0 -9,0z" />
+    <path android:fillColor="#3A1822" android:pathData="M228,160a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M236.4,157a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z" />
+    <path android:strokeColor="#B4526D" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M232,206q12,10 24,2" />
+    <path android:fillColor="#8D3B54" android:pathData="M133.5,100h61a5.5,5.5 0 0,1 0,11h-61a5.5,5.5 0 0,1 0,-11z" />
+    <group android:pivotX="118" android:pivotY="138" android:rotation="-28">
+        <path android:fillColor="#55FFFFFF" android:pathData="M88,138a30,13 0 1,0 60,0a30,13 0 1,0 -60,0z" />
+    </group>
+</vector>

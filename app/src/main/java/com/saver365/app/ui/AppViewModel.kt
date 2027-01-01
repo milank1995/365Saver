@@ -218,7 +218,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
 
     /** Android closes apps in the background when it needs memory. The user then finds the same page again. */
     private fun whereWeAre() = bundleOf(
-        "pages" to stack.map { it.name }.toTypedArray(), "panel" to panel?.let(::panelToText), "month" to monthOffset, "chartUsed" to chartUsed,
+        "pages" to stack.map { it.name }.toTypedArray(), "panel" to panel?.let(::panelToText), "month" to monthOffset, "chartUsed" to chartUsed, "firstPlayed" to firstPlayed,
         "start" to draft.start.toEpochDay(), "thisYearOnly" to draft.thisYearOnly, "seed" to draft.seed, "standard" to (choice.standard ?: 0), "typed" to choice.typed,
     )
 
@@ -228,6 +228,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         panel = place.getString("panel")?.let(::panelFromText)
         monthOffset = place.getInt("month")
         chartUsed = place.getBoolean("chartUsed")
+        firstPlayed = place.getBoolean("firstPlayed")
         val start = LocalDate.ofEpochDay(place.getLong("start"))
         if (start >= today) draft = Draft(start, place.getBoolean("thisYearOnly"), place.getLong("seed"))
         choice = PlanChoice(place.getInt("standard").takeIf { it > 0 }, place.getString("typed").orEmpty())
@@ -249,6 +250,8 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         private set
     /** The first picture is gone. */
     var splashGone by mutableStateOf(false)
+    /** The picture on the first page plays only once. */
+    var firstPlayed = false
     private val played = CompletableDeferred<Unit>()
 
     /** The animation has ended; from now on the picture only waits. */

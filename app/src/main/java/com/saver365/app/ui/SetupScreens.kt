@@ -95,27 +95,16 @@ private fun RowScope.Tile(button: Tap, selected: Boolean, height: Int, onClick: 
 private fun onTile(chosen: Boolean, color: Color = colors.onSurface): Color = palette.onChosen?.takeIf { chosen } ?: color
 
 @Composable
-fun LanguageScreen(state: UiState, firstStart: Boolean, phoneCountry: String, onSelect: (String) -> Unit, onCountry: () -> Unit) {
+fun LanguageTiles(phoneCountry: String, onSelect: (String) -> Unit) {
     val current = currentLanguage()
-    DemoCard(state, Modifier.padding(bottom = if (firstStart) 32.dp else 36.dp))
-    if (firstStart) {
-        // Always as high as two lines, so that the tiles stay in place when the language changes.
-        Text(stringResource(R.string.first_headline), Modifier.padding(bottom = 20.dp), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, minLines = 2)
-    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         (if (phoneCountry == "IN") listOf(Hindi, English, Hinglish) else listOf(English, Hindi, Hinglish)).forEach { language ->
             val on = language.tag == current
-            Tile(Tap.LANGUAGE_CHOICE, on, 88, { onSelect(language.tag) }) {
+            Tile(Tap.LANGUAGE_CHOICE, on, 80, { onSelect(language.tag) }) {
                 FitText(language.sign, 26, if (on) palette.onChosenSoft else language.accent.color, FontWeight.Bold, maxScale = 1.4f)
                 FitText(language.name, 13, onTile(on), if (on) FontWeight.SemiBold else FontWeight.Medium, maxScale = 1.5f)
             }
         }
-    }
-    if (firstStart) {
-        LinkRow(
-            Tap.COUNTRY, state.country.displayName(appLocale()), Modifier.padding(top = 12.dp),
-            leading = { SymbolBadge(state.country.symbol, Accent.GREEN) }, onClick = onCountry,
-        )
     }
 }
 

@@ -37,6 +37,10 @@ class Palette(
     val firstGlow: Float = 0f, val secondGlow: Float = 0f,
     /** A pale page has boxes with a fine line and a soft shadow. */
     val boxLine: Color? = null,
+    /** The first page: the card of today, the cards beside it and the total of a year. The piggy bank keeps its own colours. */
+    val gold: Color = Color(0xFFFFC867), val onGold: Color = Color(0xFF3A2600),
+    val sideCard: Color = Color(0xFF2B5B4B), val onSideCard: Color = PaleText,
+    val goldText: Color = Color(0xFFFFC867),
 ) {
     val light get() = tone == Tone.LIGHT_PAGE || tone == Tone.LIGHT_SHEET
     val page get() = tone == Tone.LIGHT_PAGE || tone == Tone.DARK_PAGE
@@ -101,7 +105,7 @@ val LightPage = Palette(
     menu = Color.White, menuLine = Color(0xFFE1E8E5), menuIcon = Color(0xFF5F6664),
     message = DarkSheetGreen, onMessage = Color.White,
     sampleLine = Color(0x2B000000),
-    firstGlow = .24f, secondGlow = .16f, boxLine = Color(0xFFDFE8E4),
+    firstGlow = .24f, secondGlow = .16f, boxLine = Color(0xFFDFE8E4), goldText = Color(0xFF985300),
 )
 
 val LightSheet = Palette(

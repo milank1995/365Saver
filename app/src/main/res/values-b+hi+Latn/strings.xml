@@ -213,8 +213,7 @@
     <string name="goal_next_step">%1$s%% ke liye %2$s aur</string>
     <string name="goal_last_step">Bas %1$s aur</string>
     <string name="all_countries">Sab desh</string>
-    <string name="first_headline">Roz ek din khulega. Utna hi bachao.</string>
-    <string name="after_a_year">365 din baad</string>
+    <string name="first_headline">Roz naya amount bachao</string>
     <string name="day_short">Din %1$s</string>
     <string name="starts">Shuru</string>
     <string name="from_today">Aaj se</string>
@@ -293,4 +292,6 @@
     <string name="more">Zyada</string>
     <string name="lighter_own">Aap aksar card se kam bacha rahe ho. Kal se halka plan kar dein?</string>
     <string name="remove_saving">Ye bachat hatani hai?</string>
+    <string name="in_one_year">1 saal mein</string>
+    <string name="you_keep_it">Paisa aapke paas, app sirf hisaab rakhe</string>
 </resources>
