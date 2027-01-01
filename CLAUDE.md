@@ -8,9 +8,9 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Status
 
-- Version 1.0.0 (versionCode 7). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 75 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the six-month
-  test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
+- Version 1.0.0 (versionCode 8). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
+- Builds without errors; all 86 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
+  settings, the six-month test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
   small and tall screens, the largest font, Indonesia, no animations, and the release build (R8) signed with the debug key for the test.
@@ -18,6 +18,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Stage 7 brought the new app icon, Firebase and the switch "Share usage data". What was checked is in `reports/stage7.md`.
 - Stage 8 built in AdMob (switched off), the rating question and updates through Google Play. See `reports/stage8.md`.
 - Stage 9 checked everything before Google Play on Android 8, 11 and 16. What is open and what is needed from the owner is in `reports/stage9.md`.
+- Stage 10 put the real AdMob IDs in (release build only) and prepared the web page with the privacy policy. See `reports/stage10.md`.
+- Stage 11: four JSON settings in Remote Config, own splash, ad at the start, strict online, announcement, click limit. See `reports/stage11.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -34,7 +36,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - The R8 mapping file goes to Crashlytics only with `-PuploadMapping`. The release for Google Play needs it, or crashes have unreadable names.
 - When the PC is short of memory (emulator and Android Studio open) a build dies with "daemon disappeared". Then add
   `"-Dorg.gradle.jvmargs=-Xmx1800m -XX:MaxMetaspaceSize=700m" -Pkotlin.compiler.execution.strategy=in-process --max-workers=3`.
-- Debug menu, only in the debug build: hold the version line at the end of Settings. Ads, consent region, "no ad", rating, updates.
+- Debug menu, only in the debug build: hold the version line at the end of Settings. Ads, JSON settings, strict online, announcement, slow start, consent region, "no ad", rating, updates.
 - `adb` is in the Android SDK under `platform-tools`. `adb exec-out screencap -p` takes a screenshot to check the UI.
 - `adb shell pm clear com.saver365.app` gives a fresh start. It erases the test data, so ask the owner before using it
   on their own phone.
@@ -80,13 +82,22 @@ text keys in English. Before a big change to the design or the rules, say what y
   Analytics, Crashlytics and Remote Config. Everything works without it and no page waits for it.
 - Amounts, totals, the goal amount, typed names, entries, custom plan amounts, day numbers and chosen dates never leave the phone:
   not in events, user properties, crash reports or log messages. No account and no user ID.
-- Ads (`ads/`): AdMob is built in but switched off (`ads_enabled` in Remote Config). While it is off, nothing of the ads SDK is touched. The three
-  real IDs go into `app/build.gradle.kts` (`adMobApp`, `adMobBanner`, `adMobRewarded`); while one is empty every build shows test ads.
+- Settings from Firebase: four JSON parameters, see `design/GROWTH_SPEC.md` and `design/remote-config/`. `RemoteValues.kt` holds the same content
+  as defaults. New values count from the next start; only switching strict online off helps at once.
+- Ads (`ads/`): AdMob is built in but switched off (`ads_enabled` in `ads_config`). While it is off, nothing of the ads SDK is touched. The real
+  app ID is only in the release build, the real units come from `ads_config`; every other build shows test ads (`Units.kt`, `REAL_ADS`).
+- Ad at the start (`AppOpen.kt`, off): only from the icon after a fresh start, when it is loaded in time. Never from the reminder or the widget.
+- Click limit (`ClickCap.kt`): after 2 ad clicks a day no banner and no ad at the start for an hour, after 3 no ads until the next day.
+- Strict online (`online/`, `OfflineMessage` in `Splash.kt`, off): only when it is switched on in Firebase the page "Internet is needed" comes, with
+  a Wi-Fi icon, "Try again" and "Open Wi-Fi settings". The owner asked for this look. Reminder and widget go on working.
+- Splash (`Splash.kt`): Android's own first picture is only the plain colour, then our icon with the falling coin. At the end it is made
+  invisible before it is taken away; without that the picture stayed on the screen when animations were off.
+- Privacy policy: `design/store/privacy-policy.html`, copied to `web/privacy.html` for Firebase Hosting; the app opens `PRIVACY_POLICY_URL`.
 - Order: consent (UMP), start of the SDK, first request. If the banner has a place is decided once when the app opens (`Ads.open`), so no page ever
   jumps. The consent must be known by then, so the banner comes from the second start on.
-- One banner for the five main pages, below the menu, also while the page changes. No ad: a saving tip in the same place. Today gives up gaps and
+- One banner for all main pages with the same unit id, below the menu, also while the page changes. Today has none by default. No ad: a saving tip in the same place. Today gives up gaps and
   then card height for it (never below 294 dp); if that is not enough, Today has no banner (`divide` in `TodayScreen.kt`).
-- The video gives one more smaller amount, once a day, only when the three free ones are used up.
+- The video gives one more smaller amount, once a day (`max_per_day`), only when the three free ones are used up.
 - Rating question: after the save that makes the streak 7 days, at most once in 60 days. Optional updates are offered once per version.
 - When Android closed the app in the background, the same page, panel and typed text come back (`whereWeAre` in `AppViewModel.kt`). A new `Panel`
   goes into `PlainPanels` or `panelToText`, if it should come back.
@@ -161,8 +172,9 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Next
 
+0. Put the privacy policy online (needs the owner's Firebase login): `npx -y firebase-tools@14 deploy --only hosting --project saver-d94a3`.
 1. The rest of the checklist on the phone, with opening and saving a real day, also the reminder after a restart (Xiaomi may block it until autostart is allowed).
 2. Signed release bundle for Google Play, targeting API 36.
-3. Store text, screenshots, and a privacy policy page with a public link.
+3. Store text and screenshots.
 4. Closed test. New personal developer accounts need 12 testers for 14 days in a row before release.
 5. Later: restore from a file on the first page (now a challenge must be started first), backup to Google Drive, more languages (Spanish, Portuguese, Indonesian), feedback email.
