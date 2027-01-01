@@ -173,7 +173,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 - Money is a `Long` in minor units (paise, cents), never Double.
 - The random order is stored once and never made again for a running challenge.
-- After a database change, raise the version in `Db.kt` and add a migration.
+- After a database change, raise `DB_VERSION` in `Db.kt`, add a migration and commit the new file in `app/schemas`. Never change the file of an older version.
 - A new column or setting also goes into `Backup.kt` and `BackupTest.kt`. When the file format changes, raise
   `BackupFile.VERSION` and keep reading the older versions.
 - Every text needs all three: `values`, `values-hi`, `values-b+hi+Latn`. With a counted noun it is a plural, used through `countResource`.

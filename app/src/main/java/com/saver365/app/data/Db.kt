@@ -148,10 +148,13 @@ interface SaverDao {
     }
 }
 
+const val DB_VERSION = 1
+
 @Database(
     entities = [ChallengeRow::class, DayRow::class, PlanRow::class, EntryRow::class],
-    version = 1,
-    exportSchema = false,
+    version = DB_VERSION,
+    // The files in app/schemas show every version, so that a migration can be tested with old data. Never change one of a released version.
+    exportSchema = true,
 )
 abstract class SaverDb : RoomDatabase() {
     abstract fun dao(): SaverDao

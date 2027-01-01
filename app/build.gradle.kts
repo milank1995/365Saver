@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
 }
@@ -75,6 +76,8 @@ android {
     // The user picks a language inside the app, so every language must be in each download.
     bundle { language { enableSplit = false } }
 }
+
+room { schemaDirectory("$projectDir/schemas") }
 
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
