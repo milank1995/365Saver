@@ -8,7 +8,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Status
 
-- Version 1.0.0 (versionCode 9). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
+- Version 1.0.0 (versionCode 10). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
 - Builds without errors; all 87 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
   settings, the six-month test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
