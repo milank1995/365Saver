@@ -347,7 +347,7 @@ private fun ChoiceBox(button: Tap, @DrawableRes icon: Int, accent: Accent, label
     Row(
         modifier.fillMaxWidth().then(if (on) Modifier.clip(shape).background(palette.chosen) else Modifier.flatBox(shape))
             .then(if (button == Tap.PLAN_CHOICE) Modifier.choosable(button, on, role = Role.Button, onClick = onClick) else Modifier.tappable(button, onClick = onClick))
-            .heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            .heightIn(min = 72.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (on) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { AppIcon(icon, size = 22, tint = onTile(true)) } else IconTile(icon, accent)
