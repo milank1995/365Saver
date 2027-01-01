@@ -1,6 +1,6 @@
 # 365Saver UI spec
 
-Changed by update 1.0.1: where `design/update-1.0.1/` and this file or the prototype differ, the update counts.
+Changed by update 1.0.1 and its fixes: where `design/update-1.0.1/` (`fixes/` counts most) and this file or the prototype differ, the update counts.
 
 The approved design. `prototype.html` is the source of truth for look, texts and motion: when this file and the prototype
 disagree, follow the prototype and tell the owner. `screens-1` to `screens-4` show every page and panel in the dark theme, `screens-5` the main pages in the light theme.
@@ -111,10 +111,11 @@ The owner is strict about this.
 
 ## 5. Pages
 
-1. **First page** (step 1 of 2). Three amount cards, a piggy bank that they fall into, one headline, the total of a year, three language
-   tiles, Start. The country is a button at the top. With animations off everything stands still.
-2. **Plan** (step 2 of 2). Three large tiles (Light, Classic, Double) with the amount a month and a year, below them own plan and start date.
-   "Change plan" from Settings is the same page without the start date.
+1. **First page** (step 1 of 2). Three amount cards, a coin that falls into a piggy bank about every 3 seconds, one headline, the total of a year, three language
+   tiles, Start. The country is a button at the top. With animations off the coin stands half in the slot.
+2. **Plan** (step 2 of 2). One large card with the chosen plan: the amount of a month is by far the largest figure, below it the daily range and
+   the total of the year. Under it four equal boxes (Light, Classic, Double, Own), then the start row. "Change plan" from Settings is the same
+   page with the end of the challenge instead of the year and without the start row.
 3. **Country**: search, own region first, then all, each with its currency symbol in a coloured tile.
 4. **Start date**: own calendar in the card, buttons Today and Tomorrow, then "Full 365 days" or "Only until 31 December".
    Rules in section 7.
