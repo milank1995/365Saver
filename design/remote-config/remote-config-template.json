@@ -1,0 +1,32 @@
+{
+  "parameters": {
+    "ads_config": {
+      "defaultValue": {
+        "value": "{\"ads_enabled\":false,\"banner_ads_enabled\":true,\"rewarded_ads_enabled\":true,\"app_open_ads_enabled\":false,\"min_saved_days\":7,\"click_cap\":{\"enabled\":true,\"soft_limit\":2,\"hard_limit\":3},\"today_bottom_banner\":{\"enabled\":false,\"unit_id\":\"ca-app-pub-8262479902787896/5301191732\",\"shimmer\":true},\"calendar_bottom_banner\":{\"enabled\":true,\"unit_id\":\"ca-app-pub-8262479902787896/5301191732\",\"shimmer\":true},\"progress_bottom_banner\":{\"enabled\":true,\"unit_id\":\"ca-app-pub-8262479902787896/5301191732\",\"shimmer\":true},\"goal_bottom_banner\":{\"enabled\":true,\"unit_id\":\"ca-app-pub-8262479902787896/5301191732\",\"shimmer\":true},\"setting_bottom_banner\":{\"enabled\":true,\"unit_id\":\"ca-app-pub-8262479902787896/5301191732\",\"shimmer\":true},\"smaller_amount_rewarded\":{\"enabled\":true,\"unit_id\":\"ca-app-pub-8262479902787896/8815620282\",\"max_per_day\":1},\"splash_appopen\":{\"enabled\":false,\"unit_id\":\"ca-app-pub-8262479902787896/1361946723\",\"min_saved_days\":14,\"max_per_day\":1,\"load_timeout_ms\":3000,\"skip_from_reminder\":true,\"skip_from_widget\":true}}"
+      },
+      "description": "Controls all ads. ads_enabled is the main switch. Every page banner, the rewarded video and the app open ad have their own switch and unit id.",
+      "valueType": "JSON"
+    },
+    "app_config": {
+      "defaultValue": {
+        "value": "{\"support_email\":\"application.smart.developer@gmail.com\",\"min_version_code\":0,\"review_enabled\":true,\"review_min_streak\":7,\"review_cooldown_days\":60}"
+      },
+      "description": "Support email, oldest allowed version code and the rating question.",
+      "valueType": "JSON"
+    },
+    "announcement_config": {
+      "defaultValue": {
+        "value": "{\"active\":false,\"id\":\"2027-01\",\"title\":{\"en\":\"\",\"hi\":\"\",\"hi-Latn\":\"\"},\"message\":{\"en\":\"\",\"hi\":\"\",\"hi-Latn\":\"\"}}"
+      },
+      "description": "One message to all users, shown once per id. Fill en, hi and hi-Latn, change the id, then set active to true.",
+      "valueType": "JSON"
+    },
+    "strict_online": {
+      "defaultValue": {
+        "value": "{\"enabled\":false,\"mode\":\"medium\",\"offline_days_allowed\":3,\"grace_seconds\":10}"
+      },
+      "description": "Internet check. Off by default. mode: medium = works offline for offline_days_allowed days, hard = always needs internet. Change the store text before switching on.",
+      "valueType": "JSON"
+    }
+  }
+}

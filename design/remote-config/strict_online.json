@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "mode": "medium",
+  "offline_days_allowed": 3,
+  "grace_seconds": 10
+}

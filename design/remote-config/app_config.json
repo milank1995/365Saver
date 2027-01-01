@@ -1,0 +1,7 @@
+{
+  "support_email": "application.smart.developer@gmail.com",
+  "min_version_code": 0,
+  "review_enabled": true,
+  "review_min_streak": 7,
+  "review_cooldown_days": 60
+}
