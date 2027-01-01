@@ -49,10 +49,10 @@ shows an amount. Typing in a field sends nothing.
 | `first_day_saved` | first day saved | none |
 | `day_saved` | any day saved | `kind`: today, late. `place`: bank, upi, cash, other |
 | `day_undone` | a save is undone | none |
-| `smaller_used` | smaller amount taken | `by`: free, video |
+| `own_amount` | a day is saved with another amount than its card, without the amount | `card`: less, more |
 | `streak_7`, `streak_30`, `streak_100` | reached for the first time | none |
 | `streak_lost` | a streak of 3 or more ends | none |
-| `goal_created` | goal saved the first time | `kind`: phone, trip, bike, home, study, wedding, safe, other |
+| `goal_created` | a goal is set, also one that replaces another | `kind`: phone, trip, bike, home, study, wedding, safe, other |
 | `reminder_set` | reminder switched | `state`: on, off |
 | `reminder_opened` | app opened from the reminder | none |
 | `widget_set` | widget placed or removed | `state`: on, off |
@@ -79,12 +79,11 @@ usage data" off nothing is fetched and the defaults count.
 | Key | Default | Meaning |
 |---|---|---|
 | `ads_enabled` | false | main switch for every ad |
-| `banner_ads_enabled`, `rewarded_ads_enabled` | true | switch of the kind |
+| `banner_ads_enabled` | true | switch of the kind |
 | `app_open_ads_enabled` | false | switch of the kind |
 | `min_saved_days` | 7 | no ad of any kind before this many saved days (0 to 365) |
 | `click_cap` | on, 2, 3 | clicks a day on this phone: from `soft_limit` no banner and no ad at the start for an hour, from `hard_limit` no ads until the next day (1 to 100) |
 | `today_`, `calendar_`, `progress_`, `goal_`, `setting_bottom_banner` | on, Today off | `enabled`, `unit_id`, `shimmer` (show it while the first ad loads), `hide_when_empty` (no space without an ad), both true. Pages with the same unit id share one banner |
-| `smaller_amount_rewarded` | on, 1 | `enabled`, `unit_id`, `max_per_day` (0 to 20) |
 | `splash_appopen` | off | `enabled`, `unit_id`, `min_saved_days` 14, `max_per_day` 1, `load_timeout_ms` 3000 (0 to 10000, counted from the start of the app; on a slow phone or connection the ad then often comes too late and is left out), `skip_from_reminder`, `skip_from_widget` |
 
 A `unit_id` counts only if it starts with `ca-app-pub-8262479902787896/`. Only release builds use it; all others ask for test ads.
@@ -104,8 +103,7 @@ Event `offline_blocked` with `mode`, when the app starts to ask for internet.
 - When on, the order is: consent (Google UMP) where it is needed, then start the SDK, then request ads. Settings then shows
   "Privacy choices" where UMP says it is required.
 - Banner: on the five main pages (Today, Calendar, Progress, Goal, Settings). See "Banner layout" below.
-- Rewarded: only when the three smaller amounts of the month are used up. The button says clearly that a video follows and what
-  it gives: one more smaller amount today. Reward only after the video is finished. At most `max_per_day`.
+- Rewarded video: removed in 1.0.1. `rewarded_ads_enabled` and `smaller_amount_rewarded` may still be in Firebase; the app ignores them.
 - At the start (off): splash, ad if it is loaded in time, Today. Only from the icon and after a fresh start, never on coming back.
 - Never: in setup, in panels or dialogs, on celebrations, other full screen ads.
 - Debug builds always use Google's official test ad units. Real IDs come from the owner. Ad content rating: G.
@@ -171,7 +169,7 @@ So:
 
 1. Aeroplane mode, fresh install: setup, open, save, all pages work.
 2. `ads_enabled` false: log shows no ads SDK start and no ad request.
-3. `ads_enabled` true with test ads: banner, rewarded video, no ad filled, no internet, consent question (use the UMP test
+3. `ads_enabled` true with test ads: banner, no ad filled, no internet, consent question (use the UMP test
    region), both themes.
 4. Banner on all five pages at 360 x 640, 360 x 740, 392 x 814 and 412 x 915 dp, in three languages and with system text at 100%
    and 130%: Today does not scroll, nothing is covered or cut, the card has the same size closed, open and saved, and nothing moves

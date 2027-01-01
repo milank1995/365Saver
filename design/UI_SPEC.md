@@ -1,5 +1,7 @@
 # 365Saver UI spec
 
+Changed by update 1.0.1: where `design/update-1.0.1/` and this file or the prototype differ, the update counts.
+
 The approved design. `prototype.html` is the source of truth for look, texts and motion: when this file and the prototype
 disagree, follow the prototype and tell the owner. `screens-1` to `screens-4` show every page and panel in the dark theme, `screens-5` the main pages in the light theme.
 
@@ -76,10 +78,12 @@ smaller when the currency is long so it never wraps or leaves the card. Body 15,
 per page or panel; the second choice is plain text. Touch targets at least 44 where there is room. Switches 50 x 30.
 
 
-**Menu**: floating pill, 16 from the edges, 64 high, four icons (home, calendar, bars, flag). Only the active one has a
-coloured pill with its label. It shows on Today, Calendar, Progress and Goal.
+**Menu**: floating pill, 16 from the edges, 68 high, four tabs of the same width (home, calendar, bars, flag), each with its icon above its name. The active
+one has a coloured pill and the filled icon. It shows on Today, Calendar, Progress and Goal.
 
-**Icons**: Google Material Symbols Rounded. One icon, one meaning: plan `tune`, smaller amount `arrow_downward`, new challenge
+**Help**: a "?" beside the title of the four main pages opens three large lines about the page. It never opens by itself.
+
+**Icons**: Google Material Symbols Rounded. One icon, one meaning: plan `tune`, change the amount `edit`, new challenge
 `restart_alt`-like arrow, how it works `help`, "you could save" `trending_up`, starting soon `event_upcoming`.
 The phone goal icon is custom: copy `g_phone` and `g_phoneF` from `IC`. Goals use filled icons in tiles.
 
@@ -107,38 +111,34 @@ The owner is strict about this.
 
 ## 5. Pages
 
-1. **Language** (first start, step 1 of 2). A card that plays the app by itself: a day opens (14 March, 73), "Saved" turns
-   green, the total grows, three more days (2, 365, 221), then the months race to day 365 and the full total, and six goal
-   icons pop in. It loops, about 13 seconds. See `demo()`. With animations off it shows the first saved day. Then one
-   headline, three language tiles, country row, Continue. A tap on a language changes the page at once, without a blink.
-2. **Plan** (step 2 of 2). Card with plan name, year total (the number runs to its new value), a curve for the chosen plan
-   with the other two dotted, and three facts: smallest day, biggest day, per month. Below: four plan tiles (name on top,
-   "up to 365" under it, the selected one raised), then the start date row. Custom opens a panel. No details button.
-   "Change plan" from Settings is the same page without the date row.
+1. **First page** (step 1 of 2). Three amount cards, a piggy bank that they fall into, one headline, the total of a year, three language
+   tiles, Start. The country is a button at the top. With animations off everything stands still.
+2. **Plan** (step 2 of 2). Three large tiles (Light, Classic, Double) with the amount a month and a year, below them own plan and start date.
+   "Change plan" from Settings is the same page without the start date.
 3. **Country**: search, own region first, then all, each with its currency symbol in a coloured tile.
 4. **Start date**: own calendar in the card, buttons Today and Tomorrow, then "Full 365 days" or "Only until 31 December".
    Rules in section 7.
 5. **Today**: states `waiting`, `closed`, `opened`, `saved`, `saved on the last day`.
-   - closed: label "Day n / N" ("Your first day" on day one), "?" and a dot gliding between the smallest and biggest amount. The whole card is the button.
+   - closed: "?" and "A new amount every day" with the smallest and biggest amount, one button. The whole card is the button.
    - The save button says "I saved 261", not "Saved 261", which reads as already done.
    - The total and the goal row show whole rupees (total rounded down, what is missing rounded up) for currencies whose unit is
      1 or more. Entries, export and calculations keep the exact paise.
    - Goal row near the end: "Only 1,820 to go" instead of "1,820 more to reach 100%".
-   - opened: the number flips in, the dot runs once across and stops at the amount, Bank/UPI/Cash and the save button are
-     inside the card, "Smaller (3)" in the corner.
-   - saved: in the same place the total counts up from the old to the new value, the bar grows, "Undo" in the corner,
-     "Next day opens in N h" at the bottom. After about 1.7 seconds the reminder question or a celebration may come.
+   - opened: the number flips in, no date, no day number, no line. Bank/UPI/Cash and the save button are
+     inside the card, "Change" in the corner (own amount, - and +).
+   - saved: in the same place the total counts up from the old to the new value, the bar grows, "Remove" in the corner (asks first),
+     "Next amount opens tomorrow" at the bottom. After about 1.7 seconds the reminder question or a celebration may come.
    - under the card: the week, then one row: pending days when closed, nothing when opened, the goal when saved.
      In the first week the days are 1 to 7 with "First week: n / 7".
 6. **Calendar**: month total, bar, saved and pending counts, the days (three strengths of the month colour by amount, pending
    dashed orange, today ringed, future "?"), then a strip of the months that fills up; tap to jump, swipe to change month.
-   A month without savings shows what it could bring. Tapping today before it is opened goes to Today.
+   A month without savings shows 0 and under it what is possible. Tapping today before it is opened goes to Today.
 7. **Progress**: total, chart with So far / Full year / Months, slide to read any day (future days show the estimate),
    Extra saving, Withdrawal, four figures, 365 days in month colours, Kept in, extra entries. Everything stays visible.
-   With nothing saved: "You could save" with the total in green, "Now 0", a dotted line with the dot at the start, one button
+   With nothing saved: 0, under it what is possible in a year, a dotted line with the dot at the start, one button
    (open, or save today's amount when it is already open), and "Already saved some? Add it".
 8. **Goal**: without a goal eight tiles; a tap opens the amount panel. With a goal the goal icon fills from the bottom,
-   percent, amount, date, four steps, a slider "extra a day" that shows how much sooner, Extra saving.
+   percent, amount, date, four steps, the next milestone, Extra saving. "Remove goal" is in the edit panel; at 100% "Choose a new goal".
 9. **Settings**: card with Day n / N, dates, Plan, New challenge. Box: Reminder (switch, tapping the row opens the panel),
    Widget, Backup and data. Box: Language, Country, Theme, Vibration. Four tiles: How it works, Share app, Rate app, Privacy.
    Then only "Version x". No goal row, no big "365".
@@ -152,9 +152,9 @@ One frame for all: handle, close cross, soft glow in the panel's colour, coloure
 content, one main button, plain text for the second choice. Swipe down closes. Sheets for choices, a centred dialog only for
 confirming, the celebration takes the whole screen.
 
-- **Reminder**: live preview of the notification, four times with icons, own time. Under them, as plain rows, keep the real
-  app's "Try the notification" and "Phone notification settings".
-- **Day** (from Calendar): the day as a coloured leaf. Pending: place and save. Saved: Undo, which asks first.
+- **Reminder**: one question, one time (a tap changes it), "Yes, remind me" and "Not now". Only from Settings also "Turn off",
+  "Show the notification" and "Phone's notification settings".
+- **Day** (from Calendar): the day as a coloured leaf. Still to do: place, save, Change. Saved: Remove, which asks first.
 - **Extra saving / Withdrawal**: big amount, live line "8,465 → 8,965" or what is available, quick amounts, place. The button
   is off until the amount is above zero.
 - **Goal amount** and **Custom plan**: live line with the date or the year total. Off until the amount is valid.

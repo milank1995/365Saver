@@ -8,8 +8,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 
 ## Status
 
-- Version 1.0.0 (versionCode 10). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 94 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
+- Version 1.0.1 (versionCode 11), the update of `design/update-1.0.1/`. Keep raising versionCode.
+- Builds without errors; all 106 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
   settings, the six-month test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
@@ -23,6 +23,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Stage 12: bar icons, no internet page on small screens, new policy address. Written and built, but not looked at on a screen; `reports/stage12.md`
   lists what to check.
 - Stage 13 prepared the release: names file for Crashlytics, 3 seconds for the ad at the start. See `reports/stage13.md`.
+- Update 1.0.1: simpler pages and words, own amount for a day, a goal can be removed, help icon. What was checked is in `reports/update-1.0.1.md`.
 - On the owner's phone the new pages were only looked at. Opening and saving a day was not tried there.
 - The owner's phone holds their real challenge. Test there only what cannot change it; use an emulator for the rest.
 
@@ -78,7 +79,13 @@ text keys in English. Before a big change to the design or the rules, say what y
 - One unit is ₹1 in India, 1 cent in the USA, UK, Canada, Australia, Singapore, Germany and France. See `Money.kt`.
 - The amounts are random, not 1, 2, 3 in order. The first 7 days use only day numbers up to 100.
 - Late start: 365 days across two years, or only until 31 December.
-- A missed day becomes pending and can be filled later. A smaller amount can be taken 3 times a month.
+- A missed day becomes pending and can be filled later.
+- Own amount (`Day.ownMinor`): a day can be saved with less or more than its card, as often as wanted. Total, chart, calendar, export and share use the real
+  amount (`amountAt`); the card's own amount is `cardAt`. The steps of - and + are in `logic/Steps.kt`. It replaced the smaller amounts and the video.
+- The random date behind an amount is shown nowhere, only the amount. `WordsTest.kt` checks the widget and that no text is unused.
+- The largest figure on a page is always real money, also when it is 0. What is possible stands in the line under it.
+- The four main pages have a "?" (`Panel.Help`). It opens only on a tap and beats twice on the first visit (`PhoneNotes`).
+- A goal can be removed or, at 100%, replaced (`withoutGoal`, `pickGoal`). The old one stays until the new one is saved. Savings never change.
 - Only two pages before the app starts: language with country, then plan with start date.
 - Bottom sheets for choices and details. Centre dialogs only for confirming a deletion and for celebrations.
 - Calm colours with fixed meanings, see `Accent.kt`. The look is described under "Design" below.
@@ -109,7 +116,7 @@ text keys in English. Before a big change to the design or the rules, say what y
   (`bannerOpen`). Sheets stand on the ad (`aboveAd` in `Panels.kt`).
 - One banner for all main pages with the same unit id, below the menu, also while the page changes. Today has none by default. A saving tip only with `hide_when_empty` false. Today gives up gaps and
   then card height for it (never below 294 dp), then it takes the sizes of a shorter phone; if that is not enough, Today has no banner (`divide` in `TodayScreen.kt`).
-- The video gives one more smaller amount, once a day (`max_per_day`), only when the three free ones are used up.
+- There is no rewarded video any more. `rewarded_ads_enabled` and `smaller_amount_rewarded` may stay in Firebase; the app ignores them.
 - Rating question: after the save that makes the streak 7 days, at most once in 60 days. Optional updates are offered once per version.
 - When Android closed the app in the background, the same page, panel and typed text come back (`whereWeAre` in `AppViewModel.kt`). A new `Panel`
   goes into `PlainPanels` or `panelToText`, if it should come back.
@@ -117,7 +124,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - `PhoneNotes.kt` holds such marks of the phone. They are not in the backup and stay after "Delete all data".
 
 - Backup file: JSON with a version number, made and checked in `Backup.kt`. It holds the challenge, days, plans, entries,
-  goal and settings, but not the language, which Android stores. Version 5 is the newest; older apps cannot read it. The user saves it where they like.
+  goal and settings, but not the language, which Android stores. Version 6 is the newest (own amounts); older apps cannot read it. The user saves it where they like.
 - Restore replaces everything after a centre dialog, and only when the whole file is valid. If the phone does not allow
   notifications, the reminder comes back switched off.
 - Usage data (`growth/`): off by default when the phone's region or the chosen country is in the EEA, the UK or Switzerland. Off means that nothing
@@ -157,7 +164,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 - No blur. Glow and glass are plain gradients (`Frame.kt`), so that cheap phones stay smooth.
 - One main button per page or panel: white on a dark page and in the main card, otherwise green, red when it erases something. The second choice is plain text.
 - Every panel has the same frame (`Panels.kt`): `PanelHead` or `PanelTitle`, content, one main button. Sheets for choices, a dialog only
-  to confirm, the celebration covers the whole screen (`Celebration.kt`).
+  to confirm (removing a goal is a sheet, as in the approved picture), the celebration covers the whole screen (`Celebration.kt`).
 - While banners are on, the swipe line at the bottom is hidden (`LocalLineHidden`, each window through `BarIcons`), so that the ad touches the edge.
   Phones with three buttons keep them, and the ad stands above them. The space at the bottom is decided before the first frame: use `bottomBar` and
   `bottomBarPadding` from `Theme.kt`, never `navigationBarsPadding`, or the page moves while Android hides the line.
