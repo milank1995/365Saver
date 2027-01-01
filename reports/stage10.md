@@ -1,6 +1,6 @@
 # Stage 10: privacy policy page and AdMob IDs
 
-1 January 2027. Tested only on emulators. Nothing was pushed or uploaded, and nothing was changed in Firebase, AdMob or Play Console.
+1 January 2027. Tested on emulators; the phone got only the update. Nothing was pushed or uploaded, and nothing was changed in Firebase, AdMob or Play Console.
 
 ## Result
 
@@ -11,7 +11,7 @@
 | Public address | Will be `https://saver-d94a3.web.app/privacy.html`. **Not opened or checked yet** |
 | Privacy panel with a link to the policy | Looked at in English, Hindi and Hinglish. The link leads nowhere until the page is online |
 | Real AdMob IDs | Only in the release build. Checked in its merged manifest; check and debug builds have Google's test ID |
-| Phone | **Not updated:** at the end it was no longer connected |
+| Phone | Updated from versionCode 7 to 8 over the old app, debug build. The savings file was identical before, after and once the app was opened |
 
 Unit tests: 86 run, 0 failed.
 

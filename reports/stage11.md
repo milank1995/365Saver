@@ -29,7 +29,7 @@ The page "Internet is needed" has a Wi-Fi icon and "Open Wi-Fi settings", after 
 
 ## Not tested, or open
 
-- Nothing on the owner's phone. On the slow emulator a start takes about 4 to 5 seconds from the icon and 2 to 4 from the reminder; a real phone was not measured.
+- On the owner's phone the app was only updated and opened once: the Today page came, no crash, the reminder is set for 20:00. Nothing was tapped there. On the slow emulator a start takes about 4 to 5 seconds from the icon and 2 to 4 from the reminder.
 - Real ads: only the IDs in the release build were checked.
 - TalkBack. The announcement was looked at in English only.
 - On Android 12 the splash was not recorded again after the last fix, and the new internet page was not opened on Android 11 and 12.
