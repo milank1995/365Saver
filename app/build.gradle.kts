@@ -14,13 +14,12 @@ plugins {
 // Crashlytics needs the mapping file to show readable names. It is sent to Firebase only when asked for: gradlew ... -PuploadMapping
 val uploadMapping = providers.gradleProperty("uploadMapping").isPresent
 
-// AdMob: the three IDs of the owner go here, and nowhere else. While one of them is empty, every build uses Google's official test IDs.
-// The debug and check builds always do.
-val adMobApp = ""      // ca-app-pub-...~...
-val adMobBanner = ""   // ca-app-pub-.../...
-val adMobRewarded = "" // ca-app-pub-.../...
+// AdMob: the IDs of the owner. Only the release build uses them; the debug and check builds always use Google's official test IDs.
+val adMobApp = "ca-app-pub-8262479902787896~6322629366"
+val adMobBanner = "ca-app-pub-8262479902787896/5301191732"
+val adMobRewarded = "ca-app-pub-8262479902787896/8815620282"
 val testAds = listOf("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/9214589741", "ca-app-pub-3940256099942544/5224354917")
-val realAds = listOf(adMobApp, adMobBanner, adMobRewarded).takeIf { ids -> ids.none { it.isBlank() } } ?: testAds
+val realAds = listOf(adMobApp, adMobBanner, adMobRewarded)
 
 fun ApplicationVariantDimension.adIds(ids: List<String>) {
     manifestPlaceholders["adMobApp"] = ids[0]
