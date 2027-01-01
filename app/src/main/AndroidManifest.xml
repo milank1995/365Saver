@@ -65,6 +65,12 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths" />
         </provider>
 
+        <!-- Firebase and WorkManager would start before the first picture. SaverApp and FirebaseGrowth start them when they are needed. -->
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+        </provider>
+
         <receiver android:name=".reminder.ReminderReceiver" android:exported="false" />
         <receiver android:name=".widget.TodayWidget" android:exported="false" android:label="@string/app_name">
             <intent-filter>

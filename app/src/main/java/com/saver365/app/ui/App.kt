@@ -104,7 +104,7 @@ fun App(vm: AppViewModel) {
     CompositionLocalProvider(LocalLineHidden provides (vm.ads.hasBanners && hasGestureLine())) {
         SaverTheme(vm.pickedTheme ?: stored ?: vm.firstTheme, covered = vm.panel != null) {
             CompositionLocalProvider(LocalMotion provides motionAllowed()) {
-                if (current != null && vm.opened) Content(vm, current)
+                if (current != null && vm.pageReady) Content(vm, current)
                 // The page is drawn below the first picture before that goes away.
                 if (!vm.splashGone) SplashPage(vm)
                 if (vm.blocked && vm.opened) OfflineCover(vm)
@@ -285,7 +285,8 @@ private fun Content(vm: AppViewModel, state: UiState) {
                 }
             }
         }
-        PanelHost(vm, state, stats, aboveAd = if (slotShown()) slot else 0.dp)
+        // A panel is a window of its own and would lie over the first picture.
+        if (vm.opened) PanelHost(vm, state, stats, aboveAd = if (slotShown()) slot else 0.dp)
     }
 }
 

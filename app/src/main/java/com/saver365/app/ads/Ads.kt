@@ -51,8 +51,11 @@ class Ads(private val context: Context, private val growth: Growth, private val 
     /** An ad of any kind can appear while the app is open. */
     val planned: Boolean get() = plan?.any == true
 
-    /** Banners may be shown. This becomes true while the app is open when the consent was not known before. */
-    val hasBanners: Boolean get() = allowed && plan?.banner == true
+    /** As it was last time, until the consent is known again. */
+    private var expected by mutableStateOf(false)
+
+    /** Banners get their place. This becomes true while the app is open when the consent was not known before. */
+    val hasBanners: Boolean get() = (allowed || expected) && plan?.banner == true
 
     /** Ads may be asked for. This can also become true later, when the consent question was answered. */
     var allowed by mutableStateOf(false)
@@ -64,11 +67,21 @@ class Ads(private val context: Context, private val growth: Growth, private val 
 
     private val started = CompletableDeferred<Unit>()
 
-    /** The consent question waits for this, so that it never lies over the first picture. */
+    /** Nothing but the ad at the start asks before the first page is shown. The consent question never lies over the first picture. */
     private val pageShown = CompletableDeferred<Unit>()
+    private var asked = false
     private val scope = MainScope()
 
-    fun pageShown() { pageShown.complete(Unit) }
+    fun pageShown(activity: Activity) {
+        pageShown.complete(Unit)
+        if (planned) ask(activity)
+    }
+
+    private fun ask(activity: Activity) {
+        if (asked) return
+        asked = true
+        runCatching { askConsent(activity) }
+    }
 
     /** The entry of a page, or null when it has no banner. */
     fun place(page: BannerPlace): BannerPlace? = page.takeIf { config.bannersEnabled && it.enabled }
@@ -82,7 +95,8 @@ class Ads(private val context: Context, private val growth: Growth, private val 
         plan = wanted
         inSetup = savedDays == null
         online = internet.isThere()
-        if (wanted.any) runCatching { askConsent(activity) }
+        expected = notes.adsAllowed
+        if (wanted.splash && online || wanted.any && pageShown.isCompleted) ask(activity)
     }
 
     /** The first challenge was started. Call before its first page is shown. Without this there would be no ads until the next start. */
@@ -140,6 +154,8 @@ class Ads(private val context: Context, private val growth: Growth, private val 
         asking = false
         unanswered = !known
         follow(consent)
+        expected = false
+        notes.adsAllowed = allowed
     }
 
     private fun follow(consent: ConsentInformation) {

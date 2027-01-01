@@ -54,6 +54,8 @@ android {
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "TEST_CRASH", "true")
+            // To measure on a phone without sending anything: gradlew assembleCheck -PnoUsage
+            if (providers.gradleProperty("noUsage").isPresent) buildConfigField("boolean", "SENDS_USAGE", "false")
             ads(real = false)
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = uploadMapping }
         }
@@ -96,6 +98,7 @@ dependencies {
     implementation(libs.firebase.config)
     implementation(libs.ads)
     implementation(libs.ump)
+    implementation(libs.work)
     implementation(libs.play.review)
     implementation(libs.play.update)
     testImplementation(libs.junit)

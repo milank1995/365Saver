@@ -50,13 +50,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartTimes.mark("window starts")
         // The page is behind both bars; the theme sets the colour of their icons.
         val clear = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
         super.onCreate(savedInstanceState)
+        StartTimes.mark("window created")
         if (!viewModel.opened) viewModel.from = openedFrom(savedInstanceState != null)
         app.wasOpen = true
         if (savedInstanceState == null) cameFrom(intent)
+        StartTimes.mark("view model made")
         show(resources.configuration)
         // Android's own first picture has the same plain colour as ours. It goes away at once, without moving.
         if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }

@@ -22,6 +22,11 @@ class PhoneNotes(context: Context) {
     val splashAds = PerDay("splash_ad_day", "splash_ad_count")
     val adClicks = PerDay("ad_click_day", "ad_click_count")
 
+    /** Ads could be asked for the last time, so the first page keeps the place for a banner before Google's SDK is asked. */
+    var adsAllowed: Boolean
+        get() = store.getBoolean("ads_allowed", false)
+        set(value) = store.edit { putBoolean("ads_allowed", value) }
+
     /** When an ad was tapped last, in milliseconds. */
     var lastAdClick: Long
         get() = store.getLong("ad_click_at", 0)

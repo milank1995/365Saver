@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- From Android 12 on the system knows the theme of the app and shows a first picture: here only the plain colour, see Splash.kt. -->
+<!-- From Android 12 on the system knows the theme of the app and shows a first picture: our icon without the coin, which then falls in, see Splash.kt. -->
 <resources>
     <style name="Theme.Saver365" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
@@ -8,7 +8,7 @@
         <item name="android:windowLightStatusBar">@bool/dark_bar_icons</item>
         <item name="android:statusBarColor">@color/window</item>
         <item name="android:windowSplashScreenBackground">@color/window</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_nothing</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_still</item>
         <item name="android:windowLightNavigationBar">@bool/dark_bar_icons</item>
         <item name="android:navigationBarColor">@color/window</item>
     </style>

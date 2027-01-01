@@ -1,0 +1,3 @@
+# Google Play lets the phone translate these before the first start, so that the start does not have to. Names are those before R8.
+HSPLcom/saver365/app/**->**(**)**
+Lcom/saver365/app/**;

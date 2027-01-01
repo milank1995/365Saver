@@ -19,6 +19,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.saver365.app.R
 import com.saver365.app.SaverApp
+import com.saver365.app.StartTimes
 import com.saver365.app.ads.Ads
 import com.saver365.app.ads.AppOpen
 import com.saver365.app.ads.DebugTools
@@ -71,6 +72,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -89,6 +91,9 @@ private const val CELEBRATE_AFTER_MS = 1700L
 
 /** Should reading the phone ever hang, the app opens without ads. */
 private const val VALUES_WITHIN_MS = 1000L
+
+/** Firebase, ads and the question for updates start this long after the page can be used, so that the first touch is smooth. */
+private const val REST_AFTER_MS = 300L
 
 /** Where the user was, in the saved state of the app. */
 private const val PLACE = "place"
@@ -187,7 +192,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     /** Null while the saved data is being read. */
     val state = combine(repository.settings, repository.challenge) { settings, challenge ->
         UiState(settings, repository.country(settings), challenge)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     var today: LocalDate by mutableStateOf(LocalDate.now())
         private set
@@ -236,6 +241,9 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     val firstTheme: ThemeMode = notes.theme
     fun rememberTheme(theme: ThemeMode) { if (notes.theme != theme) notes.theme = theme }
 
+    /** The first page is drawn, still below the first picture. */
+    var pageReady by mutableStateOf(false)
+        private set
     /** The first page may be shown. */
     var opened by mutableStateOf(false)
         private set
@@ -245,6 +253,11 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
 
     /** The animation has ended; from now on the picture only waits. */
     fun splashPlayed() { played.complete(Unit) }
+
+    private val pictureShown = CompletableDeferred<Unit>()
+
+    /** The window has been drawn once. From now on the sizes of Android's bars are known, which the page needs for its first frame. */
+    fun pictureShown() { pictureShown.complete(Unit) }
 
     /** Strict online: everything is covered until there is internet. */
     var blocked by mutableStateOf(false)
@@ -256,24 +269,39 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     /** Waits for what is stored on the phone and, when it is switched on, for internet and the ad at the start. */
     suspend fun openApp(activity: Activity) {
         ads.attach(activity)
-        if (opened) return
+        if (opened) return startRest(activity)
         val began = SystemClock.elapsedRealtime()
         val s = state.first { it != null }
+        StartTimes.mark("savings read")
         withTimeoutOrNull(VALUES_WITHIN_MS) { growth.ready() }
+        StartTimes.mark("settings of Firebase read")
         delay(DebugTools.slowStartMs)
         internet.remember()
         if (internet.mustAsk(growth.strict.value)) block()
         snapshotFlow { blocked }.first { !it }
         ads.open(activity, s?.challenge?.let { Stats(it, it.indexOf(today)).savedIndices.size }, from)
+        pictureShown.await()
+        pageReady = true
         val place = growth.values.ads.splash
         val ad = if (ads.maySplashAd()) splashAd.load(place, until = began + place.loadTimeoutMs) else null
         played.await()
+        StartTimes.mark("animation over")
         if (ad != null && !blocked && splashAd.show(activity, ad)) {
             notes.splashAds.add(LocalDate.now().toEpochDay())
             splashGone = true
         }
         opened = true
-        ads.pageShown()
+        startRest(activity)
+    }
+
+    /** Everything that the first page does not need. */
+    private suspend fun startRest(activity: Activity) {
+        snapshotFlow { splashGone }.first { it }
+        activity.reportFullyDrawn()
+        delay(REST_AFTER_MS)
+        ads.pageShown(activity)
+        withContext(Dispatchers.IO) { growth.begin() }
+        StartTimes.mark("Firebase started")
     }
 
     /** Runs while the app is in front. Short gaps in the connection are not noticed, and a save that has begun is finished first. */
@@ -329,7 +357,8 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     fun take(moment: Moment): Boolean = moments.remove(moment)
 
     suspend fun checkUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
-        snapshotFlow { opened }.first { it }
+        snapshotFlow { splashGone }.first { it }
+        delay(REST_AFTER_MS)
         updates.check(launcher, inSetup = state.value?.challenge == null)
     }
 

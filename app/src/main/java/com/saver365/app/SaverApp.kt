@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.work.Configuration
 import com.saver365.app.ads.DebugTools
 import com.saver365.app.data.Repository
 import com.saver365.app.data.SaverDb
@@ -24,12 +25,16 @@ import com.saver365.app.widget.TodayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-class SaverApp : Application() {
+private const val WIDGET_AFTER_MS = 3000L
+
+class SaverApp : Application(), Configuration.Provider {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Picked on the language page and not stored by Android yet. */
@@ -48,14 +53,34 @@ class SaverApp : Application() {
 
     val growth: Growth by lazy { runCatching<Growth> { FirebaseGrowth(this) }.getOrElse { NoGrowth() } }
 
+    /** Only the ads SDK uses WorkManager. It starts when it is needed and not with the app. */
+    override fun getWorkManagerConfiguration(): Configuration = Configuration.Builder().build()
+
     override fun onCreate() {
         super.onCreate()
+        StartTimes.mark("app starts")
+        reportEarlyCrashes()
         DebugTools.load(this)
+        // Read while Android still makes the window. The page then finds the database open.
+        scope.launch { repository.challenge.first() }
         scope.launch {
             repository.settings.map { sharesUsage(it, repository.phoneCountry) }.distinctUntilChanged().collect { growth.allow(it) }
         }
         // The widget follows every change to the savings or the country.
-        scope.launch { repository.challenge.collect { TodayWidget.refresh(this@SaverApp) } }
+        scope.launch {
+            delay(WIDGET_AFTER_MS) // At a start it only says again what it says already.
+            repository.challenge.collect { TodayWidget.refresh(this@SaverApp) }
+        }
+    }
+
+    /** Firebase starts after the first page. When the app stops before that, it is started just for the report. */
+    private fun reportEarlyCrashes() {
+        val android = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // Crashlytics has now put itself in front of this handler. It writes its report and then calls it again.
+            val next = if (runCatching { growth.begin() }.getOrDefault(false)) Thread.getDefaultUncaughtExceptionHandler() else android
+            next?.uncaughtException(thread, error)
+        }
     }
 
     /** Reports a day that was just saved, in the app or from the reminder. [after] already has it. */

@@ -1,0 +1,26 @@
+<!-- Android's own first picture, from Android 12 on: our icon without the coin. 288 dp is the size that Android gives it, so the tile is 144 dp wide
+     in the middle, exactly as in Splash.kt. The colours and the calendar are those of ic_launcher_background.xml and splash_bank.xml, twice as large. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+    <path android:pathData="M108,72h72a36,36 0 0 1 36,36v72a36,36 0 0 1 -36,36h-72a36,36 0 0 1 -36,-36v-72a36,36 0 0 1 36,-36z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="72" android:startY="72" android:endX="172" android:endY="216">
+                <item android:offset="0" android:color="#FF2F9270" />
+                <item android:offset="0.55" android:color="#FF17513F" />
+                <item android:offset="1" android:color="#FF0D2A22" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:scaleX="0.28125" android:scaleY="0.28125" android:translateX="72" android:translateY="72">
+        <path android:pathData="M158,190h196a52,52 0 0 1 52,52v118a52,52 0 0 1 -52,52h-196a52,52 0 0 1 -52,-52v-118a52,52 0 0 1 52,-52z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="256" android:startY="190" android:endX="256" android:endY="412">
+                    <item android:offset="0" android:color="#FFFFFFFF" />
+                    <item android:offset="1" android:color="#FFE6F3EE" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#0D2A22" android:pathData="M158,190h196a8,8 0 0 1 8,8v0a8,8 0 0 1 -8,8h-196a8,8 0 0 1 -8,-8v-0a8,8 0 0 1 8,-8z" />
+        <path android:fillColor="#1F6652" android:pathData="M163,252h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM219,252h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM275,252h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM331,252h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM163,310h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13z" />
+        <path android:fillColor="#BFE0D4" android:pathData="M219,310h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM275,310h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13zM331,310h18a13,13 0 0 1 13,13v18a13,13 0 0 1 -13,13h-18a13,13 0 0 1 -13,-13v-18a13,13 0 0 1 13,-13z" />
+    </group>
+</vector>

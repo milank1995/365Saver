@@ -161,16 +161,21 @@ object Reminder {
     }
 }
 
-fun BroadcastReceiver.inBackground(work: suspend () -> Unit) {
+/** Work without a page. Firebase starts after it, as no page does that. */
+fun BroadcastReceiver.inBackground(context: Context, work: suspend () -> Unit) {
     val pending = goAsync()
     CoroutineScope(Dispatchers.IO).launch {
-        try { work() } finally { pending.finish() }
+        try {
+            work()
+            val app = context.applicationContext as SaverApp
+            if (!app.wasOpen) app.growth.begin()
+        } finally { pending.finish() }
     }
 }
 
 /** The daily alarm and the two buttons inside the notification. */
 class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = inBackground {
+    override fun onReceive(context: Context, intent: Intent) = inBackground(context) {
         val app = context.applicationContext as SaverApp
         val repository = app.repository
         val settings = repository.settings.first()
@@ -189,6 +194,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 Reminder.hide(context)
                 val amount = repository.saveDate(date, settings.place)
                 val challenge = repository.challenge.first()
+                TodayWidget.refresh(context)
                 if (amount != null && challenge != null) {
                     app.reportSaved(challenge, challenge.indexOf(date))
                     Reminder.showSaved(context, money.text(amount), money.text(Stats(challenge, challenge.indexOf(date)).saved))
@@ -209,7 +215,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
 /** Alarms are lost when the phone restarts, the app updates or the clock changes. */
 class RescheduleReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = inBackground {
+    override fun onReceive(context: Context, intent: Intent) = inBackground(context) {
         val settings = (context.applicationContext as SaverApp).repository.settings.first()
         if (settings.reminderOn) Reminder.schedule(context, settings.reminderMinute)
         TodayWidget.refresh(context) // Another date may mean another day.

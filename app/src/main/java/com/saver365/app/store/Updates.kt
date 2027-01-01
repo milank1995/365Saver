@@ -25,11 +25,12 @@ fun updateStep(must: Boolean, available: Boolean, running: Boolean, canDemand: B
 }
 
 /** Updates through Google Play. Without Play or internet nothing happens. [onReady]: an update was loaded and waits for a restart. */
-class Updates(context: Context, private val growth: Growth, private val notes: PhoneNotes, private val onReady: () -> Unit) {
-    private val manager = DebugTools.updates(context) ?: AppUpdateManagerFactory.create(context)
+class Updates(private val context: Context, private val growth: Growth, private val notes: PhoneNotes, private val onReady: () -> Unit) {
     private val listener = InstallStateUpdatedListener { if (it.installStatus() == InstallStatus.DOWNLOADED) onReady() }
 
-    init { manager.registerListener(listener) }
+    /** Made for the first check, so that the start of the app does not wait for it. */
+    private val made = lazy { (DebugTools.updates(context) ?: AppUpdateManagerFactory.create(context)).also { it.registerListener(listener) } }
+    private val manager by made
 
     /** Whenever the app comes to the front. So a demanded update comes back when it was left. */
     fun check(launcher: ActivityResultLauncher<IntentSenderRequest>, inSetup: Boolean) {
@@ -55,5 +56,5 @@ class Updates(context: Context, private val growth: Growth, private val notes: P
     }
 
     fun install() { manager.completeUpdate() }
-    fun close() = manager.unregisterListener(listener)
+    fun close() { if (made.isInitialized()) manager.unregisterListener(listener) }
 }

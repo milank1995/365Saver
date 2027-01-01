@@ -63,14 +63,14 @@ class WidgetTexts(texts: Resources, challenge: Challenge?, money: Money, today: 
 
 /** Home screen widget. Small it shows today's amount, wide the total with its bar. */
 class TodayWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = inBackground { refresh(context) }
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = inBackground(context) { refresh(context) }
 
     /** The first one was placed, the last one was removed. */
     override fun onEnabled(context: Context) = (context.applicationContext as SaverApp).growth.send(Event.widgetSet(OnOffName.ON))
-    override fun onDisabled(context: Context) = (context.applicationContext as SaverApp).growth.send(Event.widgetSet(OnOffName.OFF))
+    override fun onDisabled(context: Context) = inBackground(context) { (context.applicationContext as SaverApp).growth.send(Event.widgetSet(OnOffName.OFF)) }
 
     /** The user made it wider or narrower. */
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = inBackground { refresh(context) }
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = inBackground(context) { refresh(context) }
 
     companion object {
         const val EXTRA_OPENED = "from_widget"

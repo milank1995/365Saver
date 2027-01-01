@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 interface Growth {
     /** Follows the switch "Share usage data". Until the first call nothing is sent. */
     fun allow(on: Boolean)
+    /** Starts Firebase, which takes a while: after the first page, and not on the main thread. True when it was started by this call. */
+    fun begin(): Boolean
     fun send(event: Event)
     fun describe(property: UserProperty, value: Name)
     /** Returns when the values of Remote Config that this phone has are known. Reads only the phone, never waits for the internet. */
@@ -20,6 +22,7 @@ interface Growth {
 /** Used when Firebase cannot start, and in the tests. */
 open class NoGrowth : Growth {
     override fun allow(on: Boolean) = Unit
+    override fun begin() = false
     override fun send(event: Event) = Unit
     override fun describe(property: UserProperty, value: Name) = Unit
     override suspend fun ready() = Unit
