@@ -1,9 +1,9 @@
 package com.saver365.app
 
 import com.google.android.gms.ads.AdRequest
-import com.saver365.app.ads.FIRST_RETRY_MS
 import com.saver365.app.ads.answerOf
-import com.saver365.app.ads.nextWait
+import com.saver365.app.ads.bannerOpen
+import com.saver365.app.ads.waitAfter
 import com.saver365.app.growth.BannerResult
 import com.saver365.app.growth.AdsConfig
 import com.saver365.app.ui.Screen
@@ -20,7 +20,14 @@ class AdsTest {
     )
 
     @Test fun waitsLongerAfterEveryRefusal() =
-        assertEquals(listOf(60L, 120L, 240L, 480L, 960L, 960L), generateSequence(FIRST_RETRY_MS) { nextWait(it) }.take(6).map { it / 1000 }.toList())
+        assertEquals(listOf(30L, 60L, 120L, 240L, 600L, 600L), (1..6).map { waitAfter(it) / 1000 })
+
+    @Test fun aBusyPageOnlyGivesTheSpaceUp() {
+        assertEquals("comes back on a quiet page", true, bannerOpen(open = false, wanted = true, busy = false))
+        assertEquals("waits on a busy one", false, bannerOpen(open = false, wanted = true, busy = true))
+        assertEquals("stays", true, bannerOpen(open = true, wanted = true, busy = true))
+        assertEquals("no ad, no space", listOf(false, false), listOf(true, false).map { bannerOpen(open = true, wanted = false, busy = it) })
+    }
 
     @Test fun ratingQuestionOnceInSixtyDays() {
         assertEquals(listOf(true, false, false, true, true), listOf(-1L, 20_000L, 19_941L, 19_940L, 20_001L).map { mayAskForReview(20_000, it, 60) })

@@ -83,9 +83,9 @@ usage data" off nothing is fetched and the defaults count.
 | `app_open_ads_enabled` | false | switch of the kind |
 | `min_saved_days` | 7 | no ad of any kind before this many saved days (0 to 365) |
 | `click_cap` | on, 2, 3 | clicks a day on this phone: from `soft_limit` no banner and no ad at the start for an hour, from `hard_limit` no ads until the next day (1 to 100) |
-| `today_`, `calendar_`, `progress_`, `goal_`, `setting_bottom_banner` | on, Today off | `enabled`, `unit_id`, `shimmer`. Pages with the same unit id share one banner |
+| `today_`, `calendar_`, `progress_`, `goal_`, `setting_bottom_banner` | on, Today off | `enabled`, `unit_id`, `shimmer` (show it while the first ad loads), `hide_when_empty` (no space without an ad), both true. Pages with the same unit id share one banner |
 | `smaller_amount_rewarded` | on, 1 | `enabled`, `unit_id`, `max_per_day` (0 to 20) |
-| `splash_appopen` | off | `enabled`, `unit_id`, `min_saved_days` 14, `max_per_day` 1, `load_timeout_ms` 3000 (0 to 10000), `skip_from_reminder`, `skip_from_widget` |
+| `splash_appopen` | off | `enabled`, `unit_id`, `min_saved_days` 14, `max_per_day` 1, `load_timeout_ms` 5000 (0 to 10000, counted from the start of the app; the SDK alone can need 2 to 3 seconds), `skip_from_reminder`, `skip_from_widget` |
 
 A `unit_id` counts only if it starts with `ca-app-pub-8262479902787896/`. Only release builds use it; all others ask for test ads.
 
@@ -113,28 +113,33 @@ Event `offline_blocked` with `mode`, when the app starts to ask for internet.
 ### Banner layout
 
 - Place: the very bottom of the screen, full width, UNDER the app's navigation bar and above the system gesture area. Not
-  between the page and the navigation bar: Google names that as a discouraged place. Between the navigation bar and the ad:
-  a 1 dp line and 12 dp of empty space that does nothing when tapped. No rounded corners and no side margins on the ad.
+  between the page and the navigation bar: Google names that as a discouraged place. No line, no gap, no rounded corners and no
+  side margins on the ad. The navigation bar keeps its own 16 dp distance to it.
 - Size: anchored adaptive banner for the full window width. Use the standard one, not the large one. Ask the SDK for its height
-  before loading and reserve exactly that height plus the 12 dp. Never use a fixed number.
+  before loading and reserve exactly that height. Never use a fixed number.
 - One banner view shared by all five pages, kept in the app frame outside the page content. Changing pages must not reload it
   or make it blink. Refresh time is set in AdMob, the app has no own refresh timer.
 - It takes its own space: it never covers content and never floats. Lists end above it. When the keyboard, a panel, a dialog
   or a celebration is open, no ad can be tapped behind it, and with the keyboard open the slot is hidden.
-- **Decided once at app start:** whether the slot exists in this session (master switch on, enough saved days, consent answered,
-  internet available, SDK started). If the slot is not there at the start, it does not appear later in that session. So the
-  page never jumps.
+- **The space is there only when an ad is showing or the first one can load.** Offline, without an ad or before the consent the page
+  has the full height. An ad that is showing stays when the internet drops. "Internet" means a connection that Android has checked.
+- When the space comes back, it does so at once on a quiet page. On Today and below an open panel it waits for the next page,
+  so that nothing moves under the finger. It goes away at once everywhere.
+- Opened offline: the consent and the ads start when the internet is back, without a restart, but not on Today or below a panel.
+- Sheets stand on the ad and do not cover or dim it. Centre dialogs and the celebration lie over the whole screen.
+- On phones with swipe navigation the system's line is hidden while banners are on, so that the ad touches the bottom edge. Phones with
+  three buttons keep them.
+- Calendar fits without scrolling, with and without the ad. If its rows would get below 32 dp, it shows no banner.
 - Page switches: if a page's own entry is off, that page has no slot and uses the full height.
 
 **Shimmer while loading**
 
-- Same size as the ad, inside the reserved slot: a flat box in the app's surface colour with a soft light band moving left to
-  right in about 1.2 seconds. Dark and light theme each use their own colours. Simple grey-green shapes, no fake text, no fake
-  buttons, nothing that looks like a real ad.
-- The ad replaces it with a 150 ms fade. The size does not change.
-- With "remove animations" switched on in the phone, the box stands still. TalkBack ignores it. It runs only while visible.
-- No ad after 10 seconds or an error: the shimmer stops. The slot keeps its height and shows one quiet saving tip from the app
-  (three languages, not tappable). Try again after 60 seconds, then wait longer each time.
+- Exactly the size of the ad, straight on the page colour: 7% white with a band of 20% that moves from left to right in 1.3 seconds at an
+  even speed. On a pale page the dark text colour does the same. No text, no border, nothing that looks like a real ad.
+- Only while the first ad loads and there is internet. The ad comes with a 150 ms fade. The size does not change.
+- With "remove animations" switched on in the phone it stands still. TalkBack ignores it.
+- No ad: the space goes away. New requests in the background after 30 s, 60 s, 2, 4 and then every 10 minutes, and at once when the
+  internet comes back. Only with `hide_when_empty` false the space stays and shows one quiet saving tip (three languages, not tappable).
 
 **Today with a banner**
 
@@ -144,8 +149,9 @@ So:
 
 - The height for Today is the space above the navigation bar AFTER the slot is taken. Calculate the card from that height, once,
   for all three states.
-- Give up space in this order: gaps between blocks (never below 12 dp), then card height (never below 294 dp). Text sizes and
-  the main button stay as they are.
+- Give up space in this order: gaps between blocks (never below 12 dp), then card height (never below 294 dp). In this step
+  text sizes and the main button stay as they are.
+- If that is not enough, the page takes the sizes of a shorter phone (smaller number, no "First week" line), one step after the other.
 - If it still does not fit, for example on a small phone or with large system text, Today shows no banner. The page wins, not
   the ad. The other four pages keep theirs.
 

@@ -11,14 +11,14 @@ private const val MAIN_BANNER = OWN_UNITS + "5301191732"
 
 data class ClickCap(val enabled: Boolean = true, val softLimit: Int = 2, val hardLimit: Int = 3)
 
-/** The banner of one page. Pages with the same [unitId] share one banner. */
-data class BannerPlace(val enabled: Boolean = true, val unitId: String = MAIN_BANNER, val shimmer: Boolean = true)
+/** The banner of one page. Pages with the same [unitId] share one banner. [hideWhenEmpty]: without an ad the page gets the space. */
+data class BannerPlace(val enabled: Boolean = true, val unitId: String = MAIN_BANNER, val shimmer: Boolean = true, val hideWhenEmpty: Boolean = true)
 
 data class RewardedPlace(val enabled: Boolean = true, val unitId: String = OWN_UNITS + "8815620282", val maxPerDay: Int = 1)
 
 data class AppOpenPlace(
     val enabled: Boolean = false, val unitId: String = OWN_UNITS + "1361946723", val minSavedDays: Int = 14, val maxPerDay: Int = 1,
-    val loadTimeoutMs: Int = 3000, val skipFromReminder: Boolean = true, val skipFromWidget: Boolean = true,
+    val loadTimeoutMs: Int = 5000, val skipFromReminder: Boolean = true, val skipFromWidget: Boolean = true,
 )
 
 data class AdsConfig(
@@ -77,7 +77,9 @@ private val PerDay = 0..20
 
 private fun adsOf(p: Part): AdsConfig {
     val d = AdsConfig()
-    fun banner(key: String, default: BannerPlace) = p.part(key).let { BannerPlace(it.flag("enabled", default.enabled), it.unit(default.unitId), it.flag("shimmer", default.shimmer)) }
+    fun banner(key: String, default: BannerPlace) = p.part(key).let {
+        BannerPlace(it.flag("enabled", default.enabled), it.unit(default.unitId), it.flag("shimmer", default.shimmer), it.flag("hide_when_empty", default.hideWhenEmpty))
+    }
     val cap = p.part("click_cap")
     val video = p.part("smaller_amount_rewarded")
     val splash = p.part("splash_appopen")

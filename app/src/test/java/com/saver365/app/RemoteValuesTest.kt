@@ -37,7 +37,7 @@ class RemoteValuesTest {
             assertFalse("$setting $path", RemoteValues() == read(setting to whole.toString()))
             count++
         }
-        assertEquals(33 + 5 + 8 + 4, count)
+        assertEquals(38 + 5 + 8 + 4, count)
     }
 
     @Test fun whatCannotBeReadKeepsItsDefault() {

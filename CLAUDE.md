@@ -97,10 +97,12 @@ text keys in English. Before a big change to the design or the rules, say what y
   invisible before it is taken away; without that the picture stayed on the screen when animations were off.
 - Privacy policy: the owner keeps it online at https://sites.google.com/view/365-saver/home, its text is `design/store/privacy-policy.html`. The app opens
   `PRIVACY_POLICY_URL`. Nothing is deployed from this project.
-- Order: consent (UMP), start of the SDK, first request. If the banner has a place is decided once when the app opens (`Ads.open`), so no page ever
-  jumps. The consent must be known by then, so the banner comes from the second start on.
-- One banner for all main pages with the same unit id, below the menu, also while the page changes. Today has none by default. No ad: a saving tip in the same place. Today gives up gaps and
-  then card height for it (never below 294 dp); if that is not enough, Today has no banner (`divide` in `TodayScreen.kt`).
+- Order: consent (UMP), start of the SDK, first request. Which kinds of ads can appear is decided once when the app opens (`Ads.open`). Opened
+  offline, the ads start when the internet is back (`FollowInternet`). Opened without a challenge, it is decided when the setup ends (`openAfterSetup`).
+- The banner has space only while an ad shows or the first one loads (`needsSpace`). On Today and below a panel the space never comes, only goes
+  (`bannerOpen`). Sheets stand on the ad (`aboveAd` in `Panels.kt`).
+- One banner for all main pages with the same unit id, below the menu, also while the page changes. Today has none by default. A saving tip only with `hide_when_empty` false. Today gives up gaps and
+  then card height for it (never below 294 dp), then it takes the sizes of a shorter phone; if that is not enough, Today has no banner (`divide` in `TodayScreen.kt`).
 - The video gives one more smaller amount, once a day (`max_per_day`), only when the three free ones are used up.
 - Rating question: after the save that makes the streak 7 days, at most once in 60 days. Optional updates are offered once per version.
 - When Android closed the app in the background, the same page, panel and typed text come back (`whereWeAre` in `AppViewModel.kt`). A new `Panel`
@@ -146,6 +148,10 @@ text keys in English. Before a big change to the design or the rules, say what y
 - One main button per page or panel: white on a dark page and in the main card, otherwise green, red when it erases something. The second choice is plain text.
 - Every panel has the same frame (`Panels.kt`): `PanelHead` or `PanelTitle`, content, one main button. Sheets for choices, a dialog only
   to confirm, the celebration covers the whole screen (`Celebration.kt`).
+- While banners are on, the swipe line at the bottom is hidden (`LocalLineHidden`, each window through `BarIcons`), so that the ad touches the edge.
+  Phones with three buttons keep them, and the ad stands above them.
+- Calendar never scrolls either: the days get the height that is left (`Heights` in `CalendarScreen.kt`), with an ad less. When the rows would get
+  too low, the ad goes first.
 - Today never scrolls at normal font size, and its card never changes size or place when a day is opened or saved.
 - Sliding on the Progress chart redraws only the number, the line and the chart (`Charts.kt`).
 - Big amounts go through `FittedNumber`. It shrinks to fit, and must not pull Hindi letters closer together.

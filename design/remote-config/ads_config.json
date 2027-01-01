@@ -12,27 +12,32 @@
   "today_bottom_banner": {
     "enabled": false,
     "unit_id": "ca-app-pub-8262479902787896/5301191732",
-    "shimmer": true
+    "shimmer": true,
+    "hide_when_empty": true
   },
   "calendar_bottom_banner": {
     "enabled": true,
     "unit_id": "ca-app-pub-8262479902787896/5301191732",
-    "shimmer": true
+    "shimmer": true,
+    "hide_when_empty": true
   },
   "progress_bottom_banner": {
     "enabled": true,
     "unit_id": "ca-app-pub-8262479902787896/5301191732",
-    "shimmer": true
+    "shimmer": true,
+    "hide_when_empty": true
   },
   "goal_bottom_banner": {
     "enabled": true,
     "unit_id": "ca-app-pub-8262479902787896/5301191732",
-    "shimmer": true
+    "shimmer": true,
+    "hide_when_empty": true
   },
   "setting_bottom_banner": {
     "enabled": true,
     "unit_id": "ca-app-pub-8262479902787896/5301191732",
-    "shimmer": true
+    "shimmer": true,
+    "hide_when_empty": true
   },
   "smaller_amount_rewarded": {
     "enabled": true,
@@ -44,7 +49,7 @@
     "unit_id": "ca-app-pub-8262479902787896/1361946723",
     "min_saved_days": 14,
     "max_per_day": 1,
-    "load_timeout_ms": 3000,
+    "load_timeout_ms": 5000,
     "skip_from_reminder": true,
     "skip_from_widget": true
   }

@@ -173,10 +173,10 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     val growth: Growth = (app as SaverApp).growth
     val phoneCountry: String get() = repository.phoneCountry
     private val notes = PhoneNotes(app)
-    val ads = Ads(app, growth, notes)
+    private val internet = Internet(app, notes)
+    val ads = Ads(app, growth, notes, internet)
     val video = Video(app, ads)
     private val splashAd = AppOpen(app, ads)
-    private val internet = Internet(app, notes)
     val review = Review(growth, notes)
     val updates = Updates(app, growth, notes) { updateReady() }
 
@@ -255,6 +255,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
 
     /** Waits for what is stored on the phone and, when it is switched on, for internet and the ad at the start. */
     suspend fun openApp(activity: Activity) {
+        ads.attach(activity)
         if (opened) return
         val began = SystemClock.elapsedRealtime()
         val s = state.first { it != null }
@@ -425,6 +426,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         // Wait until the new challenge is on screen, so the first page does not flash.
         state.first { shown -> shown?.challenge?.days?.map { it.number } == order }
         draft = newDraft()
+        ads.openAfterSetup()
         openTab(Screen.TODAY)
     }
 

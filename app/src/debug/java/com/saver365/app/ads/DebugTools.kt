@@ -88,12 +88,13 @@ object DebugTools {
 
     private fun ads(which: String): String? {
         if (which == "off") return null
+        // The ad at the start comes at every start here, for everybody else once a day.
         fun on(name: String) = which == name || which.startsWith("all")
         // With "own units" every page has another unit id. With "foreign unit" they belong to somebody else, so the built-in one counts.
         fun unit(n: Int) = when (which) { "all, own units" -> OWN_UNITS + n; "all, foreign unit" -> "ca-app-pub-1111111111111111/$n"; else -> "" }
         val banners = listOf("today", "calendar", "progress", "goal", "setting").mapIndexed { n, page -> """"${page}_bottom_banner":{"enabled":${on(page)},"unit_id":"${unit(n)}"}""" }
         return """{"ads_enabled":true,"app_open_ads_enabled":true,${banners.joinToString(",")},
-            "smaller_amount_rewarded":{"enabled":${on("video")}},"splash_appopen":{"enabled":${on("splash")}}}"""
+            "smaller_amount_rewarded":{"enabled":${on("video")}},"splash_appopen":{"enabled":${on("splash")},"max_per_day":20}}"""
     }
 
     fun consentSettings(context: Context): ConsentDebugSettings? {

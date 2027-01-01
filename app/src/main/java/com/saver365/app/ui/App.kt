@@ -3,6 +3,9 @@ package com.saver365.app.ui
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +54,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +72,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.saver365.app.R
 import com.saver365.app.ads.DebugTools
+import com.saver365.app.ads.bannerOpen
 import com.saver365.app.growth.Event
 import com.saver365.app.growth.LanguageName
 import com.saver365.app.growth.PlanName
@@ -95,13 +100,16 @@ fun App(vm: AppViewModel) {
         LaunchedEffect(stored) { vm.rememberTheme(stored) }
     }
     LaunchedEffect(stored, vm.pickedTheme) { if (stored == vm.pickedTheme) vm.pickedTheme = null }
-    SaverTheme(vm.pickedTheme ?: stored ?: vm.firstTheme, covered = vm.panel != null) {
-        CompositionLocalProvider(LocalMotion provides motionAllowed()) {
-            if (current != null && vm.opened) Content(vm, current)
-            // The page is drawn below the first picture before that goes away.
-            if (!vm.splashGone) SplashPage(vm)
-            if (vm.blocked && vm.opened) OfflineCover(vm)
-            DebugTools.Menu()
+    // Without ads the phone keeps its line.
+    CompositionLocalProvider(LocalLineHidden provides (vm.ads.hasBanners && hasGestureLine())) {
+        SaverTheme(vm.pickedTheme ?: stored ?: vm.firstTheme, covered = vm.panel != null) {
+            CompositionLocalProvider(LocalMotion provides motionAllowed()) {
+                if (current != null && vm.opened) Content(vm, current)
+                // The page is drawn below the first picture before that goes away.
+                if (!vm.splashGone) SplashPage(vm)
+                if (vm.blocked && vm.opened) OfflineCover(vm)
+                DebugTools.Menu()
+            }
         }
     }
 }
@@ -138,13 +146,23 @@ private fun Content(vm: AppViewModel, state: UiState) {
     val banners = rememberBanners(vm)
     val place = if (setup) null else bannerPlace(vm, screen)
     val banner = place?.let { banners[it.unitId] }
-    // The part of the page that the ad takes; nothing without an ad or on a page that has none.
-    val slot = if (banner != null) slotHeight(banner) else 0.dp
-    // Today finds out while it is measured if it has room for an ad. The menu and the slot are placed after that, in the same frame.
-    val todayFits = remember { mutableStateOf(false) }
+    // What an ad would take of this page.
+    val adHeight = if (banner != null) slotHeight(banner) else 0.dp
+    // On Today and below an open panel nothing may move under the finger. There an ad only comes with the next page.
+    val busy = screen == Screen.TODAY || vm.panel != null
+    val adWanted = banner != null && banner.needsSpace(place.hideWhenEmpty)
+    var adOpen by remember(screen) { mutableStateOf(adWanted) }
+    LaunchedEffect(screen, adWanted, busy) { adOpen = bannerOpen(adOpen, adWanted, busy) }
+    FollowInternet(vm, screen, busy)
+    // What the ad takes now; nothing while there is none.
+    val slot = if (adOpen && adWanted) adHeight else 0.dp
+    // Today and Calendar never scroll. They find out while they are measured if they have room for an ad. The menu and the slot are placed after that, in the same frame.
+    val fixed = screen == Screen.TODAY || screen == Screen.CALENDAR
+    val adFits = remember(screen) { mutableStateOf(!fixed) }
     val font = LocalDensity.current.fontScale
-    val slotShown = { slot > 0.dp && (screen != Screen.TODAY || todayFits.value) }
-    LaunchedEffect(banner) { if (banner != null) snapshotFlow { slotShown() }.collect { if (it) banner.wanted = true } }
+    val slotShown = { slot > 0.dp && adFits.value }
+    // Loaded as soon as the page could show it, also while it has no space yet.
+    LaunchedEffect(banner, screen) { if (banner != null) snapshotFlow { adFits.value }.collect { if (it) banner.wanted = true } }
     val aboveSlot = Modifier.offset { IntOffset(0, if (slotShown()) -slot.roundToPx() else 0) }
 
     val scope = rememberCoroutineScope()
@@ -180,14 +198,15 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         Header(vm, state, stats, screen, setup, compact = height <= 700.dp)
                         // A new scroll position for every screen.
                         key(screen) {
-                            if (screen == Screen.TODAY && stats != null) {
+                            if (fixed && stats != null) {
                                 Box(
                                     Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP).layout { measurable, constraints ->
-                                        todayFits.value = todayHasRoom(stats, height, font, constraints.maxHeight.toDp(), slot)
+                                        val space = constraints.maxHeight.toDp()
+                                        adFits.value = if (screen == Screen.TODAY) todayHasRoom(stats, height, font, space, adHeight) else calendarHasRoom(font, space, adHeight)
                                         val content = measurable.measure(constraints)
                                         layout(content.width, content.height) { content.place(0, 0) }
                                     },
-                                ) { TodayScreen(vm, state, stats, height, slot) }
+                                ) { if (screen == Screen.TODAY) TodayScreen(vm, state, stats, height, slot) else CalendarScreen(vm, state, stats, slot) }
                             } else {
                                 // Tabs scroll away below the menu; on the other pages the footer or the button bar comes next.
                                 val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
@@ -204,8 +223,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                                         Screen.START -> StartDateScreen(vm)
                                         Screen.PLAN -> PlanScreen(vm, state, changing = false)
                                         Screen.CHANGE_PLAN -> PlanScreen(vm, state, changing = true)
-                                        Screen.TODAY -> Unit
-                                        Screen.CALENDAR -> if (stats != null) CalendarScreen(vm, state, stats)
+                                        Screen.TODAY, Screen.CALENDAR -> Unit
                                         Screen.PROGRESS -> if (stats != null) ProgressScreen(vm, state, stats)
                                         Screen.GOAL -> if (stats != null) GoalScreen(vm, state, stats)
                                         Screen.SHARE -> if (stats != null) ShareScreen(vm, state, stats, cardLayer)
@@ -239,7 +257,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
             }
             PageTheme {
                 // What scrolls away at the bottom fades out below the menu and the button bar.
-                if (screen != Screen.TODAY && !hasFooter(screen)) {
+                if (!fixed && !hasFooter(screen)) {
                     Box(
                         Modifier.align(Alignment.BottomCenter).then(aboveSlot).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
                             .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
@@ -251,6 +269,9 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         vm::openTab,
                     )
                 }
+                // A sheet stands on the ad. Then the page is dimmed here and not by the sheet, so that the ad stays as it is.
+                val dim by animateFloatAsState(if (isSheet(vm.panel)) 1f else 0f, if (LocalMotion.current) tween(PAGE_MS) else snap(), label = "dim")
+                if (slotShown()) Box(Modifier.matchParentSize().graphicsLayer { alpha = dim }.background(Scrim))
                 banners.values.forEach { each ->
                     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                     BannerSlot(each, place?.shimmer != false, covered = keyboard || isCelebration(vm.panel), Modifier.align(Alignment.BottomCenter)) { each === banner && slotShown() }
@@ -264,7 +285,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                 }
             }
         }
-        PanelHost(vm, state, stats)
+        PanelHost(vm, state, stats, aboveAd = if (slotShown()) slot else 0.dp)
     }
 }
 

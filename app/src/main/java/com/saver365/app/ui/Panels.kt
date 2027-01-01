@@ -4,18 +4,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -29,8 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.saver365.app.R
@@ -42,15 +50,22 @@ import com.saver365.app.logic.Stats
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
+private fun isCentred(panel: Panel) =
+    panel is Panel.RemoveDay || panel is Panel.RemoveEntry || panel is Panel.ReplaceChallenge || panel is Panel.DeleteAll || panel is Panel.RestoreBackup
+
+/** Slides up from the bottom. */
+fun isSheet(panel: Panel?): Boolean = panel != null && !isCelebration(panel) && !isCentred(panel)
+
+/** [aboveAd] is the height of the banner when there is one: a sheet stands on it and does not cover it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
+fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?, aboveAd: Dp) {
     val panel = vm.panel ?: return
     val close = { vm.panel = null }
     val light = panelAccent(panel, state, stats).color
-    when (panel) {
-        is Panel.DaysReached, is Panel.GoalReached -> CelebrationPage(vm, panel, state, stats)
-        is Panel.RemoveDay, is Panel.RemoveEntry, is Panel.ReplaceChallenge, is Panel.DeleteAll, is Panel.RestoreBackup ->
+    when {
+        isCelebration(panel) -> CelebrationPage(vm, panel, state, stats)
+        isCentred(panel) ->
             Dialog(onDismissRequest = close) {
                 BarIcons(top = true, bottom = true)
                 Surface(shape = RoundedCornerShape(28.dp), color = colors.surface) {
@@ -64,15 +79,23 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?) {
             // A long panel stays below the status bar and scrolls.
             val density = LocalDensity.current
             val bars = WindowInsets.statusBars.getTop(density) + WindowInsets.navigationBars.getBottom(density)
-            val highest = with(density) { (LocalWindowInfo.current.containerSize.height - bars).toDp() } - 8.dp
+            val window = LocalWindowInfo.current.containerSize.height
+            val highest = with(density) { (window - bars).toDp() } - 8.dp - aboveAd
+            val onAd = aboveAd > 0.dp
+            val lift = if (onAd) with(density) { aboveAd.roundToPx() } + WindowInsets.navigationBars.getBottom(density) else 0
             ModalBottomSheet(
+                modifier = if (!onAd) Modifier else Modifier.padding(bottom = with(density) { lift.toDp() })
+                    // While it slides it comes out from behind the ad.
+                    .drawWithContent { clipRect(bottom = (window - lift).toFloat()) { this@drawWithContent.drawContent() } },
+                contentWindowInsets = { if (onAd) WindowInsets(0) else BottomSheetDefaults.windowInsets },
                 onDismissRequest = close, sheetState = sheet, containerColor = colors.surface, dragHandle = null,
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = Scrim,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), scrimColor = if (onAd) Color.Transparent else Scrim,
             ) {
                 BarIcons(top = true, bottom = LocalDark.current) // The page above the sheet is dimmed.
                 Box(Modifier.fillMaxWidth().heightIn(max = highest).panelGlow(light)) {
                     Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                            .then(if (onAd) Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets(bottom = lift))) else Modifier.imePadding().navigationBarsPadding())
                             .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                     ) {
                         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp).size(36.dp, 4.dp).background(colors.onSurface.copy(alpha = .2f), CircleShape))

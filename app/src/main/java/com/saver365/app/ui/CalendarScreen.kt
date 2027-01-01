@@ -8,16 +8,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.saver365.app.R
 import com.saver365.app.growth.Tap
 import com.saver365.app.logic.MonthSum
@@ -55,20 +59,85 @@ import com.saver365.app.logic.Stats
 import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.sin
 
 private val Pending = Accent.ORANGE
 
 private val Gap = 4.dp
 
+/**
+ * All heights of the page besides the days of the month, which get the rest. They only depend on the phone and its font, so no month moves the page.
+ * With little room the gaps get smaller first: [tight] goes from 0 up to 1.
+ */
+private class Heights(font: Float, tight: Float) {
+    private val gap = { normal: Int, least: Int -> normal - (normal - least) * tight }
+    private fun line(size: Int, most: Float, font: Float): Dp = (size * 1.35f * font.coerceIn(1f, most)).dp
+
+    val top = 8.dp
+    val bottom = gap(12, 6).dp
+    val cardPad = gap(20, 10).dp
+    val head = maxOf(44.dp, line(15, 2f, font))
+    val numberSize = gap(52, 38).toInt()
+    val longNumberSize = gap(36, 32).toInt()
+    val number = (gap(60, 44) * font.coerceIn(1f, 1.2f)).dp
+    val sub = (gap(20, 15) + 26 * font).dp
+    val weekTop = gap(10, 4).dp
+    val week = line(13, 1.4f, font)
+    val weekBottom = gap(6, 3).dp
+    val stripTop = gap(16, 8).dp
+    val stripPad = gap(5, 3).dp
+    val stripBox = gap(34, 20).dp
+    val stripGap = gap(8, 4).dp
+    val stripName = line(12, 1.4f, font)
+
+    val all: Dp = top + bottom + cardPad * 2 + head + number + sub + weekTop + week + weekBottom + stripTop + stripPad * 2 + stripBox + stripGap + stripName
+}
+
+/** The days of a month with six weeks, each row [row] high. A month with fewer weeks gets higher rows, so the card keeps its height. */
+private fun sixWeeks(row: Int, font: Float): Dp = (row * 6 * cellScale(font)).dp + Gap * 5
+private fun cellScale(font: Float) = font.coerceIn(1f, 1.25f)
+
+private const val GOOD_ROW = 38
+/** With an ad the rows never get lower than this. */
+private const val ROW_WITH_AD = 32
+/** Below this the page has to scroll. */
+private const val LOWEST_ROW = 26
+
+/** If the page can give up the room for an ad without scrolling. [space] is what it has without one. */
+fun calendarHasRoom(font: Float, space: Dp, ad: Dp): Boolean = ad > 0.dp && space - ad - Heights(font, 1f).all >= sixWeeks(ROW_WITH_AD, font)
+
+/** Never scrolls, except with a very large font on a small phone. [slot] is what an ad would take, see [calendarHasRoom]. */
 @Composable
-fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {
+fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats, slot: Dp) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val font = LocalDensity.current.fontScale
+    val space = if (calendarHasRoom(font, maxHeight, slot)) maxHeight - slot else maxHeight
+    val normal = Heights(font, 0f)
+    val missing = sixWeeks(GOOD_ROW, font) - (space - normal.all)
+    val heights = if (missing <= 0.dp) normal else Heights(font, (missing / (normal.all - Heights(font, 1f).all)).coerceAtMost(1f))
+    val left = space - heights.all
+    val fits = left >= sixWeeks(LOWEST_ROW, font)
+    // On a tall phone or a tablet the days do not become long strips.
+    val cell = (maxWidth - 32.dp - 40.dp - Gap * 6) / 7
+    val days = if (fits) min(left, cell * 1.5f * 5 + Gap * 4) else sixWeeks(GOOD_ROW, font)
+    Column(
+        Modifier.fillMaxWidth().height(space).then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
+            .padding(start = 16.dp, end = 16.dp, top = heights.top, bottom = heights.bottom),
+    ) {
+        MonthCard(vm, state, stats, heights, days)
+        if (fits) Spacer(Modifier.weight(1f))
+        MonthStrip(vm, state, stats.calendar, vm.monthOffset.coerceIn(0, stats.calendar.size - 1), heights)
+        if (fits) Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun MonthCard(vm: AppViewModel, state: UiState, stats: Stats, heights: Heights, days: Dp) {
     val locale = appLocale()
     val months = stats.calendar
     val shown = vm.monthOffset.coerceIn(0, months.size - 1)
     val month = months[shown]
     val accent = accentOf(month.first.month)
-    val scale = LocalDensity.current.fontScale
 
     GlassCard(
         // A sideways swipe anywhere on the card changes the month.
@@ -79,8 +148,9 @@ fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {
                 onDragEnd = { if (abs(moved) > 50.dp.toPx()) vm.monthOffset = (shown + if (moved < 0) 1 else -1).coerceIn(0, months.size - 1) },
             ) { change, by -> change.consume(); moved += by }
         },
+        padding = PaddingValues(horizontal = 20.dp, vertical = heights.cardPad),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(heights.head), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeadLabel(null, "${month.first.monthName(locale)} ${month.first.year}", accent)
             RoundIcon(Tap.PREVIOUS_MONTH, R.drawable.ic_prev, stringResource(R.string.previous_month), shown > 0) { vm.monthOffset = shown - 1 }
             RoundIcon(Tap.NEXT_MONTH, R.drawable.ic_next, stringResource(R.string.next_month), shown < months.size - 1) { vm.monthOffset = shown + 1 }
@@ -88,13 +158,12 @@ fun CalendarScreen(vm: AppViewModel, state: UiState, stats: Stats) {
         val target = if (month.saved > 0) month.saved else month.possible
         val number by rememberFollowingNumber(target, state.country.unitMinor)
         FittedNumber(
-            state.money.text(number), state.money.text(target), if (state.money.text(target).length > 9) 36 else 52, 1.2f,
-            Modifier.fillMaxWidth().height((60 * scale.coerceIn(1f, 1.2f)).dp),
+            state.money.text(number), state.money.text(target), if (state.money.text(target).length > 9) heights.longNumberSize else heights.numberSize, 1.2f,
+            Modifier.fillMaxWidth().height(heights.number),
         )
-        MonthLine(state, month, accent, Modifier.fillMaxWidth().height((20 + 26 * scale).dp))
-        MonthDays(vm, state, stats, month, accent)
+        MonthLine(state, month, accent, Modifier.fillMaxWidth().height(heights.sub))
+        MonthDays(vm, state, stats, month, accent, heights, days)
     }
-    MonthStrip(vm, state, months, shown)
 }
 
 /** Always the same height, with or without savings. */
@@ -142,7 +211,7 @@ private fun Modifier.dashed(color: Color, corner: Dp, line: Dp): Modifier = draw
 private class Look(val number: String, val value: String?, val color: Color, val back: Color, val pending: Boolean, val today: Boolean, val closedToday: Boolean, val spoken: String, val onTap: (() -> Unit)?)
 
 @Composable
-private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: MonthSum, accent: Accent) {
+private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: MonthSum, accent: Accent, heights: Heights, height: Dp) {
     val c = stats.challenge
     val biggest = remember(c) { c.days.indices.maxOf { c.amountAt(it) } }
     val color = accent.color
@@ -181,10 +250,12 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
     val lead = month.first.dayOfWeek.value - 1
     val weeks = (lead + length + 6) / 7
     val looks = (1..length).map { lookOf(month.first.withDayOfMonth(it)) }
-    val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.25f)
+    // Two lines of text need 30 dp. In lower rows they get a little smaller.
+    val row = (height - Gap * (weeks - 1)) / weeks
+    val scale = min(cellScale(LocalDensity.current.fontScale), row / 31.dp)
     val pop = rememberPop(vm, month.first)
 
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(Gap)) {
+    Row(Modifier.fillMaxWidth().padding(top = heights.weekTop, bottom = heights.weekBottom).height(heights.week), horizontalArrangement = Arrangement.spacedBy(Gap)) {
         LocalTexts.current.getStringArray(R.array.weekdays).forEach {
             FitText(it, 13, colors.onSurfaceVariant, FontWeight.Medium, Modifier.weight(1f), TextAlign.Center, maxScale = 1.4f)
         }
@@ -200,8 +271,7 @@ private fun MonthDays(vm: AppViewModel, state: UiState, stats: Stats, month: Mon
             val width = measurer.measure("8".repeat(longest.coerceAtLeast(1)), TextStyle(fontSize = largest, fontWeight = FontWeight.SemiBold)).size.width
             if (width <= room) largest else largest * (room / width)
         }
-        // A month with six weeks gets lower rows, so the card keeps its height.
-        Column(Modifier.fillMaxWidth().height((if (isTall()) 288.dp else 248.dp) * scale), verticalArrangement = Arrangement.spacedBy(Gap)) {
+        Column(Modifier.fillMaxWidth().height(height), verticalArrangement = Arrangement.spacedBy(Gap)) {
             for (week in 0 until weeks) {
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(Gap)) {
                     for (column in 0 until 7) {
@@ -259,20 +329,20 @@ private fun Modifier.beating(): Modifier {
 
 /** All months of the challenge next to each other. Each one fills up with what was saved in it. */
 @Composable
-private fun MonthStrip(vm: AppViewModel, state: UiState, months: List<MonthSum>, shown: Int) {
+private fun MonthStrip(vm: AppViewModel, state: UiState, months: List<MonthSum>, shown: Int, heights: Heights) {
     val locale = appLocale()
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(Gap)) {
+    Row(Modifier.fillMaxWidth().padding(top = heights.stripTop), horizontalArrangement = Arrangement.spacedBy(Gap)) {
         months.forEachIndexed { n, month ->
             val on = n == shown
             val color = accentOf(month.first.month).color
             val spoken = "${month.first.monthName(locale)} ${month.first.year}, ${state.money.text(month.saved)}"
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).choosable(Tap.CALENDAR_MONTH, on, role = Role.Tab) { vm.monthOffset = n }
-                    .heightIn(min = 60.dp).padding(vertical = 5.dp).semantics { contentDescription = spoken },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(vertical = heights.stripPad).semantics { contentDescription = spoken },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(heights.stripGap),
             ) {
                 Box(
-                    Modifier.widthIn(max = 26.dp).fillMaxWidth().height(34.dp)
+                    Modifier.widthIn(max = 26.dp).fillMaxWidth().height(heights.stripBox)
                         .then(if (on) Modifier.border(2.dp, colors.onSurface, RoundedCornerShape(10.dp)) else Modifier)
                         .padding(3.dp).clip(RoundedCornerShape(7.dp)).background(palette.emptyMonth)
                         .drawBehind {
@@ -284,7 +354,7 @@ private fun MonthStrip(vm: AppViewModel, state: UiState, months: List<MonthSum>,
                 )
                 // Hindi month names have no clear first letter, so the number stands for them.
                 val name = if (locale.language == "hi") month.first.monthValue.toString() else month.first.monthName(locale).take(1)
-                FitText(name, 12, if (on) colors.onSurface else colors.onSurfaceVariant, if (on) FontWeight.Bold else FontWeight.Normal, maxScale = 1.4f)
+                FitText(name, 12, if (on) colors.onSurface else colors.onSurfaceVariant, if (on) FontWeight.Bold else FontWeight.Normal, Modifier.height(heights.stripName), maxScale = 1.4f)
             }
         }
     }
