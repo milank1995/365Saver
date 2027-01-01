@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.tappableElementIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -17,6 +18,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -46,6 +48,16 @@ fun hasGestureLine(): Boolean {
     // The buttons can be tapped, the line cannot. Nothing is known before the first insets arrive.
     return WindowInsets.navigationBarsIgnoringVisibility.getBottom(density) > 0 && WindowInsets.tappableElementIgnoringVisibility.getBottom(density) == 0
 }
+
+/**
+ * What Android's buttons or the line take at the bottom. It is decided and not measured: Android needs about half a second to hide the line and
+ * shows it again for a moment when the app comes back, and nothing on the page may move with that. Use this and never `navigationBars`.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+val bottomBar: WindowInsets @Composable get() = if (LocalLineHidden.current) WindowInsets(0) else WindowInsets.navigationBarsIgnoringVisibility
+
+@Composable
+fun Modifier.bottomBarPadding(): Modifier = windowInsetsPadding(bottomBar)
 
 /** Outside of a page, so in the sheets and the dialogs. [covered] is true while something dark lies over the page. */
 @Composable

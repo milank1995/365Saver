@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -78,11 +76,11 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?, aboveAd: Dp) {
             val scope = rememberCoroutineScope()
             // A long panel stays below the status bar and scrolls.
             val density = LocalDensity.current
-            val bars = WindowInsets.statusBars.getTop(density) + WindowInsets.navigationBars.getBottom(density)
+            val bars = WindowInsets.statusBars.getTop(density) + bottomBar.getBottom(density)
             val window = LocalWindowInfo.current.containerSize.height
             val highest = with(density) { (window - bars).toDp() } - 8.dp - aboveAd
             val onAd = aboveAd > 0.dp
-            val lift = if (onAd) with(density) { aboveAd.roundToPx() } + WindowInsets.navigationBars.getBottom(density) else 0
+            val lift = if (onAd) with(density) { aboveAd.roundToPx() } + bottomBar.getBottom(density) else 0
             ModalBottomSheet(
                 modifier = if (!onAd) Modifier else Modifier.padding(bottom = with(density) { lift.toDp() })
                     // While it slides it comes out from behind the ad.
@@ -95,7 +93,7 @@ fun PanelHost(vm: AppViewModel, state: UiState, stats: Stats?, aboveAd: Dp) {
                 Box(Modifier.fillMaxWidth().heightIn(max = highest).panelGlow(light)) {
                     Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                            .then(if (onAd) Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets(bottom = lift))) else Modifier.imePadding().navigationBarsPadding())
+                            .then(if (onAd) Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets(bottom = lift))) else Modifier.imePadding().bottomBarPadding())
                             .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                     ) {
                         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp).size(36.dp, 4.dp).background(colors.onSurface.copy(alpha = .2f), CircleShape))

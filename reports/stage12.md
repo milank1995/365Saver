@@ -45,3 +45,56 @@ A change of the theme inside the app is told to Android at once.
 - The phone: it got this version as an update (debug build); the savings file was identical before and after. The app was not opened or tested there.
 
 Pictures in `reports/stage12/` are all from before the fixes.
+
+# After the screen recordings of the owner
+
+The owner asked not to test on an emulator and looks at it on their own phone. **So nothing below has been seen on a screen by us.**
+Unit tests: 87 run, 0 failed. The debug and the release-like build are made without errors. The phone has the new debug build; the savings were identical before and after all updates.
+
+## 1. Slow start
+
+What it did before, from the code: Firebase, WorkManager and the Play update check started before the first picture. Android showed only a plain colour until then.
+The animation took 1 second from the first picture, and only after it was the page made.
+
+| Part | Before | Now |
+|---|---|---|
+| Android's first picture | Plain colour | Our icon without the coin, 144 dp, in the middle (Android 12 and newer) |
+| Animation | 1000 ms, starts with an empty tile | 660 ms, only the coin; it starts on the picture that is already there |
+| Savings | Read when the window exists | Read from the start of the app, not on the main thread |
+| Today page | Made after the animation | Made below the picture, before the coin falls |
+| Settings of Firebase | Waited for Firebase, at most 1 s | From a copy on the phone |
+| Firebase, ads, update check | Before the first picture | 0.3 s after the page. An ad at the start, when it is switched on, still asks earlier |
+
+The picture now stands in the middle of the screen, as Android only shows it there. For "Internet is needed" it moves up to its old place.
+On Android 8 to 11 there is no first picture of Android; the home screen stays until ours is drawn, as before.
+
+**Times on the owner's phone** (Android 16, release-like build, no ads, sending switched off, app fully closed before each start).
+Milliseconds since the start command, average of 6 starts before and 5 after:
+
+| Part | Before | Now |
+|---|---|---|
+| Our app begins to run | 178 | 155 |
+| Window and its data holder made | 239 | 216 |
+| Savings and settings read | 350 | 338 |
+| First picture of ours | 348 | 340 |
+| Animation over | 1355 | 1078 |
+| **Page can be used** | **1622** (1593 to 1662) | **1318** (1283 to 1372) |
+| Firebase started | before the window | 1653 |
+
+The goal of less than 2 seconds is met. Animation and fading take about 1 second of it, loading about a third of a second. The time of the finger on the icon is not in it.
+The 3.4 seconds of the recording did not come back in the old release-like build. They most likely belong to the debug build:
+with the new code it needs about 1 second to the first picture, and with the test ad at the start 5 to 6 seconds to the page.
+**So the ad at the start makes a start longer, also for users, when it is switched on: up to its `load_timeout_ms`, now 5 seconds.**
+That the picture does not jump was not checked: the phone refused to record its screen.
+
+Good to know: after this update the first start uses the built-in settings until Firebase has sent its own once. A crash before the page is shown starts
+Firebase just for the report; this was not tried.
+
+## 2. The page moved down
+
+Cause: the page kept 16 dp free for the line at the bottom. With banners on the app hides this line, Android does that slowly, and the page followed.
+Coming back to the app did the same. Now the app decides the space itself before the first frame, in all pages and sheets, with the ad place on and off.
+Whether banners may come is remembered from the last start, so the place is there from the first frame.
+
+To check on the phone: the five pages, light and dark, gestures and three buttons, ad place on and off, and coming back to the app. **None of it was compared by us.**
+Still moves on purpose: when no ad comes, the empty place goes away (`hide_when_empty`).

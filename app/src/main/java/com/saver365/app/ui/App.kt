@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -100,8 +98,12 @@ fun App(vm: AppViewModel) {
         LaunchedEffect(stored) { vm.rememberTheme(stored) }
     }
     LaunchedEffect(stored, vm.pickedTheme) { if (stored == vm.pickedTheme) vm.pickedTheme = null }
-    // Without ads the phone keeps its line.
-    CompositionLocalProvider(LocalLineHidden provides (vm.ads.hasBanners && hasGestureLine())) {
+    // Without ads the phone keeps its line. Decided together with the first frame of the page; later it only changes when nothing can move under the finger.
+    val line = hasGestureLine()
+    val hide = vm.ads.hasBanners && line
+    var lineHidden by remember(vm.pageReady, line) { mutableStateOf(hide) }
+    LaunchedEffect(hide, vm.screen, vm.panel == null) { if (!hide || vm.screen != Screen.TODAY && vm.panel == null) lineHidden = hide }
+    CompositionLocalProvider(LocalLineHidden provides lineHidden) {
         SaverTheme(vm.pickedTheme ?: stored ?: vm.firstTheme, covered = vm.panel != null) {
             CompositionLocalProvider(LocalMotion provides motionAllowed()) {
                 if (current != null && vm.pageReady) Content(vm, current)
@@ -200,7 +202,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                         key(screen) {
                             if (fixed && stats != null) {
                                 Box(
-                                    Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = MENU_HEIGHT + MENU_GAP).layout { measurable, constraints ->
+                                    Modifier.fillMaxSize().bottomBarPadding().padding(bottom = MENU_HEIGHT + MENU_GAP).layout { measurable, constraints ->
                                         val space = constraints.maxHeight.toDp()
                                         adFits.value = if (screen == Screen.TODAY) todayHasRoom(stats, height, font, space, adHeight) else calendarHasRoom(font, space, adHeight)
                                         val content = measurable.measure(constraints)
@@ -209,12 +211,12 @@ private fun Content(vm: AppViewModel, state: UiState) {
                                 ) { if (screen == Screen.TODAY) TodayScreen(vm, state, stats, height, slot) else CalendarScreen(vm, state, stats, slot) }
                             } else {
                                 // Tabs scroll away below the menu; on the other pages the footer or the button bar comes next.
-                                val end = if (hasFooter(screen)) Modifier else Modifier.navigationBarsPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
+                                val end = if (hasFooter(screen)) Modifier else Modifier.bottomBarPadding().padding(bottom = if (isTab) MENU_HEIGHT + MENU_GAP else 0.dp)
                                 // The footer moves above the keyboard by itself; the country list has no footer.
                                 val keyboard = if (screen == Screen.COUNTRY) Modifier.imePadding() else Modifier
                                 val scroll = rememberScrollState()
                                 Column(
-                                    Modifier.fillMaxSize().then(if (slot > 0.dp) Modifier.navigationBarsPadding().padding(bottom = slot) else Modifier).then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
+                                    Modifier.fillMaxSize().then(if (slot > 0.dp) Modifier.bottomBarPadding().padding(bottom = slot) else Modifier).then(keyboard).then(if (hasFooter(screen)) Modifier.fadeAbove(scroll, colors.background) else Modifier).verticalScroll(scroll)
                                         .then(end).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                                 ) {
                                     when (screen) {
@@ -260,12 +262,12 @@ private fun Content(vm: AppViewModel, state: UiState) {
                 if (!fixed && !hasFooter(screen)) {
                     Box(
                         Modifier.align(Alignment.BottomCenter).then(aboveSlot).fillMaxWidth().background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), .58f to colors.background))
-                            .navigationBarsPadding().height(if (isTab) 104.dp else 16.dp),
+                            .bottomBarPadding().height(if (isTab) 104.dp else 16.dp),
                     )
                 }
                 if (isTab) {
                     BottomMenu(
-                        Tabs, screen, Modifier.align(Alignment.BottomCenter).then(aboveSlot).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
+                        Tabs, screen, Modifier.align(Alignment.BottomCenter).then(aboveSlot).bottomBarPadding().padding(start = 16.dp, end = 16.dp, bottom = MENU_GAP).widthIn(max = 560.dp),
                         vm::openTab,
                     )
                 }
@@ -276,7 +278,7 @@ private fun Content(vm: AppViewModel, state: UiState) {
                     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                     BannerSlot(each, place?.shimmer != false, covered = keyboard || isCelebration(vm.panel), Modifier.align(Alignment.BottomCenter)) { each === banner && slotShown() }
                 }
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).then(aboveSlot).navigationBarsPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).then(aboveSlot).bottomBarPadding().imePadding().padding(start = 24.dp, end = 24.dp, bottom = 100.dp)) { data ->
                     val shape = RoundedCornerShape(24.dp)
                     Text(
                         data.visuals.message, Modifier.shadow(8.dp, shape).background(palette.message, shape).padding(horizontal = 16.dp, vertical = 13.dp),
@@ -316,12 +318,12 @@ private fun pageAccent(vm: AppViewModel, state: UiState, stats: Stats?, screen: 
 private fun pageHeight(): Dp {
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize.height
-    return with(density) { (window - WindowInsets.navigationBars.getBottom(density) - WindowInsets.statusBars.getTop(density)).toDp() } + 28.dp
+    return with(density) { (window - bottomBar.getBottom(density) - WindowInsets.statusBars.getTop(density)).toDp() } + 28.dp
 }
 
 @Composable
 private fun Footer(button: Tap, text: String, enabled: Boolean = true, @DrawableRes icon: Int? = null, onClick: () -> Unit) = PrimaryButton(
-    button, text, Modifier.widthIn(max = 560.dp).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, icon, onClick = onClick,
+    button, text, Modifier.widthIn(max = 560.dp).bottomBarPadding().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp), enabled, icon, onClick = onClick,
 )
 
 @Composable

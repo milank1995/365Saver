@@ -9,7 +9,7 @@ text keys in English. Before a big change to the design or the rules, say what y
 ## Status
 
 - Version 1.0.0 (versionCode 8). Nothing is on Google Play yet, so the name went back to 1.0.0; keep raising versionCode.
-- Builds without errors; all 86 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
+- Builds without errors; all 87 unit tests pass (savings rules, start dates, chart, backup file, money, names sent to Firebase, ads and updates, the JSON
   settings, the six-month test file). `LedgerTest.kt` plays whole challenges with random taps and counts every figure a second time.
   The code is in git, branch `main`.
 - In December 2026 the whole UI was rebuilt after `design/`, and checked on an Android 16 emulator: three languages, light and dark,
@@ -93,8 +93,12 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Click limit (`ClickCap.kt`): after 2 ad clicks a day no banner and no ad at the start for an hour, after 3 no ads until the next day.
 - Strict online (`online/`, `OfflineMessage` in `Splash.kt`, off): only when it is switched on in Firebase the page "Internet is needed" comes, with
   a Wi-Fi icon, "Try again" and "Open Wi-Fi settings". The owner asked for this look. Reminder and widget go on working.
-- Splash (`Splash.kt`): Android's own first picture is only the plain colour, then our icon with the falling coin. At the end it is made
+- Splash (`Splash.kt`): Android's own first picture (`splash_still.xml`, Android 12 and newer) is our icon without the coin, in the middle; ours lies exactly on it
+  and the coin falls in. The page is drawn below it (`pageReady`) before the coin falls. Change place, size or colours in both. At the end it is made
   invisible before it is taken away; without that the picture stayed on the screen when animations were off.
+- Start: Firebase, the ads SDK, WorkManager and updates start after the page (`startRest` in `AppViewModel.kt`), only an ad at the start asks earlier. The four
+  settings of Firebase come from a copy on the phone (`remote` in `FirebaseGrowth.kt`), which is erased when usage data is off. Each part of a start
+  is in the log: `adb logcat -s Start365`, not in the release build. `assembleCheck -PnoUsage` makes a build to measure that sends nothing.
 - Privacy policy: the owner keeps it online at https://sites.google.com/view/365-saver/home, its text is `design/store/privacy-policy.html`. The app opens
   `PRIVACY_POLICY_URL`. Nothing is deployed from this project.
 - Order: consent (UMP), start of the SDK, first request. Which kinds of ads can appear is decided once when the app opens (`Ads.open`). Opened
@@ -149,7 +153,8 @@ text keys in English. Before a big change to the design or the rules, say what y
 - Every panel has the same frame (`Panels.kt`): `PanelHead` or `PanelTitle`, content, one main button. Sheets for choices, a dialog only
   to confirm, the celebration covers the whole screen (`Celebration.kt`).
 - While banners are on, the swipe line at the bottom is hidden (`LocalLineHidden`, each window through `BarIcons`), so that the ad touches the edge.
-  Phones with three buttons keep them, and the ad stands above them.
+  Phones with three buttons keep them, and the ad stands above them. The space at the bottom is decided before the first frame: use `bottomBar` and
+  `bottomBarPadding` from `Theme.kt`, never `navigationBarsPadding`, or the page moves while Android hides the line.
 - Calendar never scrolls either: the days get the height that is left (`Heights` in `CalendarScreen.kt`), with an ad less. When the rows would get
   too low, the ad goes first.
 - Today never scrolls at normal font size, and its card never changes size or place when a day is opened or saved.

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -117,7 +116,7 @@ fun BannerSlot(banner: Banner, shimmer: Boolean, covered: Boolean, modifier: Mod
         modifier.layout { measurable, constraints ->
             val content = measurable.measure(constraints)
             if (shown()) layout(content.width, content.height) { content.place(0, 0) } else layout(0, 0) {}
-        }.fillMaxWidth().background(colors.background).navigationBarsPadding().height(height),
+        }.fillMaxWidth().background(colors.background).bottomBarPadding().height(height),
         contentAlignment = Alignment.Center,
     ) {
         val loaded = banner.state == BannerState.SHOWN
