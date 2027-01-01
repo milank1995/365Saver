@@ -32,7 +32,7 @@ android {
         applicationId = "com.saver365.app" // Permanent after the first Play Store release.
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
+        versionCode = 9
         versionName = "1.0.0"
         buildConfigField("boolean", "SENDS_USAGE", "true")
         buildConfigField("boolean", "TEST_CRASH", "false")
