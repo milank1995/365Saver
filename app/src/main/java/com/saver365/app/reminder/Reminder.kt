@@ -99,9 +99,12 @@ object Reminder {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Permission is given and notifications are not switched off for this app. */
-    fun canNotify(context: Context): Boolean =
-        hasPermission(context) && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    /** Permission is given and notifications are not switched off in the phone, neither for this app nor for the reminder alone. */
+    fun canNotify(context: Context): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        // The channel does not exist before the first notification.
+        return hasPermission(context) && manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||

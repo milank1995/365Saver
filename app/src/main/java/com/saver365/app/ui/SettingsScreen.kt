@@ -6,6 +6,11 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +28,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.saver365.app.R
 import com.saver365.app.ads.DebugTools
 import com.saver365.app.growth.Tap
@@ -40,6 +52,8 @@ import com.saver365.app.logic.DOUBLE_MAX
 import com.saver365.app.logic.LIGHT_MAX
 import com.saver365.app.logic.Stats
 import com.saver365.app.reminder.Reminder
+import com.saver365.app.reminder.ReminderRow
+import com.saver365.app.reminder.reminderRow
 
 @Composable
 fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
@@ -50,22 +64,31 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
     Group {
         val label = stringResource(R.string.reminder)
+        // Looked up again when the user comes back from the question or from the phone settings.
+        var allowed by remember { mutableStateOf(Reminder.canNotify(context)) }
+        LifecycleResumeEffect(Unit) {
+            allowed = Reminder.canNotify(context)
+            onPauseOrDispose { }
+        }
+        val allow = rememberAllowNotifications { given -> if (given) allowed = Reminder.canNotify(context) else vm.reminderDenied() }
+        val row = reminderRow(settings.reminderOn, allowed)
         // Two parts to tap: the row opens the panel, the switch turns it on and off at once.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Item(
-                Tap.REMINDER, R.drawable.ic_notifications, Accent.ROSE, label, if (settings.reminderOn) timeText(settings.reminderMinute) else stringResource(R.string.off),
+                Tap.REMINDER, R.drawable.ic_notifications, Accent.ROSE, label, if (row == ReminderRow.ON) timeText(settings.reminderMinute) else stringResource(R.string.off),
                 Modifier.weight(1f), arrow = false,
-            ) { vm.panel = Panel.ReminderTime }
+            ) { if (row == ReminderRow.NOT_ALLOWED) allow() else vm.panel = Panel.ReminderTime }
             Box(
-                Modifier.switchable(Tap.REMINDER_SWITCH, settings.reminderOn) { on ->
+                Modifier.switchable(Tap.REMINDER_SWITCH, row == ReminderRow.ON) { on ->
                     when {
+                        row == ReminderRow.NOT_ALLOWED -> allow()
                         !on -> vm.stopReminder()
                         settings.reminderAsked && Reminder.canNotify(context) -> vm.setReminder(settings.reminderMinute, timeText(settings.reminderMinute))
                         else -> vm.panel = Panel.ReminderTime
                     }
                 }.semantics { contentDescription = label }.heightIn(min = 48.dp).padding(start = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { OnOff(settings.reminderOn) }
+            ) { OnOff(row == ReminderRow.ON) }
         }
         Line()
         Item(Tap.WIDGET, R.drawable.ic_widget, Accent.BLUE, stringResource(R.string.widget)) { vm.open(Screen.WIDGET) }
@@ -106,6 +129,29 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, stats: Stats) {
 
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     Muted(stringResource(R.string.version, version), DebugTools.entry(Modifier).fillMaxWidth().padding(top = 16.dp), TextAlign.Center)
+}
+
+/**
+ * Asks for notifications: Android's own question while it still comes, otherwise the phone settings for this app.
+ * [onAnswer] is only called after a question that was shown.
+ */
+@Composable
+private fun rememberAllowNotifications(onAnswer: (Boolean) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val permission = Manifest.permission.POST_NOTIFICATIONS
+    // Android says so after a first "no". After the second one it does not ask any more and answers by itself.
+    fun refusedOnce() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+    var before by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { given ->
+        if (given || before || refusedOnce()) onAnswer(given) else context.openNotificationSettings()
+    }
+    return {
+        if (Build.VERSION.SDK_INT >= 33 && !Reminder.hasPermission(context)) {
+            before = refusedOnce()
+            ask.launch(permission)
+        } else context.openNotificationSettings()
+    }
 }
 
 /** Where the challenge stands, and the two ways to change it. */

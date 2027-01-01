@@ -1,8 +1,10 @@
 package com.saver365.app
 
+import com.saver365.app.reminder.ReminderRow
 import com.saver365.app.reminder.SNOOZE_MS
 import com.saver365.app.reminder.dailyAgain
 import com.saver365.app.reminder.nextDaily
+import com.saver365.app.reminder.reminderRow
 import com.saver365.app.reminder.snoozeAgain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,6 +46,12 @@ class ReminderTimesTest {
         assertEquals(at("2027-01-06T20:00"), dailyAgain(evening, at("2027-01-06T20:00"), at("2027-01-05T20:01"), india))
         // Planned for the time of another zone, or for the time before a change.
         assertEquals(at("2027-01-06T20:00"), dailyAgain(evening, at("2027-01-05T20:05"), at("2027-01-05T20:06"), india))
+    }
+
+    @Test fun theRowIsOnlyOnWhenItCanRing() {
+        assertEquals(ReminderRow.ON, reminderRow(reminderOn = true, allowed = true))
+        assertEquals(ReminderRow.NOT_ALLOWED, reminderRow(reminderOn = true, allowed = false))
+        assertEquals(listOf(ReminderRow.OFF, ReminderRow.OFF), listOf(true, false).map { reminderRow(reminderOn = false, allowed = it) })
     }
 
     @Test fun aSnoozedReminderStays() {

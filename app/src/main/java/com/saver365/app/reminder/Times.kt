@@ -28,6 +28,15 @@ fun dailyAgain(minuteOfDay: Int, planned: Long?, now: Long, zone: ZoneId): Long 
     return if (waits) planned!! else nextDaily(minuteOfDay, now, zone)
 }
 
+/** What the reminder row does. A reminder that cannot be shown is never called on; its setting and time stay for when it is allowed again. */
+enum class ReminderRow { ON, OFF, NOT_ALLOWED }
+
+fun reminderRow(reminderOn: Boolean, allowed: Boolean): ReminderRow = when {
+    !reminderOn -> ReminderRow.OFF // Its panel asks for the permission.
+    allowed -> ReminderRow.ON
+    else -> ReminderRow.NOT_ALLOWED
+}
+
 /** When a snoozed reminder has to ring if its alarm may be gone: also when its time has passed today. Null when there is none or it was for another day. */
 fun snoozeAgain(until: Long?, now: Long, zone: ZoneId): Long? = when {
     until == null -> null

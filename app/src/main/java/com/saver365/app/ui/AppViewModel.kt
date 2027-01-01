@@ -716,7 +716,7 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
         repository.updateSettings { it.copy(reminderOn = true, reminderMinute = minuteOfDay, reminderAsked = true) }
         Reminder.schedule(getApplication(), minuteOfDay)
         if (!s.settings.reminderOn) growth.send(Event.reminderSet(OnOffName.ON))
-        say(R.string.reminder_set, timeText)
+        if (Reminder.canNotify(getApplication())) say(R.string.reminder_set, timeText) else say(R.string.notifications_denied)
     }
 
     /** Whenever the app comes to the front, after the first page is shown. The alarm may be gone although the reminder is on. */

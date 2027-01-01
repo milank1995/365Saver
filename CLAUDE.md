@@ -138,6 +138,8 @@ text keys in English. Before a big change to the design or the rules, say what y
   country does not have are lost for good, also after changing back.
 - The alarms of the reminder are set again whenever the app comes to the front, after a restart, an update and a clock change (`Reminder.restore`, times in
   `reminder/Times.kt`). A reminder that is up to an hour late, as Android allows itself, rings at once instead of moving to tomorrow, a snoozed one for the whole day.
+- While the phone does not allow notifications, the reminder row in Settings says "Off" and a tap asks for them (`reminderRow`, `rememberAllowNotifications`).
+  The stored setting and time stay, so it is on again as soon as they are allowed.
 - Known limits: a daily reminder is skipped when the phone is off at that time, and with the app
   closed the widget can be up to 30 minutes late after midnight.
 
