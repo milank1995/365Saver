@@ -10,7 +10,6 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -132,33 +131,6 @@ fun rememberOnce(happened: Boolean, spec: AnimationSpec<Float>): State<Float> {
 fun justNow(vm: AppViewModel, moment: Moment): Boolean {
     val motion = LocalMotion.current
     return remember { vm.take(moment) && motion }
-}
-
-/** Glides between the smallest and the biggest amount while the day is closed. Stops when it is not on screen. */
-@Composable
-fun rememberSweep(): State<Float> =
-    if (!LocalMotion.current) remember { mutableFloatStateOf(.5f) }
-    else rememberInfiniteTransition(label = "sweep").animateFloat(
-        .03f, .97f, infiniteRepeatable(tween(2600, easing = CubicBezierEasing(.42f, 0f, .58f, 1f)), RepeatMode.Reverse), label = "sweep",
-    )
-
-/** The dot runs once across the line and stops at [at]. When the amount changes later, it glides there. */
-@Composable
-fun rememberSettle(at: Float, happened: Boolean): State<Float> {
-    val motion = LocalMotion.current
-    val place = remember { Animatable(if (happened) .03f else at) }
-    LaunchedEffect(at) {
-        when {
-            place.value == at -> Unit
-            !motion -> place.snapTo(at)
-            happened && place.value == .03f -> {
-                place.animateTo(.97f, tween(340, easing = EaseOut))
-                place.animateTo(at, tween(410, easing = EaseOut))
-            }
-            else -> place.animateTo(at, tween(PAGE_MS, easing = EaseOut))
-        }
-    }
-    return place.asState()
 }
 
 /**

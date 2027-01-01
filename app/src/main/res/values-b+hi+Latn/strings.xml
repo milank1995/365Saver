@@ -47,7 +47,6 @@
     <string name="day_of_year">Saal ka din %1$s</string>
     <string name="amount_saved">%1$s bach gaye</string>
     <string name="confirm_saved">%1$s bacha liye</string>
-    <string name="undo">Wapas lo</string>
     <plurals name="days_pending">
         <item quantity="one">%1$s din pending</item>
         <item quantity="other">%1$s din pending</item>
@@ -204,9 +203,7 @@
     <string name="notify_open">Kholo</string>
     <string name="notify_later">1 ghante baad</string>
     <string name="first_day">Aapka pehla din</string>
-    <string name="how_much_today">Aaj kitna bachana hai?</string>
     <string name="amount_in_place">%1$s, %2$s mein</string>
-    <string name="next_day_in">Kal ka din %1$s ghante mein</string>
     <string name="first_week">Pehla hafta: %1$s / 7</string>
     <string name="last_7_days">Pichle 7 din</string>
     <string name="goal_ask">Kis cheez ke liye bachana hai?</string>
@@ -298,4 +295,9 @@
     <string name="in_a_year">Saal mein</string>
     <string name="own_plan">Apna plan</string>
     <string name="choose_yourself">Khud chuno</string>
+    <string name="todays_amount">Aaj ka amount</string>
+    <string name="new_amount_daily">Roz naya amount, %1$s se %2$s</string>
+    <string name="open_todays">Aaj ka amount kholo</string>
+    <string name="where_kept">Paisa kahan rakha?</string>
+    <string name="next_tomorrow">Agla amount kal khulega</string>
 </resources>

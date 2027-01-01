@@ -80,7 +80,6 @@ import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
@@ -195,9 +194,6 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     var today: LocalDate by mutableStateOf(LocalDate.now())
-        private set
-    /** Until the next day opens. */
-    var hoursLeft by mutableIntStateOf(24 - LocalTime.now().hour)
         private set
     var panel: Panel? by mutableStateOf(null)
     var monthOffset by mutableIntStateOf(0)
@@ -410,7 +406,6 @@ class AppViewModel(app: Application, saved: SavedStateHandle) : AndroidViewModel
     fun refreshDate() {
         val before = today
         today = LocalDate.now()
-        hoursLeft = 24 - LocalTime.now().hour
         // A new challenge never starts in the past.
         if (today != before && draft.start < today) draft = newDraft()
         val s = state.value ?: return

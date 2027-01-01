@@ -47,7 +47,6 @@
     <string name="day_of_year">Day %1$s of the year</string>
     <string name="amount_saved">%1$s saved</string>
     <string name="confirm_saved">I saved %1$s</string>
-    <string name="undo">Undo</string>
     <plurals name="days_pending">
         <item quantity="one">%1$s day pending</item>
         <item quantity="other">%1$s days pending</item>
@@ -205,9 +204,7 @@
     <string name="notify_open">Open</string>
     <string name="notify_later">In 1 hour</string>
     <string name="first_day">Your first day</string>
-    <string name="how_much_today">How much today?</string>
     <string name="amount_in_place">%1$s, %2$s</string>
-    <string name="next_day_in">Next day opens in %1$s h</string>
     <string name="first_week">First week: %1$s / 7</string>
     <string name="last_7_days">Last 7 days</string>
     <string name="goal_ask">What are you saving for?</string>
@@ -299,4 +296,9 @@
     <string name="in_a_year">In a year</string>
     <string name="own_plan">Own plan</string>
     <string name="choose_yourself">Choose yourself</string>
+    <string name="todays_amount">Today\'s amount</string>
+    <string name="new_amount_daily">A new amount every day, %1$s to %2$s</string>
+    <string name="open_todays">Open today\'s amount</string>
+    <string name="where_kept">Where did you keep it?</string>
+    <string name="next_tomorrow">Next amount opens tomorrow</string>
 </resources>

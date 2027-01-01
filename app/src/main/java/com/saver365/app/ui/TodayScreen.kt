@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +52,6 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.saver365.app.R
 import com.saver365.app.growth.Tap
-import com.saver365.app.logic.Challenge
 import com.saver365.app.logic.Engine
 import com.saver365.app.logic.Stats
 import java.time.LocalDate
@@ -242,9 +240,6 @@ private fun ColumnScope.Waiting(vm: AppViewModel, state: UiState, stats: Stats, 
     if (left == 1) stringResource(R.string.tomorrow).let { BigNumber(it, room, long = it.length > 5) }
     else BigNumber(countResource(R.plurals.days_count, left), room)
     Sub(stringResource(R.string.first_day_on, c.start.long(appLocale())), room)
-    val sweep = rememberSweep()
-    DotLine(Accent.ORANGE, room) { sweep.value }
-    Range(state, c, 0, room)
     Spacer(Modifier.weight(1f))
     // When the date of the phone was set back there may already be savings; they must not be replaced.
     if (vm.canStartToday(c)) Pill(stringResource(R.string.start_today), R.drawable.ic_tap, room, button = Tap.START_TODAY, onClick = vm::startToday)
@@ -256,26 +251,20 @@ private fun ColumnScope.Closed(state: UiState, stats: Stats, room: Room) {
     else stringResource(R.string.day_of_challenge, (stats.today + 1).toString(), stats.challenge.length.toString())
     Head(room) { HeadLabel(R.drawable.ic_calendar, label, Accent.ORANGE) }
     BigNumber(state.country.symbol + " ?", room)
-    Sub(stringResource(R.string.how_much_today), room)
-    val sweep = rememberSweep()
-    DotLine(Accent.ORANGE, room) { sweep.value }
-    Range(state, stats.challenge, stats.today, room)
+    Sub(limits(state, stats), room)
     Spacer(Modifier.weight(1f))
     // The whole card is the button, so this one only shows where to tap.
-    Pill(stringResource(R.string.tap_to_open), R.drawable.ic_tap, room)
+    Pill(stringResource(R.string.open_todays), R.drawable.ic_tap, room)
 }
 
 @Composable
 private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, room: Room) {
     val c = stats.challenge
     val i = stats.today
-    val day = c.days[i]
-    val date = Engine.dateOf(day.number, c.length)
-    val accent = accentOf(date.month)
     val amount = c.amountAt(i)
     val just = justNow(vm, Moment.DAY_OPENED)
     Head(room) {
-        HeadLabel(R.drawable.ic_calendar, "${date.dayOfMonth} ${date.monthName(appLocale())}", accent)
+        FitText(stringResource(R.string.todays_amount), 15, colors.onSurface, FontWeight.SemiBold, Modifier.weight(1f))
         CornerButton(Tap.CHANGE_AMOUNT, stringResource(R.string.change_amount), R.drawable.ic_edit) { vm.panel = Panel.ChangeAmount(i) }
     }
     val turn = rememberOnce(just, tween(420, easing = EaseOut))
@@ -287,14 +276,15 @@ private fun ColumnScope.Opened(vm: AppViewModel, state: UiState, stats: Stats, r
             cameraDistance = 14f
         },
     )
-    Sub(stringResource(R.string.day_of_year, day.number.toString()), room)
-    val (low, high) = range(c, i)
-    val place = rememberSettle(if (high > low) .03f + .94f * ((amount - low).toFloat() / (high - low)).coerceIn(0f, 1f) else .5f, just)
-    DotLine(accent, room) { place.value }
-    Range(state, c, i, room)
+    Sub(limits(state, stats), room)
     Spacer(Modifier.weight(1f))
     val shown = rememberOnce(just, tween(350, easing = EaseOut))
-    Places(vm, state, accent, Modifier.fillMaxWidth().height(room.slot).graphicsLayer { alpha = shown.value })
+    FitText(
+        stringResource(R.string.where_kept), 13, colors.onSurfaceVariant, FontWeight.Normal,
+        Modifier.height(room.ends).graphicsLayer { alpha = shown.value },
+    )
+    Spacer(Modifier.height(6.dp))
+    Places(vm, state, accentOf(dayOf(stats).month), Modifier.fillMaxWidth().height(room.slot).graphicsLayer { alpha = shown.value })
     Pill(stringResource(R.string.confirm_saved, state.money.text(amount)), R.drawable.ic_check, room, button = Tap.SAVE) { vm.saveDay(i) }
 }
 
@@ -313,7 +303,7 @@ private fun ColumnScope.Saved(vm: AppViewModel, state: UiState, stats: Stats, ro
         CornerButton(Tap.REMOVE, stringResource(R.string.remove), R.drawable.ic_undo) { vm.panel = Panel.RemoveDay(i) }
     }, sub = stringResource(R.string.total_saved)) {
         if (i == stats.challenge.length - 1) Pill(stringResource(R.string.new_challenge), R.drawable.ic_restart, room, button = Tap.NEW_CHALLENGE, onClick = vm::prepareNewChallenge)
-        else Pill(stringResource(R.string.next_day_in, vm.hoursLeft.toString()), R.drawable.ic_lock, room, quiet = true)
+        else Pill(stringResource(R.string.next_tomorrow), null, room, quiet = true)
     }
 }
 
@@ -361,30 +351,11 @@ private fun Sub(text: String, room: Room) = Box(Modifier.fillMaxWidth().height(r
     FitText(text, 15, colors.onSurfaceVariant, FontWeight.Normal)
 }
 
-/** The line from the smallest to the biggest amount. [at] is read while drawing, so a moving dot redraws nothing else. */
+/** "A new amount every day, ₹1 to ₹365", with the limits of the plan. */
 @Composable
-private fun DotLine(accent: Accent, room: Room, at: () -> Float) {
-    val ring = accent.color.copy(alpha = .45f)
-    val track = colors.outlineVariant
-    val knob = colors.onSurface
-    Canvas(Modifier.fillMaxWidth().padding(top = room.barTop, bottom = room.barBottom).height(6.dp)) {
-        drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
-        val center = Offset(size.width * at(), size.height / 2)
-        drawCircle(ring, 13.dp.toPx(), center)
-        drawCircle(knob, 8.dp.toPx(), center)
-    }
-}
-
-/** The smallest and the biggest amount that a day can bring in the plan of day [i]. */
-private fun range(c: Challenge, i: Int): Pair<Long, Long> {
-    val plan = c.planAt(i)
-    return Engine.amount(1, plan) * c.unitMinor to Engine.amount(if (c.length == 366) 366 else 365, plan) * c.unitMinor
-}
-
-@Composable
-private fun Range(state: UiState, c: Challenge, i: Int, room: Room) {
-    val (low, high) = range(c, i)
-    Ends(state.money.text(low), state.money.text(high), room)
+private fun limits(state: UiState, stats: Stats): String {
+    val range = stats.challenge.limitsAt(stats.today)
+    return stringResource(R.string.new_amount_daily, state.money.text(range.first), state.money.text(range.last))
 }
 
 @Composable
@@ -395,7 +366,7 @@ private fun Ends(left: String, right: String, room: Room) = Row(Modifier.fillMax
 
 /** The button at the bottom of the card. Without a [button] it only tells something. */
 @Composable
-private fun Pill(text: String, icon: Int, room: Room, quiet: Boolean = false, button: Tap? = null, onClick: () -> Unit = {}) {
+private fun Pill(text: String, icon: Int?, room: Room, quiet: Boolean = false, button: Tap? = null, onClick: () -> Unit = {}) {
     val color = if (quiet) colors.onSurface else palette.onButton
     val tap = if (button != null) Modifier.tappable(button, onClick = onClick) else Modifier
     Row(
@@ -403,7 +374,7 @@ private fun Pill(text: String, icon: Int, room: Room, quiet: Boolean = false, bu
             .background(if (quiet) colors.surfaceVariant else palette.button).then(tap).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        AppIcon(icon, size = 20, tint = color)
+        if (icon != null) AppIcon(icon, size = 20, tint = color)
         FitText(text, 15, color, if (quiet) FontWeight.Medium else FontWeight.SemiBold, Modifier.weight(1f, fill = false))
     }
 }
