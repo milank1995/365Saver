@@ -22,7 +22,7 @@ The two files were not changed.
 1. "Uninstalling does the same" is true for the phone. A copy in the user's Google backup can come back after a new install; the policy names that copy in another place.
 2. "Delete all data" keeps a few marks of the phone: the choice for usage data, ad counters, the last time online. They hold no savings.
 3. The policy names Remote Config only for "features on or off". It also brings announcements and can make the app ask for internet.
-4. The app also reports the country picked in the app as a user property. The policy names only a rough place from the internet address.
+4. The app also reports the chosen theme and the kind of plan (not its amount). The policy names the app language, but not these two.
 5. Play answers, "Contains ads: Yes": ads are built in but off. Yes is the safe answer.
 6. Play answers, location and IDs "Required": with "Share usage data" off and ads off nothing is sent, so they are optional today. With ads on, Required is right.
 7. The release manifest has `AD_ID`, `ACCESS_ADSERVICES_AD_ID` and `ACCESS_ADSERVICES_TOPICS` from the ads SDK, also while ads are off. This fits the answer "Advertising ID: Yes".
